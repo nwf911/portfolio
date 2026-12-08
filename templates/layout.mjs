@@ -66,9 +66,9 @@ export function layout(page, path) {
   <title>${page.title} | ${name}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${home ? `<script>${welcomeInit}</script>` : ''}
-  <link rel="preload" href="/fonts/${ar ? (about ? 'plex-arabic-400' : 'lateef-400') : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/site.css?v=3">${about ? `
-  <link rel="stylesheet" href="/css/about.css?v=4">
+  <link rel="preload" href="/fonts/${ar ? 'plex-arabic-400' : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/site.css?v=4">${about ? `
+  <link rel="stylesheet" href="/css/about.css?v=5">
   <link rel="canonical" href="${ar ? aboutAr : aboutEn}">
   <link rel="alternate" hreflang="en" href="${aboutEn}">
   <link rel="alternate" hreflang="ar" href="${aboutAr}">

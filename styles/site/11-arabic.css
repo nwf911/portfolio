@@ -1,0 +1,26 @@
+/* Arabic typography for the whole site. The font is set in 01-fonts-and-colors.css;
+   this file gives Arabic text what it needs everywhere: no letter spacing (it pulls
+   joined letters apart), open line height, and headings at 600 with room for the
+   marks above and the tails below. Page-specific Arabic layout stays with each page. */
+
+:root[lang="ar"] *:not(.brand, [lang="en"], [lang="en"] *) { letter-spacing: normal !important; }
+:root[lang="ar"] :is(.kicker, .intro-kicker, .intro-facts, .section-head a, .project-caption p) { text-transform: none; }
+:root[lang="ar"] body { line-height: 1.85; }
+:root[lang="ar"] :is(h1, h2, h3) { line-height: 1.4; }
+
+/* Heading scale: page headings 36 to 88px, section headings 28 to 60px, titles up to 36px,
+   all at 600. The sizes meant for English are too large for Arabic letterforms. */
+:root[lang="ar"] :is(.inside h1, .hero-copy h1, .intro h2) { font-size: clamp(2.25rem, 5.6vw, 5.5rem); font-weight: 600; max-width: none; }
+:root[lang="ar"] .section-head h2 { font-size: clamp(1.75rem, 4vw, 3.75rem); font-weight: 600; }
+:root[lang="ar"] .footer-cta > a { font-size: clamp(2.25rem, 5.6vw, 5.5rem); font-weight: 600; line-height: 1.4; }
+:root[lang="ar"] .project-caption :is(h2, h3) { font-size: clamp(1.4rem, 2.5vw, 2.25rem); font-weight: 600; line-height: 1.5; }
+:root[lang="ar"] :is(.profile-feature h3, .credential-caption h2, .facts h2) { font-weight: 600; line-height: 1.5; }
+:root[lang="ar"] .concept-title { font-weight: 600; }
+:root[lang="ar"] .intro-text { font-weight: 600; line-height: 1.5; }
+:root[lang="ar"] .intro-scene-art { --above: 18rem; }
+:root[lang="ar"] :is(p, li, dd) { line-height: 1.85; }
+
+/* Phones: a 24px reading margin, a little less on very narrow screens. */
+@media (max-width: 799.98px) {
+  :root[lang="ar"] { --gutter: clamp(1.25rem, 6vw, 1.5rem); }
+}

@@ -214,14 +214,9 @@
 
 /* ---- Arabic ----
    The Arabic page has its own typographic treatment, not the English one mirrored:
-   IBM Plex Sans Arabic (OFL, public/fonts/OFL.txt) in three real weights, smaller and
-   heavier headings with open line height, normal letter spacing, no capitals.
-   The font is limited to Arabic letters, so Latin words and numbers keep the English font. */
-@font-face { font-family: "Meet Arabic"; src: url("/fonts/plex-arabic-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Meet Arabic"; src: url("/fonts/plex-arabic-500.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Meet Arabic"; src: url("/fonts/plex-arabic-600.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+   smaller, heavier headings with open line height, and its own layout in places.
+   The font itself (IBM Plex Sans Arabic) is set for the whole site in styles/site/. */
 
-[lang="ar"] .meet-page { font-family: "Meet Arabic", "Plus Jakarta Sans", Arial, sans-serif; font-synthesis: none; letter-spacing: normal; }
 [lang="ar"] .meet-section { line-height: 1.85; text-align: start; }
 [lang="ar"] .meet-section :is(.meet-label, .meet-notes dt, .meet-explore-hint, .meet-explore-status) { font-size: clamp(.78rem, .95vw, .875rem); letter-spacing: normal; text-transform: none; }
 [lang="ar"] .meet-section [lang="en"] { unicode-bidi: isolate; }

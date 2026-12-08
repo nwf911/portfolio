@@ -103,7 +103,6 @@
   text-transform: uppercase;
 }
 [dir="rtl"] .intro-text { line-height: 1.45; letter-spacing: normal; }
-[dir="rtl"] .intro h2 { font-size: clamp(2.4rem, 8vw, 8rem); line-height: 1.2; letter-spacing: normal; }
 .intro-more {
   display: grid;
   place-items: center;
@@ -146,7 +145,6 @@
 @media (max-width: 799.98px) {
   .intro-scene-art { --zoom: 1.3; width: 77%; }
 }
-[dir="rtl"] .intro-scene-art { --above: 19.5rem; } /* the Arabic heading is taller */
 .intro-scene-art::before { /* soft shadow on the floor */
   content: "";
   position: absolute;

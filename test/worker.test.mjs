@@ -154,7 +154,7 @@ test('language controls and accessible dialog are on both home pages', async () 
 });
 
 test('Arabic web fonts are served as WOFF2 and allowed by CSP', async () => {
-  for (const weight of [400, 500]) {
+  for (const weight of [400, 500, 600]) {
     const response = fetch('/fonts/plex-arabic-' + weight + '.woff2');
     assert.equal(response.headers.get('Content-Type'), 'font/woff2');
     assert.equal(Buffer.from(await response.arrayBuffer()).toString('ascii', 0, 4), 'wOF2');

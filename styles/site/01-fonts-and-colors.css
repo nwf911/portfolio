@@ -6,28 +6,12 @@
 @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/plus-jakarta-sans.woff2") format("woff2"); font-style: normal; font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Host Grotesk"; src: url("/fonts/host-grotesk.woff2") format("woff2"); font-style: normal; font-weight: 300 800; font-display: swap; }
 
-/* Arabic font, served from public/fonts/. Lateef (SIL, OFL-lateef.txt) draws Arabic
-   letters only (unicode-range); Latin words and symbols use the fonts after it.
-   size-adjust enlarges Lateef, which draws smaller than other fonts at the same size. */
-@font-face { font-family: "Lateef"; src: url("/fonts/lateef-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; size-adjust: 122%; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Lateef"; src: url("/fonts/lateef-500.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; size-adjust: 122%; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Lateef"; src: url("/fonts/lateef-600.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; size-adjust: 122%; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Lateef"; src: url("/fonts/lateef-700.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; size-adjust: 122%; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Lateef"; src: url("/fonts/lateef-800.woff2") format("woff2"); font-style: normal; font-weight: 800 900; font-display: swap; size-adjust: 122%; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face {
-  font-family: "IBM Plex Sans Arabic";
-  src: url("/fonts/plex-arabic-400.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "IBM Plex Sans Arabic";
-  src: url("/fonts/plex-arabic-500.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-}
+/* Arabic font, served from public/fonts/: IBM Plex Sans Arabic (IBM, OFL.txt) in three
+   real weights: 400 for text, 500 for interactive titles, 600 for headings. It draws
+   Arabic letters only (unicode-range); Latin words and numbers use the English fonts. */
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-500.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-600.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
 
 :root {
   color-scheme: light;
@@ -47,7 +31,7 @@
   color: var(--ink);
 }
 
-:root[lang="ar"] { font-family: "Lateef", "Plus Jakarta Sans", "IBM Plex Sans Arabic", Arial, sans-serif; } /* Arabic font; Latin words in it use Plus Jakarta Sans */
+:root[lang="ar"] { font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", Arial, sans-serif; font-synthesis: none; } /* Arabic font; heavier weights fall back to 600, never a faked bold */
 
 /* Big English headings in the display font, medium weight, with the looser spacing it needs. */
 :root:not([lang="ar"]) :is(.hero-copy h1, .hero-name-track, .inside h1, .section-head h2, .footer-cta > a, .intro h2, .about-intro h1, .about-section h2, .project-caption :is(h2, h3), .welcome-word) {

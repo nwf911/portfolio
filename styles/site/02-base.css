@@ -11,9 +11,6 @@ nav { display: flex; gap: clamp(.75rem, 3vw, 2.5rem); }
 nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 nav a:is(:hover,[aria-current]) { text-decoration: underline; text-underline-offset: .4em; }
 
-/* Arabic headings need normal letter spacing and more line height. */
-[dir="rtl"] .hero-copy h1, [dir="rtl"] .inside h1, [dir="rtl"] .footer-cta > a { letter-spacing: normal; line-height: 1.15; }
-
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
