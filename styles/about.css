@@ -42,21 +42,15 @@
 
 /* Shared type. */
 .meet-label { color: var(--meet-fg2); font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; }
-[dir="rtl"] .meet-label { font-size: 1.05rem; letter-spacing: normal; }
 .meet-display, .meet-heading, .meet-statement { font-weight: 400; line-height: .98; letter-spacing: -.035em; text-wrap: balance; }
 :root:not([lang="ar"]) :is(.meet-display, .meet-heading, .meet-statement, .meet-row-title, .meet-explore-title) { font-family: var(--font-display); font-weight: 500; }
-[dir="rtl"] :is(.meet-display, .meet-heading, .meet-statement) { line-height: 1.22; letter-spacing: normal; }
 .meet-display { font-size: clamp(2.6rem, 9.4vw, 10.5rem); margin-block-start: clamp(1.4rem, 3vw, 3rem); }
-[dir="rtl"] .meet-display { font-size: clamp(3rem, 9vw, 9.5rem); }
 .meet-display .meet-mask:nth-child(2) .meet-line { color: var(--meet-fg2); }
 .meet-heading { font-size: clamp(2.1rem, 4.6vw, 5rem); margin-block-start: clamp(1rem, 1.8vw, 1.8rem); }
-[dir="rtl"] .meet-heading { font-size: clamp(2.5rem, 5.4vw, 5.8rem); }
 .meet-copy { font-size: clamp(1.08rem, 1.55vw, 1.7rem); line-height: 1.5; max-inline-size: 34em; }
-[dir="rtl"] .meet-copy { font-size: clamp(1.3rem, 1.9vw, 2.05rem); line-height: 1.7; }
 
 /* Heading lines rise out of a mask; paragraphs fade up. Only when the script is running. */
 .meet-mask { display: block; overflow: clip; padding-block: .08em .12em; margin-block: -.08em -.12em; }
-[dir="rtl"] .meet-mask { padding-block: .18em .22em; margin-block: -.18em -.22em; }
 .meet-line { display: block; }
 .meet-live [data-meet-reveal] .meet-line { transform: translateY(118%); transition: transform .78s cubic-bezier(.2, .7, .1, 1); }
 .meet-live [data-meet-reveal] .meet-mask:nth-child(2) .meet-line { transition-delay: .08s; }
@@ -70,8 +64,6 @@
 .meet-notes { display: grid; gap: 1.1rem; align-content: start; }
 .meet-notes dt { color: var(--meet-fg2); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
 .meet-notes dd { margin-block-start: .25rem; font-size: 1rem; }
-[dir="rtl"] .meet-notes dt { font-size: 1rem; letter-spacing: normal; }
-[dir="rtl"] .meet-notes dd { font-size: 1.25rem; }
 @media (max-width: 899.98px) {
   .meet-notes { order: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.5rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--meet-rule); }
 }
@@ -94,7 +86,6 @@
 .meet-row button { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: baseline; gap: .5rem; inline-size: 100%; padding-block: clamp(1.15rem, 2.4vw, 2.2rem); }
 .meet-row-number { color: var(--meet-fg2); font-size: .8rem; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
 .meet-row-title { font-size: clamp(1.45rem, 3.3vw, 3.5rem); line-height: 1.08; letter-spacing: -.03em; transition: translate .4s var(--ease), color .3s var(--ease); }
-[dir="rtl"] .meet-row-title { font-size: clamp(1.75rem, 3.8vw, 4rem); line-height: 1.3; letter-spacing: normal; }
 /* plus that turns into a minus */
 .meet-row-sign { position: relative; align-self: center; inline-size: clamp(1rem, 1.6vw, 1.5rem); aspect-ratio: 1; }
 .meet-row-sign::before, .meet-row-sign::after { content: ""; position: absolute; inset: calc(50% - .75px) 0 auto; block-size: 1.5px; background: currentColor; transition: rotate .45s var(--ease), background-color .3s var(--ease); }
@@ -109,7 +100,6 @@
 .meet-row-panel { display: grid; grid-template-rows: 1fr; }
 .meet-row-panel > div { overflow: hidden; }
 .meet-row-text { padding: 0 0 clamp(1.4rem, 2.6vw, 2.4rem); padding-inline-start: 3.1rem; max-inline-size: 44rem; color: var(--meet-fg2); font-size: clamp(1rem, 1.15vw, 1.2rem); line-height: 1.6; }
-[dir="rtl"] .meet-row-text { font-size: clamp(1.25rem, 1.45vw, 1.5rem); line-height: 1.75; }
 .meet-row-subtitle { color: var(--meet-fg); font-size: 1.15em; margin-block-end: .35rem; }
 /* Rows only close once the script is there to open them again. */
 .is-ready .meet-row-panel { transition: grid-template-rows .45s var(--ease), visibility 0s; }
@@ -120,13 +110,10 @@
 /* 03 — My perspective: three big lines that fill with ink as the page scrolls. */
 .meet-perspective { padding-block-start: clamp(1rem, 3vw, 3rem); }
 .meet-statement { display: grid; margin-block-start: clamp(1.5rem, 3vw, 3rem); font-size: clamp(3.4rem, 15.5vw, 17rem); line-height: .9; }
-[dir="rtl"] .meet-statement { font-size: clamp(4.2rem, 13.5vw, 13.5rem); line-height: 1.05; }
 .meet-statement-line { display: block; --fill: 1; }
 .meet-statement-line:nth-child(2) { margin-inline-start: 22%; }
 .meet-statement-line:nth-child(3) { margin-inline-start: 7%; }
 .meet-statement-line > span { display: inline-block; padding-block: .06em .12em; padding-inline-end: .04em; }
-/* Arabic letters reach further above and below the line; the padding keeps them inside the painted box. */
-[dir="rtl"] .meet-statement-line > span { padding: .2em .06em .42em; margin-block: -.2em -.42em; }
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .meet-live .meet-statement-line > span {
     background: linear-gradient(to right, var(--meet-fg) calc(var(--fill) * 116% - 16%), var(--meet-faint) calc(var(--fill) * 116%));
@@ -197,21 +184,17 @@
 .meet-art:not(.is-playing) * { animation-play-state: paused; }
 
 .meet-explore-hint { color: var(--meet-fg2); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; padding-block-end: .9rem; }
-[dir="rtl"] .meet-explore-hint { font-size: 1rem; letter-spacing: normal; }
 .meet-explore-list li { border-block-start: 1px solid var(--meet-rule); }
 .meet-explore-list li:last-child { border-block-end: 1px solid var(--meet-rule); }
 .meet-explore-list button { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: baseline; gap: .5rem; inline-size: 100%; min-block-size: 44px; padding-block: clamp(1rem, 1.7vw, 1.6rem); color: var(--meet-fg2); transition: color .3s var(--ease); }
 .meet-explore-list button:is(:hover, [aria-pressed="true"]) { color: var(--meet-fg); }
 .meet-explore-title { font-size: clamp(1.3rem, 2.2vw, 2.3rem); line-height: 1.12; letter-spacing: -.025em; }
-[dir="rtl"] .meet-explore-title { font-size: clamp(1.6rem, 2.6vw, 2.7rem); line-height: 1.35; letter-spacing: normal; }
 .meet-explore-dot { align-self: center; inline-size: .6rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid currentColor; transition: background-color .3s var(--ease), border-color .3s var(--ease), scale .3s var(--ease); }
 [aria-pressed="true"] .meet-explore-dot { background: var(--blue); border-color: var(--blue); scale: 1.25; }
 /* The three descriptions share one cell, so the list never moves when one replaces another. */
 .meet-explore-detail { display: grid; margin-block-start: clamp(1.25rem, 2.2vw, 2rem); padding-inline-start: 3.1rem; color: var(--meet-fg2); font-size: clamp(1rem, 1.15vw, 1.2rem); line-height: 1.6; }
-[dir="rtl"] .meet-explore-detail { font-size: clamp(1.25rem, 1.45vw, 1.5rem); line-height: 1.75; }
 .meet-explore-status { display: flex; align-items: center; gap: .6rem; margin-block-end: .5rem; color: var(--meet-fg); font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; }
 .meet-explore-status::before { content: ""; inline-size: 1.6rem; block-size: 1px; background: currentColor; }
-[dir="rtl"] .meet-explore-status { font-size: 1.05rem; letter-spacing: normal; }
 .is-ready .meet-explore-detail > div { grid-area: 1 / 1; opacity: 0; visibility: hidden; translate: 0 .5rem; transition: opacity .3s var(--ease), translate .3s var(--ease), visibility 0s .3s; }
 .is-ready .meet-explore-detail > div[data-active] { opacity: 1; visibility: visible; translate: none; transition: opacity .5s var(--ease) .15s, translate .5s var(--ease) .15s; }
 .meet-explore-detail > div + div { margin-block-start: 1.2rem; }
@@ -220,7 +203,6 @@
 /* 05 — Closing: the statement and four links. */
 .meet-closing { padding-block-end: clamp(3rem, 6vw, 6rem); }
 .meet-links { display: flex; flex-wrap: wrap; gap: .4rem clamp(1.4rem, 3.4vw, 3.5rem); margin-block-start: clamp(2rem, 5vw, 5rem); padding-block-start: clamp(1.2rem, 2.4vw, 2rem); border-block-start: 1px solid var(--meet-rule); font-size: clamp(1.05rem, 1.3vw, 1.35rem); }
-[dir="rtl"] .meet-links { font-size: clamp(1.3rem, 1.6vw, 1.65rem); }
 .meet-links a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 calc(100% - .55rem) / 0 1px no-repeat; transition: background-size .4s var(--ease), color .3s var(--ease); }
 [dir="rtl"] .meet-links a { background-position-x: 100%; }
 .meet-links a:is(:hover, :focus-visible) { background-size: 100% 1px; text-decoration: none; }
@@ -228,4 +210,72 @@
 
 @media (prefers-reduced-motion: reduce) {
   .meet-art * { animation: none !important; }
+}
+
+/* ---- Arabic ----
+   The Arabic page has its own typographic treatment, not the English one mirrored:
+   IBM Plex Sans Arabic (OFL, public/fonts/OFL.txt) in three real weights, smaller and
+   heavier headings with open line height, normal letter spacing, no capitals.
+   The font is limited to Arabic letters, so Latin words and numbers keep the English font. */
+@font-face { font-family: "Meet Arabic"; src: url("/fonts/plex-arabic-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Meet Arabic"; src: url("/fonts/plex-arabic-500.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Meet Arabic"; src: url("/fonts/plex-arabic-600.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+
+[lang="ar"] .meet-page { font-family: "Meet Arabic", "Plus Jakarta Sans", Arial, sans-serif; font-synthesis: none; letter-spacing: normal; }
+[lang="ar"] .meet-section { line-height: 1.85; text-align: start; }
+[lang="ar"] .meet-section :is(.meet-label, .meet-notes dt, .meet-explore-hint, .meet-explore-status) { font-size: clamp(.78rem, .95vw, .875rem); letter-spacing: normal; text-transform: none; }
+[lang="ar"] .meet-section [lang="en"] { unicode-bidi: isolate; }
+
+[lang="ar"] :is(.meet-display, .meet-heading, .meet-statement) { font-weight: 600; line-height: 1.4; letter-spacing: normal; }
+[lang="ar"] .meet-display { font-size: clamp(2.25rem, 5.6vw, 5.5rem); }
+[lang="ar"] .meet-heading { font-size: clamp(1.75rem, 4vw, 3.75rem); }
+/* room in the mask for marks above and tails below the line */
+[lang="ar"] .meet-mask { padding-block: .16em .2em; margin-block: -.16em -.2em; }
+[lang="ar"] .meet-copy { font-size: clamp(1rem, 1.4vw, 1.25rem); line-height: 1.85; max-inline-size: 36em; }
+
+/* 01: the paragraph under the heading, then three notes side by side (stacked on phones) */
+[lang="ar"] .meet-more-grid { gap: clamp(1.75rem, 3.5vw, 3.25rem); }
+[lang="ar"] .meet-more .meet-copy { order: 1; }
+[lang="ar"] .meet-notes { order: 2; grid-template-columns: minmax(0, 1fr); gap: 0; padding-block-start: 0; border-block-start: 1px solid var(--meet-rule); }
+[lang="ar"] .meet-notes > div { padding-block: 1rem; border-block-end: 1px solid var(--meet-rule); }
+[lang="ar"] .meet-notes dd { margin-block-start: .15rem; font-size: clamp(1rem, 1.25vw, 1.2rem); font-weight: 500; line-height: 1.6; }
+@media (min-width: 900px) {
+  [lang="ar"] .meet-more .meet-copy { grid-column: 1 / span 7; }
+  [lang="ar"] .meet-notes { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3rem); }
+  [lang="ar"] .meet-notes > div { padding-block: 1.25rem 0; border-block-end: 0; }
+}
+
+/* 02 */
+[lang="ar"] .meet-row button { grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-block-size: 64px; padding-block: clamp(.9rem, 1.8vw, 1.6rem); }
+[lang="ar"] .meet-row-title { font-size: clamp(1.25rem, 2.5vw, 2.25rem); font-weight: 500; line-height: 1.5; letter-spacing: normal; }
+[lang="ar"] .meet-row-text { padding-inline-start: 2.95rem; font-size: clamp(1rem, 1.2vw, 1.125rem); line-height: 1.85; }
+
+/* 03: one flowing line of whole words, each filling in turn */
+[lang="ar"] .meet-statement { display: flex; flex-wrap: wrap; gap: 0 .3em; font-size: clamp(2.75rem, 9.6vw, 9.5rem); line-height: 1.3; }
+[lang="ar"] .meet-statement-line:nth-child(n) { margin-inline-start: 0; }
+[lang="ar"] .meet-statement-line > span { padding: .14em .03em .3em; margin-block: -.14em -.3em; }
+[lang="ar"] .meet-perspective-copy { margin-inline: 0 auto; }
+
+/* 04 */
+[lang="ar"] .meet-explore-list button { grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; }
+[lang="ar"] .meet-explore-title { font-size: clamp(1.25rem, 2.2vw, 2rem); font-weight: 500; line-height: 1.5; letter-spacing: normal; }
+[lang="ar"] .meet-explore-detail { padding-inline-start: 2.95rem; font-size: clamp(1rem, 1.2vw, 1.125rem); line-height: 1.85; }
+[lang="ar"] .meet-explore-status { font-weight: 500; }
+@media (min-width: 900px) {
+  /* the list and its description on the right, where reading starts; the drawing on the left */
+  [lang="ar"] .meet-exploring-grid { align-items: start; }
+  [lang="ar"] .meet-explore { grid-column: 1 / span 5; grid-row: 2; }
+  [lang="ar"] .meet-art-frame { grid-column: 7 / -1; grid-row: 2; margin-inline-start: 0; margin-block-start: -3rem; }
+}
+
+/* 05 */
+[lang="ar"] .meet-links { font-size: clamp(1rem, 1.3vw, 1.2rem); }
+
+/* Phones: a 24px reading margin, less air between sections, a shorter drawing. */
+@media (max-width: 799.98px) {
+  [lang="ar"] .meet-page { --gutter: clamp(1.25rem, 6vw, 1.5rem); }
+  [lang="ar"] .meet-section { padding-block: clamp(3.5rem, 13vw, 5.5rem); }
+  [lang="ar"] .meet-perspective { padding-block-start: .5rem; }
+  [lang="ar"] .meet-art-frame { inline-size: 100%; }
+  [lang="ar"] .meet-art { block-size: clamp(200px, 60vw, 300px); }
 }

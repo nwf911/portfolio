@@ -54,7 +54,7 @@ function aboutBody({ l }) {
               <span class="meet-row-sign" aria-hidden="true"></span>
             </button></h3>
             <div class="meet-row-panel" id="discipline-${index + 1}-panel" role="region" aria-labelledby="discipline-${index + 1}">
-              <div><div class="meet-row-text"><p class="meet-row-subtitle">${l(item.subtitle)}</p><p>${l(item.description)}</p></div></div>
+              <div><div class="meet-row-text">${l(item.subtitle) ? `<p class="meet-row-subtitle">${l(item.subtitle)}</p>` : ''}<p>${l(item.description)}</p></div></div>
             </div>
           </div>`).join('')}
         </div>

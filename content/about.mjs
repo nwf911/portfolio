@@ -1,5 +1,9 @@
 // Text for the Meet Me page (/about), in the order the sections appear.
 // Headings are lists of lines: each line slides in by itself.
+// The Arabic is written for Arabic readers, not translated line by line, so the two
+// languages can differ; a row with no Arabic subtitle shows its description alone.
+// Latin words inside Arabic text are marked with en(), so they keep their own direction.
+const en = word => `<span lang="en" dir="ltr">${word}</span>`;
 
 // 01 — A little more
 export const more = {
@@ -10,13 +14,13 @@ export const more = {
   ],
   body: {
     en: 'My background in Computer Science gives me a technical perspective, while my experience in product ownership, project management, and Scrum shapes how I turn ideas into reality. I enjoy working at the intersection of business and technology, where understanding problems and building solutions come together.',
-    ar: 'تمنحني خلفيتي في علوم الحاسب منظورًا تقنيًا، بينما تشكّل خبرتي في إدارة المنتجات والمشاريع ومنهجية Scrum طريقتي في تحويل الأفكار إلى واقع. أستمتع بالعمل في المساحة التي تجمع بين الأعمال والتقنية، حيث يلتقي فهم المشكلات ببناء الحلول.',
+    ar: 'أجمع بين خلفيتي في علوم الحاسب وخبرتي في إدارة المنتجات والمشاريع. أعمل عند تقاطع الأعمال والتقنية، حيث تتحول الأفكار إلى حلول ومنتجات رقمية.',
   },
   // Small notes beside the paragraph.
   notes: [
-    { label: { en: 'Foundation', ar: 'الأساس' }, value: { en: 'Computer Science', ar: 'علوم الحاسب' } },
-    { label: { en: 'Practice', ar: 'الممارسة' }, value: { en: 'Product ownership, project management, Scrum', ar: 'إدارة المنتجات والمشاريع ومنهجية Scrum' } },
-    { label: { en: 'Where they meet', ar: 'نقطة الالتقاء' }, value: { en: 'Business × Technology', ar: 'الأعمال × التقنية' } },
+    { label: { en: 'Foundation', ar: 'الأساس المعرفي' }, value: { en: 'Computer Science', ar: 'علوم الحاسب' } },
+    { label: { en: 'Practice', ar: 'الممارسة المهنية' }, value: { en: 'Product ownership, project management, Scrum', ar: 'إدارة المنتجات والمشاريع' } },
+    { label: { en: 'Where they meet', ar: 'نقطة الالتقاء' }, value: { en: 'Business × Technology', ar: 'الأعمال والتقنية' } },
   ],
 };
 
@@ -27,23 +31,23 @@ export const disciplines = {
   items: [
     {
       title: { en: 'Product Ownership', ar: 'إدارة المنتجات' },
-      subtitle: { en: 'Connecting vision with execution.', ar: 'الربط بين الرؤية والتنفيذ.' },
-      description: { en: 'Understanding needs, shaping priorities, and connecting business objectives with meaningful product decisions.', ar: 'فهم الاحتياجات، وتحديد الأولويات، وربط أهداف الأعمال بقرارات المنتج.' },
+      subtitle: { en: 'Connecting vision with execution.' },
+      description: { en: 'Understanding needs, shaping priorities, and connecting business objectives with meaningful product decisions.', ar: 'فهم احتياجات المستخدم، وتحديد الأولويات، وربط قرارات المنتج بأهداف الأعمال.' },
     },
     {
-      title: { en: 'Project Management & Scrum', ar: 'إدارة المشاريع ومنهجية Scrum' },
-      subtitle: { en: 'Bringing structure to ideas.', ar: 'تحويل الأفكار إلى عمل منظم.' },
-      description: { en: 'Connecting planning, collaboration, execution, and continuous improvement through iterative ways of working.', ar: 'الربط بين التخطيط والتعاون والتنفيذ والتحسين المستمر من خلال العمل التكراري.' },
+      title: { en: 'Project Management & Scrum', ar: 'إدارة المشاريع' },
+      subtitle: { en: 'Bringing structure to ideas.' },
+      description: { en: 'Connecting planning, collaboration, execution, and continuous improvement through iterative ways of working.', ar: `تنظيم التنفيذ، وتنسيق الفرق، والعمل وفق منهجيات ${en('Agile')} و${en('Scrum')}.` },
     },
     {
       title: { en: 'Computer Science & IT', ar: 'علوم الحاسب وتقنية المعلومات' },
-      subtitle: { en: 'The technical foundation.', ar: 'الأساس التقني.' },
-      description: { en: 'Understanding systems, integrations, and the technology behind digital products.', ar: 'فهم الأنظمة والتكاملات والتقنيات التي تقوم عليها المنتجات الرقمية.' },
+      subtitle: { en: 'The technical foundation.' },
+      description: { en: 'Understanding systems, integrations, and the technology behind digital products.', ar: 'فهم الأنظمة والتكاملات والبنية التقنية للمنتجات الرقمية.' },
     },
     {
       title: { en: 'Artificial Intelligence', ar: 'الذكاء الاصطناعي' },
-      subtitle: { en: 'Exploring intelligent possibilities.', ar: 'استكشاف الإمكانات الذكية.' },
-      description: { en: 'Exploring intelligent systems, emerging technologies, and practical applications of artificial intelligence.', ar: 'استكشاف الأنظمة الذكية والتقنيات الناشئة والتطبيقات العملية للذكاء الاصطناعي.' },
+      subtitle: { en: 'Exploring intelligent possibilities.' },
+      description: { en: 'Exploring intelligent systems, emerging technologies, and practical applications of artificial intelligence.', ar: 'استكشاف النماذج الذكية وإمكاناتها وتطبيقاتها العملية.' },
     },
   ],
 };
@@ -58,13 +62,13 @@ export const perspective = {
   ],
   body: {
     en: 'I enjoy asking better questions, connecting different perspectives, and understanding the problem before deciding what to build. Technology is most valuable when it helps solve a meaningful problem.',
-    ar: 'أستمتع بطرح الأسئلة، والربط بين وجهات النظر المختلفة، وفهم المشكلة قبل اتخاذ قرار حول ما يجب بناؤه. تظهر قيمة التقنية عندما تساهم في حل مشكلة حقيقية.',
+    ar: 'أؤمن بأهمية فهم المشكلة، وطرح الأسئلة الصحيحة، والربط بين وجهات النظر المختلفة قبل اتخاذ القرار.',
   },
 };
 
 // 04 — Currently exploring. `art` names the drawing in templates/about-art.mjs.
 export const exploring = {
-  label: { en: 'Currently exploring', ar: 'أستكشف حاليًا' },
+  label: { en: 'Currently exploring', ar: 'اهتماماتي الحالية' },
   heading: [{ en: 'Curiosity in motion.', ar: 'فضول مستمر.' }],
   hint: { en: 'Select an interest', ar: 'اختر اهتمامًا' },
   items: [
@@ -72,13 +76,13 @@ export const exploring = {
       art: 'curves',
       title: { en: 'Artificial Intelligence', ar: 'الذكاء الاصطناعي' },
       status: { en: 'Exploring', ar: 'أستكشف' },
-      description: { en: 'Exploring intelligent models, emerging capabilities, and their practical applications.', ar: 'استكشاف النماذج الذكية وقدراتها الناشئة وتطبيقاتها العملية.' },
+      description: { en: 'Exploring intelligent models, emerging capabilities, and their practical applications.', ar: 'استكشاف النماذج الذكية وقدراتها وتطبيقاتها العملية.' },
     },
     {
       art: 'network',
       title: { en: 'AI Agents & Automation', ar: 'الوكلاء الأذكياء والأتمتة' },
       status: { en: 'Experimenting', ar: 'أجرّب' },
-      description: { en: 'Discovering how intelligent agents and automation can improve workflows and execution.', ar: 'استكشاف كيفية توظيف الوكلاء الأذكياء والأتمتة لتحسين سير العمل والتنفيذ.' },
+      description: { en: 'Discovering how intelligent agents and automation can improve workflows and execution.', ar: 'استكشاف توظيف الوكلاء والأتمتة لتحسين سير العمل.' },
     },
     {
       art: 'layers',
