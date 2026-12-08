@@ -166,6 +166,9 @@
 [data-art="network"][data-active] path { stroke-dashoffset: 0; transition: stroke-dashoffset 1s cubic-bezier(.4, 0, .2, 1) .15s; }
 [data-art="network"] .art-node { fill: var(--meet-bg); stroke-opacity: .9; }
 [data-art="network"] .art-core { fill: var(--meet-fg); stroke: none; }
+[data-art="network"] .art-core { animation: meet-pulse 2.8s ease-in-out infinite; }
+[data-art="network"] .art-core:nth-of-type(2n) { animation-delay: -1.4s; }
+@keyframes meet-pulse { 50% { opacity: .2; } }
 [data-art="network"] path.art-signal { stroke-opacity: 1; stroke-width: 4.5; stroke-dasharray: .001 .999; stroke-dashoffset: 1; transition: none; animation: meet-travel 3.2s linear infinite; }
 [data-art="network"] path.art-signal:nth-of-type(2n) { animation-duration: 4.1s; animation-delay: -1.3s; }
 [data-art="network"] path.art-signal:nth-of-type(3n) { animation-duration: 2.7s; animation-delay: -.6s; }
@@ -181,8 +184,15 @@
 [data-active] > .art-plate:nth-child(4) { transition-delay: .27s; }
 [data-active] > .art-plate:nth-child(5) { transition-delay: .36s; }
 [data-active] > .art-plate:nth-child(6) { transition-delay: .45s; }
-[data-active] > .art-plate:nth-child(6) path { animation: meet-hover 5s ease-in-out infinite; }
-@keyframes meet-hover { 50% { translate: 0 -9px; } }
+/* then the stack keeps opening and settling again, the higher plates lifting further */
+[data-active] > .art-plate path { animation: meet-lift 6s ease-in-out .9s infinite; }
+.art-plate:nth-child(1) { --lift: 0px; }
+.art-plate:nth-child(2) { --lift: -7px; }
+.art-plate:nth-child(3) { --lift: -15px; }
+.art-plate:nth-child(4) { --lift: -24px; }
+.art-plate:nth-child(5) { --lift: -34px; }
+.art-plate:nth-child(6) { --lift: -46px; }
+@keyframes meet-lift { 0%, 12%, 88%, 100% { translate: none; } 50% { translate: 0 var(--lift); } }
 /* Nothing in the drawing moves while it is off screen. */
 .meet-art:not(.is-playing) * { animation-play-state: paused; }
 

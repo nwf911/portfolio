@@ -47,8 +47,34 @@
   }, { rootMargin: '0px 0px -12% 0px' });
   for (const element of main.querySelectorAll('[data-meet-reveal]')) reveal.observe(element);
 
-  // The drawing only animates while it is on screen.
-  new IntersectionObserver(([entry]) => art.classList.toggle('is-playing', entry.isIntersecting)).observe(art);
+  // The drawing moves without end, but only while it is on screen. The network and
+  // the plates loop in CSS; the strands are redrawn here, the same curve as in
+  // templates/about-art.mjs with every strand's phase turning slowly, so the bundle
+  // keeps rolling round itself.
+  const curves = art.querySelector('[data-art="curves"]');
+  const strands = [...curves.children];
+  let rolling = 0;
+  function roll(now) {
+    rolling = requestAnimationFrame(roll);
+    if (!curves.hasAttribute('data-active')) return;
+    const turn = now / 2600;
+    strands.forEach((strand, k) => {
+      const phase = Math.PI * k / strands.length + turn;
+      let d = '';
+      for (let x = 0; x <= 600; x += 10) {
+        const s = x / 600;
+        const width = (46 + 190 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (1.5 * s + 0.08 + turn * 0.045)))) * Math.sin(Math.PI * s) ** 0.7;
+        const y = 300 + width * Math.sin(phase + 2.6 * Math.PI * s) + 26 * Math.sin(2 * Math.PI * s + 0.6 + turn * 0.6);
+        d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1);
+      }
+      strand.setAttribute('d', d);
+    });
+  }
+  new IntersectionObserver(([entry]) => {
+    art.classList.toggle('is-playing', entry.isIntersecting);
+    cancelAnimationFrame(rolling);
+    if (entry.isIntersecting) rolling = requestAnimationFrame(roll);
+  }).observe(art);
 
   // On scroll: the page takes the tone of the section crossing the middle of the
   // screen, and the perspective statement and its paragraph fill in.
@@ -93,6 +119,8 @@
     if (!reduceMotion.matches) return;
     removeEventListener('scroll', schedule);
     removeEventListener('resize', schedule);
+    cancelAnimationFrame(rolling);
+    art.classList.remove('is-playing');
     body.classList.remove('meet-live');
     delete main.dataset.tone;
   });
