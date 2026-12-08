@@ -1,0 +1,109 @@
+// The frame around every page: <head>, header, menu and footer.
+import { person, githubProfile, navigation } from '../content/site.mjs';
+import { education } from '../content/qualifications.mjs';
+import * as copy from '../content/pages.mjs';
+import { language, languageLink } from './parts.mjs';
+
+// Inline script on the home page that decides whether to play the welcome intro.
+// build.mjs adds its hash to the Content-Security-Policy, so it must stay byte-identical to what is served.
+export const welcomeInit = `(() => {
+  const navigation = performance.getEntriesByType('navigation')[0];
+  const fromThisSite = document.referrer.startsWith(location.origin + '/');
+  if (location.hash || navigation?.type === 'back_forward' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      (fromThisSite && navigation?.type !== 'reload')) return;
+
+  const root = document.documentElement;
+  root.setAttribute('data-welcome', '');
+  setTimeout(() => {
+    if (!document.querySelector('.welcome-screen:not([hidden])')) {
+      root.removeAttribute('data-welcome');
+    }
+  }, 1400);
+})();`;
+
+const welcome = ar => `
+  <section class="welcome-screen" aria-label="${ar ? 'ترحيب' : 'Welcome'}" hidden>
+    <p class="welcome-signature" aria-hidden="true">${person.name.en}</p>
+    <p class="welcome-word" aria-hidden="true" lang="ar" dir="rtl">أهلًا</p>
+  </section>`;
+
+// page: { title, description, body, notFound? }; path: the address, e.g. '/ar/work'.
+export function layout(page, path) {
+  const ar = path === '/ar' || path.startsWith('/ar/');
+  const { t, l, link } = language(ar);
+  const name = l(person.name);
+  const basePath = (ar ? path.slice(3) : path) || '/';
+  const about = basePath === '/about';
+  const canonicalOrigin = process.env.PORTFOLIO_CANONICAL_ORIGIN || 'https://personal-portfolio-staging.nf24-wordloop.workers.dev';
+  const aboutEn = new URL('/about', canonicalOrigin).href;
+  const aboutAr = new URL('/ar/about', canonicalOrigin).href;
+  const home = basePath === '/';
+  const languageSwitch = languageLink(page.notFound ? '/' : basePath, ar);
+  const navLink = ({path: href, label}) => {
+    const active = basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/certificates' && basePath === '/education');
+    return `<a href="${link(href)}"${active ? ' aria-current="page"' : ''}>${l(label)}</a>`;
+  };
+  const nav = navigation.map(navLink).join('');
+  const menuNav = navLink({path: '/', label: {en: 'Home', ar: 'الرئيسية'}}) + nav;
+  const structuredData = {
+    '@context': 'https://schema.org', '@type': 'Person',
+    name: person.name.en, alternateName: person.name.ar, url: aboutEn,
+    alumniOf: {'@type': 'CollegeOrUniversity', name: education.university.en},
+    sameAs: [githubProfile],
+  };
+  return `<!doctype html>
+<html lang="${t('en','ar')}" dir="${t('ltr','rtl')}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="${page.description}">
+  <meta property="og:title" content="${page.title} | ${name}">
+  <meta property="og:description" content="${page.description}">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="${home ? '#1c1d20' : '#ffffff'}">
+  <title>${page.title} | ${name}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  ${home ? `<script>${welcomeInit}</script>` : ''}
+  <link rel="preload" href="/fonts/${ar ? 'lateef-400' : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/site.css?v=3">${about ? `
+  <link rel="stylesheet" href="/css/about.css">
+  <link rel="canonical" href="${ar ? aboutAr : aboutEn}">
+  <link rel="alternate" hreflang="en" href="${aboutEn}">
+  <link rel="alternate" hreflang="ar" href="${aboutAr}">
+  <meta property="og:url" content="${ar ? aboutAr : aboutEn}">
+  <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
+  <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
+  <script src="/js/site.js" defer></script>${about ? '<script src="/js/about.js" defer></script>' : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${about || home ? `
+  <link rel="stylesheet" href="/css/proofread.css">
+  <script src="/js/vendor/gsap.min.js" defer></script>
+  <script src="/js/vendor/SplitText.min.js" defer></script>
+  <script src="/js/vendor/Flip.min.js" defer></script>
+  <script type="module" src="/js/proofread/${home ? 'home-intro' : 'about-heading'}.js"></script>` : ''}
+</head>
+<body${home ? ' class="portrait-home"' : ''}>
+  ${home ? welcome(ar) : ''}
+  <div class="route-curtain" aria-hidden="true"><span>${home ? t('Home','الرئيسية') : page.title}</span></div>
+  <a href="#main" class="skip">${t('Skip to content','انتقل إلى المحتوى')}</a>
+  <header class="masthead">
+    <a class="brand" href="${link('/')}" aria-label="${home ? t(`NA. — ${name} home`, `الرئيسية — ${name}`) : t('Home','الرئيسية')}">NA<span>.</span>${home ? '' : `<small class="brand-home-label">${t('Home', 'الرئيسية')}</small>`}</a>
+    <div class="masthead-actions">
+      <nav class="masthead-links" aria-label="${t('Main navigation','التنقل الرئيسي')}">${nav}</nav>${home ? '' : languageSwitch}
+      <button class="menu-toggle" type="button" aria-haspopup="dialog" aria-controls="site-menu" hidden><span class="menu-toggle-label">${t('Menu','القائمة')}</span><span class="menu-toggle-icon" aria-hidden="true"></span></button>
+    </div>
+    <noscript><nav aria-label="${t('Main navigation','التنقل الرئيسي')}">${nav}</nav></noscript>
+  </header>
+  <dialog class="site-menu" id="site-menu" aria-labelledby="menu-heading">
+    <div class="menu-panel">
+      <div class="menu-heading"><h2 id="menu-heading">${t('Portfolio','الملف المهني')}</h2>
+        <button class="menu-close" type="button" aria-label="${t('Close menu','إغلاق القائمة')}" autofocus><span aria-hidden="true">×</span></button></div>
+      <nav aria-label="${t('Main navigation','التنقل الرئيسي')}">${menuNav}</nav>
+      <div class="menu-footer"><p>${l(person.location)}</p>${languageSwitch}</div>
+    </div>
+  </dialog>
+  <main id="main" tabindex="-1">${page.body}</main>
+  <footer class="footer" data-reveal>${about ? '' : `<div class="footer-cta"><p>${t('Have something in mind?','عندك فكرة؟')}</p><a href="${link('/contact')}">${l(copy.contact.heading)}</a></div>`}<div><p>${name} · ${l(person.city)}</p><a href="${githubProfile}">GitHub</a>${about ? `<a class="footer-home" href="${link('/')}">${t('Back to home', 'العودة إلى الرئيسية')}</a>` : ''}</div></footer>
+</body>
+</html>`;
+}

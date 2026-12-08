@@ -1,0 +1,129 @@
+/* Menu: the full-screen menu panel and the floating Menu button that appears on scroll. */
+
+.site-menu {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: none;
+  background: transparent;
+  color: white;
+}
+.site-menu::backdrop { background: #111319a8; }
+html:has(.site-menu[open]), body:has(.site-menu[open]) { overflow: hidden; }
+.menu-panel {
+  --menu-shift: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(100%, 36rem);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.2rem, 5vw, 3.4rem);
+  background: #1c1d20;
+  border-inline-start: 1px solid #ffffff24;
+}
+[dir="rtl"] .menu-panel { --menu-shift: -100%; }
+.menu-heading, .menu-footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.menu-heading { padding-bottom: 1.25rem; border-bottom: 1px solid #ffffff38; }
+.menu-heading h2 { margin: 0; color: #d2d2d2; font-size: 1rem; }
+.menu-close { width: 48px; height: 48px; padding: 0; background: var(--blue); border-color: var(--blue); font-size: 1.8rem; line-height: 1; }
+.menu-close:hover { background: var(--accent); }
+.site-menu nav { display: flex; flex-direction: column; justify-content: center; gap: .2rem; padding-block: 1.25rem; }
+.site-menu nav a { font-size: clamp(1.65rem, 5vw, 3.5rem); line-height: 1.12; text-decoration: none; justify-content: space-between; gap: 1rem; }
+.site-menu nav a:is(:hover, [aria-current]) { color: #b6c0ff; }
+.site-menu nav a[aria-current]::after {
+  content: "";
+  width: .55rem;
+  height: .55rem;
+  flex: none;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.menu-footer { border-top: 1px solid #ffffff38; padding-top: 1rem; }
+.menu-footer p { color: #e9eaeb; font-size: .9rem; }
+
+/* Floating Menu button (site.js adds .is-floating once the header scrolls away). */
+.menu-toggle-icon { display: none; }
+
+.menu-toggle.is-floating {
+  position: fixed;
+  z-index: 3;
+  inset-block-start: max(1.1rem, env(safe-area-inset-top));
+  inset-inline-end: var(--gutter);
+  width: clamp(54px, 6vw, 76px);
+  height: clamp(54px, 6vw, 76px);
+  padding: 0;
+  background: #1c1d20;
+  border-color: #ffffff52;
+  color: white;
+  transition: background-color .25s var(--ease), border-color .25s var(--ease);
+}
+.menu-toggle.is-floating .menu-toggle-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.menu-toggle.is-floating .menu-toggle-icon {
+  display: grid;
+  gap: 5px;
+  width: 23px;
+}
+.menu-toggle-icon::before, .menu-toggle-icon::after {
+  content: "";
+  height: 1px;
+  background: currentColor;
+}
+.menu-toggle-icon::after { width: 75%; justify-self: end; }
+.menu-toggle.is-floating:is(:hover,:focus-visible) { background: var(--blue); border-color: var(--blue); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-menu[open] .menu-panel { animation: menu-in .42s var(--ease) both; }
+  .site-menu[open]::backdrop { animation: dim-in .36s ease both; }
+  .site-menu[open].is-closing .menu-panel { animation: menu-out .36s var(--ease) both; }
+  .site-menu[open].is-closing::backdrop { animation: dim-out .36s ease both; }
+  .site-menu[open] nav a { animation: menu-link-in .28s var(--ease) both; animation-delay: var(--link-delay, .07s); }
+  .site-menu nav a:nth-child(2) { --link-delay: .11s; }
+  .site-menu nav a:nth-child(3) { --link-delay: .15s; }
+  .site-menu nav a:nth-child(4) { --link-delay: .19s; }
+  .site-menu nav a:nth-child(5) { --link-delay: .23s; }
+  .site-menu nav a:nth-child(6) { --link-delay: .27s; }
+  .site-menu nav a:nth-child(7) { --link-delay: .31s; }
+  @keyframes menu-in {
+    from {
+      transform: translateX(var(--menu-shift));
+      border-start-start-radius: 30% 50%;
+      border-end-start-radius: 30% 50%;
+    }
+  }
+  @keyframes menu-out {
+    to {
+      transform: translateX(var(--menu-shift));
+      border-start-start-radius: 30% 50%;
+      border-end-start-radius: 30% 50%;
+    }
+  }
+  @keyframes menu-link-in { from { transform: translateY(.65rem); opacity: 0; } }
+  @keyframes dim-in { from { opacity: 0; } }
+  @keyframes dim-out { to { opacity: 0; } }
+
+  .menu-toggle.is-floating { animation: float-in .3s var(--ease) both; }
+  @keyframes float-in { from { opacity: 0; scale: .8; } }
+
+  .menu-toggle.is-floating.is-docking { animation: float-out .2s var(--ease) both; }
+  .menu-toggle.is-docked:not(.is-floating),
+  .masthead:has(.menu-toggle.is-docking) .masthead-links { animation: header-return .26s var(--ease) both; }
+  @keyframes float-out { to { opacity: 0; scale: .82; } }
+  @keyframes header-return { from { opacity: 0; translate: 0 -.3rem; } }
+}

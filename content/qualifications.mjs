@@ -1,0 +1,85 @@
+// Education, professional registration, courses and certificates.
+
+// Shown on the home page, /education, the About timeline and in search metadata.
+export const education = {
+  degree: { en: 'Bachelor’s degree in Computer Science', ar: 'بكالوريوس علوم الحاسب' },
+  university: { en: 'King Khalid University', ar: 'جامعة الملك خالد' },
+  year: '2024',
+  honors: { en: 'Graduated with honors', ar: 'مرتبة الشرف' },
+  gpa: { en: 'GPA 4.53/5', ar: 'المعدل 4.53 من 5' },
+};
+
+// Shown on /education and as a card on /certificates.
+export const registration = {
+  body: { en: 'Saudi Council of Engineers', ar: 'الهيئة السعودية للمهندسين' },
+  title: { en: 'Computer Science Specialist', ar: 'أخصائي علوم حاسب' },
+};
+
+// Cards on /certificates. `image` is optional (a text cover is drawn instead);
+// `verify` is an optional public link to the credential.
+export const credentials = [
+  {
+    name: 'Get the most out of Jira',
+    issuer: 'Atlassian',
+    detail: { en: 'Learning path completed November 18, 2026 · Learning summary', ar: 'إتمام المسار في 18 نوفمبر 2026 · ملخص التعلّم' },
+    image: '/images/credentials/jira.webp',
+  },
+  {
+    name: { en: 'Professional membership', ar: 'العضوية المهنية' },
+    issuer: registration.body,
+    detail: registration.title,
+  },
+  {
+    name: 'Agile Scrum Master',
+    issuer: { en: 'Tuwaiq Academy', ar: 'أكاديمية طويق' },
+    detail: { en: 'Certificate of attendance · February 8–12, 2026', ar: 'شهادة حضور · 8–12 فبراير 2026' },
+    image: '/images/credentials/tuwaiq.webp',
+  },
+  {
+    name: { en: 'Technical Support Basics', ar: 'أساسيات الدعم الفني' },
+    issuer: 'IBM · Coursera',
+    detail: { en: 'Issued December 2024', ar: 'صدرت في ديسمبر 2024' },
+    image: '/images/credentials/ibm-support.webp',
+    verify: 'https://www.coursera.org/account/accomplishments/verify/RDH2HA1OXY8R',
+  },
+  {
+    name: { en: 'Introduction to Cybersecurity', ar: 'مقدمة في الأمن السيبراني' },
+    issuer: { en: 'Cisco Networking Academy', ar: 'أكاديمية سيسكو للشبكات' },
+    detail: { en: 'Issued December 2024', ar: 'صدرت في ديسمبر 2024' },
+    image: '/images/credentials/cisco.webp',
+    verify: 'https://www.credly.com/badges/5a7a39a2-5c74-4c88-b3b0-9a21ac58a988',
+  },
+  {
+    name: { en: 'Data Fundamentals', ar: 'أساسيات البيانات' },
+    issuer: { en: 'IBM SkillsBuild · Student Ambassador Program', ar: 'IBM SkillsBuild · برنامج سفراء الطلاب' },
+    detail: { en: 'Issued November 2024', ar: 'صدرت في نوفمبر 2024' },
+    image: '/images/credentials/ibm-data.webp',
+    verify: 'https://www.credly.com/badges/cde355bd-5100-4659-b873-31e57a35bfcb',
+  },
+];
+
+// "Training & course certificates" list on /education and /courses.
+export const courses = [
+  { title: 'Agile Scrum Master', detail: { en: 'Tuwaiq Academy · Certificate of attendance', ar: 'أكاديمية طويق · شهادة حضور' } },
+  { title: { en: 'Data Fundamentals', ar: 'أساسيات البيانات' }, detail: 'IBM' },
+  { title: { en: 'Cybersecurity', ar: 'الأمن السيبراني' }, detail: { en: 'Cisco · Fundamentals', ar: 'Cisco · الأساسيات' } },
+  { title: { en: 'Technical Support', ar: 'الدعم الفني' }, detail: 'IBM' },
+  { title: 'Web3', detail: { en: 'IT GEEK · Introduction to blockchain and decentralized technologies', ar: 'IT GEEK · مقدمة في البلوك تشين والتقنيات اللامركزية' } },
+  { title: 'Get the most out of Jira', detail: { en: 'Atlassian · Learning path completion · November 18, 2026', ar: 'Atlassian · شهادة إتمام المسار · 18 نوفمبر 2026' } },
+];
+
+// "Atlassian Jira courses" list on /courses.
+export const jiraCourses = [
+  { title: 'Get started quickly with Jira', detail: { en: 'Atlassian · November 15, 2026', ar: 'Atlassian · 15 نوفمبر 2026' } },
+  { title: 'Track your work effectively in Jira', detail: { en: 'Atlassian · November 18, 2026', ar: 'Atlassian · 18 نوفمبر 2026' } },
+  { title: 'Personalize how you work in Jira', detail: { en: 'Atlassian · November 18, 2026', ar: 'Atlassian · 18 نوفمبر 2026' } },
+];
+
+// Not shown on any page yet.
+export const skills = [
+  { title: { en: 'Business analysis', ar: 'تحليل الأعمال' }, detail: { en: 'Requirements, business cases, customer journeys and commercial analysis.', ar: 'تحليل المتطلبات، ودراسات الجدوى، ورحلات العملاء، والتحليل التجاري.' } },
+  { title: { en: 'Product and project delivery', ar: 'إدارة المنتجات وتسليم المشاريع' }, detail: { en: 'Project coordination, progress reporting, dependency tracking and stakeholder management.', ar: 'تنسيق المشاريع، وإعداد تقارير التقدّم، ومتابعة الاعتماديات، وإدارة أصحاب المصلحة.' } },
+  { title: { en: 'Systems integration', ar: 'تكامل الأنظمة' }, detail: { en: 'API and integration testing, Postman and launch preparation.', ar: 'اختبار واجهات API وتكامل الأنظمة، واستخدام Postman، والتحضير للإطلاق.' } },
+  { title: { en: 'Programming and data', ar: 'البرمجة والبيانات' }, detail: { en: 'Python fundamentals, SQL and database concepts.', ar: 'أساسيات Python، ولغة SQL، ومفاهيم قواعد البيانات.' } },
+  { title: { en: 'Tools and frameworks', ar: 'الأدوات وأطر العمل' }, detail: { en: 'Jira, Microsoft Excel, Agile and Scrum.', ar: 'Jira وMicrosoft Excel وAgile وScrum.' } },
+];

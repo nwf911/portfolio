@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+.DS_Store
+coverage/
+npm-debug.log*
+dist/
+.wrangler/

@@ -1,0 +1,84 @@
+# Nawaf Alshehri · Portfolio
+
+A bilingual portfolio with work case studies, experience, credentials, and an About page. The staging Worker builds from the repository root. All text lives in `content/`, written as `{ en, ar }` pairs (a plain string is used for both languages):
+
+| File | What it holds |
+|---|---|
+| `content/site.mjs` | Name, location, navigation, contact links |
+| `content/pages.mjs` | Page titles, search descriptions and opening text |
+| `content/projects.mjs` | Projects shown on /work and the home page |
+| `content/experience.mjs` | Work history (also feeds the home page and About timeline) |
+| `content/qualifications.mjs` | Degree, registration, certificates and courses |
+| `content/about.mjs` | The About page sections |
+
+Page templates are in `templates/`; they hold markup and short interface labels only:
+
+| File | Pages |
+|---|---|
+| `templates/index.mjs` | The list of all pages (start here to add one) |
+| `templates/layout.mjs` | Head, header, menu and footer around every page |
+| `templates/parts.mjs` | Shared pieces: buttons, project cards, language helpers |
+| `templates/home.mjs` | Home |
+| `templates/about.mjs` | About |
+| `templates/work.mjs` | Work list and each project page |
+| `templates/profile.mjs` | Experience, Qualifications, Certificates, Courses |
+| `templates/contact.mjs` | Contact |
+| `templates/errors.mjs` | Page not found |
+
+`worker.mjs` is the Cloudflare Worker that serves the built pages; `build.mjs` produces `dist/worker.mjs` from all of the above.
+
+## Build and test
+
+With Node.js 24, run from the repository root:
+
+```sh
+node --check public/js/site.js
+node --check public/js/about.js
+node --check worker.mjs
+node build.mjs
+node --test
+npx --yes wrangler@4.169.1 dev
+```
+
+The local server prints its address. Open its root URL for English or append `/ar` for Arabic. In Windows PowerShell, use `npx.cmd` in place of `npx` if required.
+
+`build.mjs` renders every page and bundles it with every file in `public/` into a Worker module. A file is served at its path inside `public/`, so `public/images/logos/ammn.webp` becomes `/images/logos/ammn.webp`. To add an image, font or document, put it in `public/` and reference that path; no build change is needed. The tests fail if a page links to a file that does not exist. The Worker only serves these build outputs and sends a real 404 for unrecognized routes. It has no runtime package dependencies, outbound calls, bindings, or application secrets.
+
+## Styles
+
+Stylesheets are in `styles/`. The files in `styles/site/` are joined in name order into `/css/site.css` (loaded on every page); `styles/about.css` is served as `/css/about.css` (About page only). Order matters where two rules target the same element, so keep the numbering.
+
+| File | What it styles |
+|---|---|
+| `01-fonts-and-colors.css` | Fonts and color variables — change the site's fonts and palette here |
+| `02-base.css` | Resets, links, focus outlines, reduced-motion switch |
+| `03-header.css` | Logo, top links, Menu and language buttons |
+| `04-menu.css` | The full-screen menu and floating Menu button |
+| `05-hero.css` | Home page photo, moving name and location row |
+| `06-sections.css` | Buttons, section headings, home intro, fact columns, contact links, profile lists |
+| `07-projects.css` | Project cards, artwork and the mouse-follow preview |
+| `08-credentials.css` | Certificate cards |
+| `09-footer.css` | Footer |
+| `10-transitions.css` | Welcome screen, page transitions, scroll reveal |
+
+The home intro (`public/js/proofread/home-intro.js`, on scroll, both ways) and the About heading play the Proofread effect (Variation 02) from Codrops [TextCharacterAnimations](https://github.com/codrops/TextCharacterAnimations), MIT. `public/js/proofread/proofread.js` and `styles/proofread.css` are the original files, unchanged; `public/js/proofread/about-heading.js` wires them to the heading. The Arabic heading uses `proofread-rtl.js`, a copy with its changes marked `RTL:`: the caret stands on the left of each glyph, letters keep their joined forms with zero-width joiners, and wrong keys come from the Arabic keyboard. GSAP 3.15, SplitText and Flip are in `public/js/vendor/`, under the GSAP standard licence.
+
+The home intro has a sofa scene (`public/js/home-scene.js`, images in `public/images/about/`): he stands in front of the sofa, sits down once the page has scrolled a little way through the intro, and stands again on the way back up; the move always plays through. There are two drawings, standing and seated; the script morphs one into the other with WebGL, from a list of matching spots on the body (`points` and `hands` in the script, in the art's own units). The legs and feet of `seated.webp` come from the standing drawing, because the seated original stops at the knees. With reduced motion, without WebGL or without JavaScript, the seated picture shows instead.
+
+## Design system
+
+- Use white, charcoal, gray, and blue for the main surfaces, text, and action emphasis. Tokens are in `styles/site/01-fonts-and-colors.css`.
+- Type: Plus Jakarta Sans for English text and Host Grotesk Medium for big English headings, Lateef for Arabic; all self-hosted in `public/fonts/` with their OFL licences. Use a fluid gutter and font scale, and a single-column grid at 730px and below.
+- Share navigation, footer, action styles and the project-list template. The selected navigation item uses `aria-current`.
+- Keep native links and keyboard navigation available without JavaScript. Pointer movement only applies to fine mouse pointers and respects reduced motion. Browser-supported page transitions are progressive enhancement.
+- Staging advertises `noindex, nofollow` by HTTP header and HTML metadata. The staging URL is accessible to anyone with the link.
+
+## Deployment and recovery
+
+Staging uses the `personal-portfolio-staging` Worker. The GitHub workflow targets pull requests into `staging` and pushes to `staging`. To enable automatic deployment, set the repository variable `PORTFOLIO_STAGING_AUTO_DEPLOY` to `true`, set `CLOUDFLARE_ACCOUNT_ID` and `PORTFOLIO_STAGING_URL`, and provision the scoped `PORTFOLIO_STAGING_API_TOKEN` GitHub secret. Keep the token outside the source tree.
+
+To restore a prior staging deployment, select the previously verified Worker version in **Deployments**, roll back to it, and rerun the URL smoke checks. If it is the first deployment and no prior version exists, disable the staging Worker URL while diagnosing. Cloudflare's [rollback documentation](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) covers both the dashboard and CLI.
+
+A future production release requires approved copy and contact links, its own Worker configuration, a domain decision, and release approval. Configure its canonical URLs and sitemap when the production host is known, then switch the indexing directives for that environment.
+
+Repository history includes the original [Next.js template by Ali Bagheri](https://github.com/AliBagheri2079/dennis-snellenberg-portfolio).

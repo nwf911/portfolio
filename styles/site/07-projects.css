@@ -1,0 +1,69 @@
+/* Projects: project cards, each project's artwork colors, and the preview that follows the mouse. */
+
+.projects { display: grid; gap: clamp(2rem, 6vw, 5rem); }
+.project-link { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); column-gap: clamp(1.25rem,4vw,4.5rem); text-decoration: none; }
+.project-link .project-art { grid-column: 1; grid-row: 1 / 3; }
+.project:nth-child(even) .project-link { grid-template-columns: minmax(0, 1fr) minmax(0, 1.62fr); }
+.project:nth-child(even) .project-art { grid-column: 2; }
+.project-caption { align-self: end; padding-bottom: .85rem; }
+.project-caption :is(h2,h3) { font-size: clamp(1.8rem, 4.2vw, 4.25rem); letter-spacing: -.065em; line-height: 1; }
+.project-caption p { color: var(--muted); font-size: 1rem; margin-top: .55rem; }
+.project-description { align-self: start; border-top: 1px solid var(--line); padding-top: .8rem; line-height: 1.52; }
+.project-link:is(:hover,:focus-visible) :is(h2,h3) { text-decoration: underline; text-underline-offset: .14em; text-decoration-thickness: .05em; }
+.project-art { overflow: hidden; display: grid; place-items: center; aspect-ratio: 3/2; min-width: 0; }
+.project-detail .project-art { aspect-ratio: 16/8; }
+
+@media (max-width: 730px) {
+  .project-link, .project:nth-child(even) .project-link { grid-template-columns: 1fr; }
+  .project-link .project-art, .project:nth-child(even) .project-art { grid-column: 1; grid-row: auto; }
+  .project-caption { padding-top: .85rem; }
+}
+
+/* Artwork background per project (class = project slug). */
+.wordloop { background: #e9eaeb; color: #1c1d20; }
+.atlas { background: #999d9e; color: #ffffff; }
+.khatwa { background: #e0e7e3; color: #26392d; }
+.waf { background: #e3e6f5; color: #272c51; }
+.concept-title { font-size: clamp(2.1rem, 7vw, 5.75rem); font-weight: 700; }
+
+.tile-mark { transition: transform .58s var(--ease); }
+.project-link:is(:hover,:focus-visible) .tile-mark { transform: scale(1.065); }
+
+/* WordLoop app mock-up. */
+.wordloop-preview { width: min(62%, 20rem); }
+.wordloop-screen { padding: clamp(.6rem, 2vw, 1.25rem); border: 1px solid #999d9e; border-radius: 1.1rem; background: #ffffff; box-shadow: 0 1rem 3rem #1c1d2044; transform: rotate(-6deg); }
+.screen-top { display: flex; justify-content: space-between; align-items: baseline; gap: .25rem; font-size: clamp(.55rem, 1vw, .9rem); }
+.wordloop-progress { margin-block: .6rem; height: .28rem; border-radius: 2px; background: #d2d2d2; }
+.wordloop-progress span { display: block; width: 45%; height: 100%; background: #455ce9; }
+.vocab-card { display: grid; gap: .3rem; text-align: center; padding: clamp(.55rem, 2.2vw, 1.6rem) .25rem; background: #e9eaeb; border-radius: .55rem; font-size: clamp(.53rem, 1vw, .85rem); }
+.vocab-card strong { font-size: clamp(.95rem, 3vw, 2.1rem); }
+.study-controls { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); text-align: center; gap: .18rem; margin-top: .5rem; font-size: clamp(.43rem, .9vw, .75rem); }
+.study-controls span { border: 1px solid #d2d2d2; padding: .2rem 0; border-radius: .25rem; }
+
+/* Atlas office-map mock-up. */
+.atlas-preview { width: min(72%, 25rem); }
+.atlas-screen { padding: clamp(.6rem,2vw,1.25rem); background: #141517; border: 1px solid #545557; border-radius: .65rem; box-shadow: 0 1rem 3rem #14151777; transform: rotate(6deg); }
+.office-plan { margin-top: .65rem; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.office-plan span { display: grid; place-items: center; text-align: center; background: #334bd3; border: 1px solid #455ce9; aspect-ratio: 1.7; border-radius: .25rem; font-size: clamp(.44rem,1vw,.8rem); }
+.office-plan b { position: absolute; left: 49%; top: 47%; width: .7rem; height: .7rem; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 .22rem #ffffff3b; }
+
+/* Small preview card that follows the mouse over a project or certificate (created by site.js). */
+.project-pointer-preview {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  width: min(17rem, 33vw);
+  overflow: clip;
+  border-radius: .8rem;
+  box-shadow: 0 10px 32px #14151738;
+}
+.project-pointer-preview .project-art { width: 100%; }
+.project-pointer-preview .concept-title { font-size: clamp(1.45rem, 3.8vw, 2.6rem); }
+@media (prefers-reduced-motion: no-preference) {
+  .project-pointer-preview:not([hidden]) .project-art { animation: preview-in .23s var(--ease) both; }
+  .project-pointer-preview.is-leaving .project-art { animation: preview-out .16s ease-in both; }
+  @keyframes preview-in { from { opacity: 0; scale: .94; } }
+  @keyframes preview-out { to { opacity: 0; scale: .97; } }
+}

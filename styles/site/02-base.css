@@ -1,0 +1,22 @@
+/* Base: resets, links, focus, page width, and the global reduced-motion switch. */
+
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid currentColor; outline-offset: 5px; }
+.skip { position: fixed; z-index: 2; top: .65rem; left: .65rem; background: var(--paper); padding: .8rem; transform: translateY(-160%); }
+.skip:focus { transform: none; }
+.wrap { max-width: var(--frame); padding-inline: var(--gutter); margin-inline: auto; }
+nav { display: flex; gap: clamp(.75rem, 3vw, 2.5rem); }
+nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+nav a:is(:hover,[aria-current]) { text-decoration: underline; text-underline-offset: .4em; }
+
+/* Arabic headings need normal letter spacing and more line height. */
+[dir="rtl"] .hero-copy h1, [dir="rtl"] .inside h1, [dir="rtl"] .footer-cta > a { letter-spacing: normal; line-height: 1.15; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

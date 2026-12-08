@@ -1,0 +1,105 @@
+/* Transitions: the welcome screen, page-to-page curtain, and sections sliding in on scroll.
+   site.js adds the classes used here (.scroll-ready, .is-visible, .route-*, .language-reveal). */
+
+/* Page-to-page transition curtain. */
+.route-curtain {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--paper);
+  font-size: clamp(1.55rem, 5vw, 3.8rem);
+}
+.route-curtain span { opacity: 0; }
+.route-has-label .route-curtain span { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .route-curtain { view-transition-name: route-curtain; }
+  ::view-transition-old(root) { animation: hold-page 1.2s linear both; }
+  ::view-transition-new(root) { animation: enter-page 1.2s var(--ease) both; }
+  ::view-transition-group(route-curtain) { z-index: 2; animation: none; }
+  ::view-transition-old(route-curtain) { display: none; }
+  ::view-transition-new(route-curtain) {
+    background: var(--dark);
+    box-shadow: inset 0 -3px var(--blue);
+    mix-blend-mode: normal;
+    animation: sweep-route 1.2s cubic-bezier(.76,0,.24,1) both;
+  }
+  @keyframes hold-page { to { opacity: 1; } }
+  @keyframes enter-page {
+    0%, 40% { opacity: 0; transform: translateY(3vh); }
+    41% { opacity: 1; transform: translateY(3vh); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes sweep-route {
+    0% { transform: translateY(100%); border-radius: 24% 24% 0 0 / 9% 9% 0 0; }
+    40%, 53% { transform: translateY(0); border-radius: 0; }
+    100% { transform: translateY(-108%); border-radius: 0 0 24% 24% / 0 0 9% 9%; }
+  }
+
+  /* Fallback curtain for browsers without cross-page view transitions. */
+  .route-curtain.is-revealing {
+    z-index: 6;
+    background: var(--dark);
+    box-shadow: inset 0 -3px var(--blue);
+    animation: fallback-curtain .68s var(--ease) both;
+  }
+  .route-curtain.is-revealing span { opacity: 1; }
+  @keyframes fallback-curtain {
+    0%, 24% { transform: translateY(0); }
+    100% { transform: translateY(-108%); border-radius: 0 0 24% 24% / 0 0 9% 9%; }
+  }
+
+  /* Project artwork morphs between the list and the project page; language switches fade. */
+  .shares-project-art { view-transition-name: project-art; }
+  ::view-transition-group(project-art) { z-index: 1; animation-duration: .68s; animation-timing-function: var(--ease); }
+  ::view-transition-old(project-art), ::view-transition-new(project-art) { animation-duration: .68s; }
+  :is(.route-project,.route-language) .route-curtain { view-transition-name: none; }
+  :is(.route-project,.route-language)::view-transition-old(root) { animation: project-fade-out .45s ease both; }
+  :is(.route-project,.route-language)::view-transition-new(root) { animation: language-in .45s ease both; }
+  @keyframes project-fade-out { to { opacity: 0; } }
+  .language-reveal main { animation: language-in .36s var(--ease) both; }
+  @keyframes language-in { from { opacity: .5; } }
+
+  /* Sections slide up slightly as they scroll into view. */
+  .scroll-ready [data-reveal]:not(.footer,.intro) { transition: translate .62s var(--ease); }
+  .scroll-ready [data-reveal]:not(.footer,.intro):not(.is-visible):not(:focus-within) { translate: 0 1.5rem; }
+}
+
+/* Welcome screen ("Hello", "Bonjour" ... "حيّاك") on the first visit to the home page. */
+.welcome-screen[hidden] { display: none; }
+html[data-welcome] .welcome-screen[hidden] { display: grid; }
+html[data-welcome] body > :is(.skip, header, main, footer) { visibility: hidden; }
+body:has(.welcome-screen:not([hidden])) { overflow: hidden; }
+.welcome-screen {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(1rem, 4vw, 4rem) var(--gutter);
+  background: #141517;
+  color: var(--paper);
+}
+.welcome-screen.is-leaving { animation: curtain-out .8s cubic-bezier(.76,0,.24,1) both; }
+.welcome-screen.is-leaving .welcome-word { animation: word-out .28s linear both; }
+.welcome-signature { color: var(--paper); font-size: .875rem; align-self: start; }
+.welcome-word {
+  place-self: center;
+  font-size: clamp(2.8rem, 9vw, 8rem);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  font-weight: 700;
+}
+.welcome-word[lang="ar"] { letter-spacing: 0; }
+@keyframes word-out { to { opacity: 0; } }
+@keyframes curtain-out {
+  from { transform: translateY(0); border-radius: 0; }
+  to { transform: translateY(-108%); border-radius: 0 0 24% 24% / 0 0 9% 9%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-welcome] .welcome-screen[hidden], .welcome-screen { display: none; }
+  html[data-welcome] body > :is(.skip, header, main, footer) { visibility: visible; }
+}

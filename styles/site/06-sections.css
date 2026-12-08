@@ -1,0 +1,239 @@
+/* Page sections: buttons, headings, the home intro, fact columns, contact links and profile lists. */
+
+/* Pill-shaped button (.action). */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4rem;
+  min-height: 48px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  padding: .72rem 1rem;
+  inline-size: fit-content;
+  text-decoration: none;
+  font-weight: 700;
+  transition: background-color .22s var(--ease), color .22s var(--ease), transform .22s var(--ease);
+}
+.action:hover { background: var(--dark); color: var(--paper); }
+
+/* Section with a large heading and a "View all" link. */
+#selected-work { scroll-margin-top: 1rem; }
+.work-section { padding-block: clamp(2.75rem, 7vw, 7rem); }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .8rem; border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: clamp(1.5rem, 4vw, 3.8rem); }
+.section-head h2 { font-size: clamp(2.2rem, 6vw, 6rem); letter-spacing: -.071em; line-height: 1; }
+.section-head a { padding-block: .75rem; }
+
+/* Home page intro, on a full-width dark band: a small label, big words with a round
+   "Meet me" link at the far end and a rule under them, then two columns on wider
+   screens: the sofa scene, and a few short lines of text over three facts. */
+.intro {
+  --color-accent: #8c9bff; /* the slips the Proofread effect marks */
+  color: var(--paper);
+  background: var(--dark);
+  box-shadow: 0 0 0 100vmax var(--dark);
+  clip-path: inset(0 -100vmax);
+  padding-block: clamp(4rem, 9vw, 8rem);
+}
+.intro-kicker {
+  margin-block-end: clamp(.6rem, 1.2vw, 1.1rem);
+  color: rgb(255 255 255 / 55%);
+  font-size: .8rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.intro-big {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(.9rem, 2.4vw, 2.4rem);
+  padding-block-end: clamp(1rem, 1.6vw, 1.5rem);
+  border-block-end: 1px solid rgb(255 255 255 / 18%);
+}
+.intro-columns {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr; /* the same two columns on every screen */
+  gap: clamp(.6rem, 4vw, 4rem);
+  align-items: center;
+  padding-block-start: clamp(1rem, 1.6vw, 1.5rem);
+}
+@media (min-width: 800px) {
+  .intro-columns { grid-template-columns: 1.15fr 1fr; }
+}
+.intro-text {
+  font-size: clamp(.72rem, 3.15vw, 1.35rem); /* small enough for its narrow column on phones */
+  line-height: 1.22;
+  letter-spacing: -.01em;
+  word-spacing: .04em;
+}
+.intro-text { font-weight: 600; }
+.intro-body {
+  max-inline-size: 34em;
+  margin-block-start: clamp(.6rem, 1.2vw, 1.1rem);
+  color: rgb(255 255 255 / 78%);
+  font-size: clamp(.68rem, 2.7vw, 1.15rem);
+  line-height: 1.55;
+}
+[dir="rtl"] .intro-body { font-size: clamp(.8rem, 3.2vw, 1.4rem); line-height: 1.7; }
+.intro-facts {
+  display: grid;
+  gap: .55rem;
+  margin-block-start: clamp(1.25rem, 2.2vw, 2rem);
+  padding: clamp(1.1rem, 1.8vw, 1.6rem) 0 0;
+  border-block-start: 1px solid rgb(255 255 255 / 18%);
+  list-style: none;
+  color: rgb(255 255 255 / 68%);
+  font-size: clamp(.58rem, 2.3vw, .8rem);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+[dir="rtl"] :is(.intro-kicker, .intro-facts) { letter-spacing: normal; font-size: clamp(.8rem, 3vw, 1.1rem); }
+[dir="rtl"] .intro-text { font-size: clamp(.85rem, 3.7vw, 1.5rem); }
+@media (min-width: 800px) {
+  .intro-text { font-size: clamp(1.35rem, 2.3vw, 2.5rem); }
+  .intro-facts { font-size: clamp(.78rem, .95vw, .95rem); letter-spacing: .14em; }
+  [dir="rtl"] :is(.intro-kicker, .intro-facts) { font-size: clamp(1.1rem, 1.35vw, 1.35rem); }
+  [dir="rtl"] .intro-text { font-size: clamp(1.35rem, 2.3vw, 2.5rem); }
+}
+.intro h2 {
+  font-size: clamp(2rem, 6vw, 6.75rem);
+  font-weight: 400;
+  line-height: .92;
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+}
+[dir="rtl"] .intro-text { line-height: 1.45; letter-spacing: normal; }
+[dir="rtl"] .intro h2 { font-size: clamp(2.4rem, 8vw, 8rem); line-height: 1.2; letter-spacing: normal; }
+.intro-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: clamp(4.2rem, 6.6vw, 6.25rem);
+  align-content: center;
+  line-height: 1.25;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--paper);
+  font-size: clamp(.85rem, 1.05vw, 1.05rem);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color .22s var(--ease), color .22s var(--ease);
+}
+.intro-more:is(:hover, :focus-visible) { background: var(--paper); color: var(--dark); }
+.intro-more:focus-visible { outline-color: var(--paper); }
+
+/* Sofa scene in the intro (js/home-scene.js). He stands in front of the sofa and
+   sits down once the page has scrolled a little; scrolling back up stands him again.
+   The whole intro stays on screen while that happens. Sizes are in the art's own units: the sofa is drawn 1160 wide (a little narrower than its picture, so he is not lost on it), the
+   scene 1560 tall, and --w is how much of that width shows. The script draws him on the canvas; without it, or with reduced
+   motion, the seated picture shows instead. */
+.intro-scene-stage { display: grid; place-items: center; }
+.intro-scene-art {
+  --w: 1160;
+  --seat: 195; /* he sits toward the right end, so his elbow rests on the sofa's arm */
+  --zoom: 1.45; /* how much the script grows the scene as he sits, since seated he is shorter */
+  position: relative;
+  aspect-ratio: var(--w) / 1560;
+  transform-origin: 50% 98.7%; /* the floor: the script grows the scene from there as he sits */
+  /* as tall as the screen leaves under the heading */
+  --above: 16.25rem; /* what the label, heading and spacing take of the screen */
+  width: min(100%, max(14rem, 100vh - var(--above)) * var(--w) / 1560);
+  width: min(100%, max(14rem, 100svh - var(--above)) * var(--w) / 1560);
+}
+/* On phones the scene is as wide as its column once it has grown, so the whole
+   sofa shows and stays clear of the text beside it. */
+@media (max-width: 799.98px) {
+  .intro-scene-art { --zoom: 1.3; width: 77%; }
+}
+[dir="rtl"] .intro-scene-art { --above: 19.5rem; } /* the Arabic heading is taller */
+.intro-scene-art::before { /* soft shadow on the floor */
+  content: "";
+  position: absolute;
+  inset: auto -4% -1.2% -4%;
+  height: 7%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 55%), transparent);
+}
+.intro-scene-art :is(img, canvas) { position: absolute; max-width: none; height: auto; user-select: none; pointer-events: none; }
+.intro-scene-art .intro-scene-sofa {
+  bottom: 1%;
+  left: calc((var(--w) - 1160) / 2 / var(--w) * 100%);
+  width: calc(1160 / var(--w) * 100%);
+  height: 39.5%; /* its own height at the wider size */
+}
+.intro-scene-seated {
+  bottom: 1.28%;
+  left: calc(50% + (var(--seat) - 303) / var(--w) * 100%);
+  width: calc(644 / var(--w) * 100%);
+}
+/* The figure's box: 800 by 1511, his head --seat to the right of the centre line. */
+.intro-scene-art canvas {
+  display: none;
+  bottom: 1.28%;
+  left: calc(50% + (var(--seat) - 400) / var(--w) * 100%);
+  width: calc(800 / var(--w) * 100%);
+  aspect-ratio: 800 / 1511;
+}
+.intro-scene-art.is-live canvas { display: block; }
+/* his shadow on the sofa behind him, so he sits on it instead of looking pasted on */
+.intro-scene-art :is(canvas, .intro-scene-seated) { filter: drop-shadow(0 .5em 1.1em rgb(70 48 28 / 42%)) drop-shadow(0 .1em .25em rgb(70 48 28 / 30%)); }
+.intro-scene-art.is-live .intro-scene-seated { display: none; }
+.intro-track.is-scrub { height: 190vh; height: 190svh; }
+.is-scrub > .intro-pin { position: sticky; top: 0; display: grid; align-content: center; min-height: 100vh; min-height: 100svh; padding-block: 4.75rem 1rem; /* clear of the menu button */ }
+/* the pinned intro fills the screen by itself, so the band needs no padding */
+.intro:has(.is-scrub) { padding-block: 0; }
+
+/* Separate the home sections after the intro. */
+.intro ~ .work-section {
+  background: linear-gradient(var(--line), var(--line)) center top / calc(100% - 2 * var(--gutter)) 1px no-repeat;
+}
+.intro + .work-section { background: none; }
+
+/* Proofread effect (js/proofread/home-intro.js): one line per data-line, the text
+   hidden until it is split so it doesn't flash, and shown anyway if the script never runs. */
+.intro-proofread, .intro-proofread [data-line] { display: block; }
+.proofread-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .intro-proofread:not(:has(.is-ready)) { animation: intro-proofread-wait 0s 2s both; }
+  @keyframes intro-proofread-wait { from { visibility: hidden; } to { visibility: visible; } }
+}
+
+/* Inner page heading (.inside), small label (.kicker) and opening paragraph (.lede). */
+.inside { padding-block: clamp(3rem,10vw,10rem) 2rem; }
+.inside + .work-section { padding-top: 2rem; }
+.kicker { font-size: .875rem; color: var(--muted); text-transform: uppercase; letter-spacing: .09em; }
+.inside h1 { font-size: clamp(2.6rem,8vw,9rem); letter-spacing: -.08em; line-height: .95; max-width: 14ch; margin-block: 1rem; }
+.lede { font-size: clamp(1.15rem,2.35vw,2rem); line-height: 1.31; max-width: 40ch; }
+
+/* Three fact columns (project pages and Qualifications). */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 2rem clamp(3rem,8vw,8rem); gap: clamp(1.3rem,4vw,4rem); }
+.facts > div { border-top: 1px solid var(--line); padding-top: .9rem; }
+.facts h2 { font-size: clamp(1.2rem,2.5vw,2rem); letter-spacing: -.04em; margin-bottom: .65rem; }
+.facts p, .facts ul { line-height: 1.56; }
+.facts ul { padding-inline-start: 1.1em; margin-block: 0; }
+.facts .action, .contact .action { margin-top: 1.25rem; }
+
+/* Contact links (Contact page and end of About). */
+.contact { min-height: min(38rem, 68svh); padding-bottom: 3rem; }
+.contact-primary, .contact-secondary { display: flex; flex-wrap: wrap; gap: .65rem 1rem; }
+.contact-primary { margin-block-start: 1.5rem; }
+.contact-primary .action { margin: 0; color: var(--paper); background: var(--dark); border-color: var(--dark); }
+.contact-primary .action:is(:hover,:focus-visible) { background: var(--accent); border-color: var(--accent); }
+.contact-primary .action:focus-visible { outline-color: var(--accent); }
+.contact-secondary { margin-block-start: .6rem; }
+.contact-secondary a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--accent); text-underline-offset: .22em; }
+
+/* Profile lists (home page, Experience, Qualifications, Courses). */
+.profile-feature h3 { margin: 0 0 .55rem; font-size: clamp(1.1rem, 2.2vw, 1.6rem); line-height: 1.35; }
+.profile-feature { max-width: 48rem; }
+.profile-feature p { margin: 0; color: var(--muted); line-height: 1.65; }
+.profile-feature + .profile-feature { margin-block-start: 1.2rem; padding-block-start: 1.2rem; border-block-start: 1px solid var(--line); }
+.profile-detail { padding-block: 2rem 3.5rem; }
+#courses { scroll-margin-block-start: 1rem; }
+.profile-feature > h2 { margin-block: .35rem; }
+.profile-feature ul { padding-inline-start: 1.25rem; }
+.profile-feature li + li { margin-block-start: .35rem; }
+
+@media (max-width: 730px) {
+  .facts { grid-template-columns: 1fr; }
+}
