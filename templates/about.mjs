@@ -1,131 +1,107 @@
-import { introduction, headings, identity, journey, capabilities, mindset, interests, aiExample, webExample, vision, connect } from '../content/about.mjs';
-import { person } from '../content/site.mjs';
-import { education } from '../content/qualifications.mjs';
+import { more, disciplines, perspective, exploring, closing } from '../content/about.mjs';
+import { contactLinks, person } from '../content/site.mjs';
 import * as copy from '../content/pages.mjs';
-import { contactActions } from './parts.mjs';
+import { artwork } from './about-art.mjs';
 
-// About page (/about). Its own styles and script are public/css/about.css and public/js/about.js.
+// Meet me page (/about): five sections, each presented its own way.
+// Its styles and script are styles/about.css and public/js/about.js.
 export function aboutPage(lang) {
   return {
     title: lang.l(copy.about.title),
     description: lang.l(copy.about.description),
     body: aboutBody(lang),
+    footer: aboutFooter(lang),
   };
 }
 
-function aboutBody(lang) {
-  const { t, l, link } = lang;
-  const actions = contactActions(lang);
+// The page closes on its own darker footer: name and the way back home.
+function aboutFooter({ l, link }) {
+  return `<footer class="footer meet-footer"><div><p>${l(person.name)} · ${l(person.city)}</p><a class="footer-home" href="${link('/')}">${l(closing.home)}</a></div></footer>`;
+}
+
+function aboutBody({ l }) {
   const number = index => String(index + 1).padStart(2, '0');
-  const heading = (id, { kicker, title }) => `<header class="about-heading" data-reveal>
-    <p class="kicker">${l(kicker)}</p>
-    <h2 id="${id}">${l(title)}</h2>
-  </header>`;
-
-  function rows(items, className) {
-    return `<ol class="${className}" role="list">${items.map(({ title, summary }, index) => `
-      <li${className === 'about-process' ? ' data-reveal' : ''}><span class="about-number" aria-hidden="true">${number(index)}</span><h3>${l(title)}</h3><p>${l(summary)}</p></li>
-    `).join('')}</ol>`;
-  }
-
-  function interestVisual(key) {
-    if (key === 'ai') {
-      const example = ({ label, request, answer }) => `<div>
-            <p class="interest-example-label">${l(label)}</p>
-            <p>${l(request)}</p>
-            <p class="interest-example-answer">${l(answer)}</p>
-          </div>`;
-      return `<figure class="interest-visual interest-ai">
-        <figcaption>${l(aiExample.caption)}</figcaption>
-        <div class="interest-ai-examples">
-          ${example(aiExample.general)}
-          ${example(aiExample.contextual)}
-        </div>
-      </figure>`;
-    }
-    return `<figure class="interest-visual interest-web">
-      <div class="interest-screens">
-        <img class="interest-wide-screen" src="/images/screenshots/about-${t('en', 'ar')}-wide.webp" width="1000" height="628" loading="lazy" decoding="async" alt="${l(webExample.wideAlt)}">
-        <img class="interest-phone-screen" src="/images/screenshots/about-${t('en', 'ar')}-phone.webp" width="390" height="780" loading="lazy" decoding="async" alt="${l(webExample.phoneAlt)}">
-      </div>
-      <figcaption>${l(webExample.caption)}</figcaption>
-    </figure>`;
-  }
+  const label = (index, text) => `<p class="meet-label"><span dir="ltr">${number(index)}</span><span aria-hidden="true"> / </span>${l(text)}</p>`;
+  // Each line sits in a mask and rises into it (about.js adds .is-in to the heading).
+  const lines = list => list.map(line => `<span class="meet-mask"><span class="meet-line">${l(line)}</span></span>`).join(' ');
+  // One span per word, so about.js can bring the words in as the page scrolls.
+  const words = text => l(text).split(' ').map(word => `<span>${word}</span>`).join(' ');
+  const [linkedin, email] = contactLinks.primary;
+  const [github] = contactLinks.secondary;
 
   return `
-    <section id="about-introduction" class="wrap about-section about-intro" aria-labelledby="about-title">
-      <div class="about-intro-copy">
-        <p class="kicker">${l(introduction.kicker)}</p>
-        <p class="about-name">${l(person.name)}</p>
-        <h1 id="about-title"><span class="about-sr-only">${l(introduction.headline)}</span><span class="about-proofread" data-proofread aria-hidden="true">${l(introduction.headline)}</span></h1>
-        <p class="about-lede">${l(introduction.summary)}</p>
-      </div>
-    </section>
-    <section id="about-identity" class="wrap about-section about-identity" aria-labelledby="about-identity-title">
-      ${heading('about-identity-title', headings.identity)}
-      ${rows(identity, 'about-identity-grid')}
-    </section>
-    <section id="about-journey" class="wrap about-section about-journey" aria-labelledby="about-journey-title">
-      ${heading('about-journey-title', headings.journey)}
-      <div class="about-degree">
-        <p class="kicker">${t('Academic foundation', 'الأساس الأكاديمي')}</p>
-        <h3>${l(education.degree)}</h3>
-        <p>${[education.university, education.year, education.honors, education.gpa].map(l).join(' · ')}</p>
-      </div>
-      <ol class="about-timeline" role="list">${journey.map(({organization, type, title, role, period, summary, details, logo}, index) => `
-        <li>
-          <div class="about-station">
-            <p class="about-station-meta${index === 0 ? ' about-current' : ''}">${l(type)}${period ? ` · ${l(period)}` : ''}</p>
-            ${logo ? `<img src="${logo}" width="96" height="40" alt="" loading="lazy" decoding="async">` : ''}
-            <h3>${l(organization)}</h3>
-          </div>
-          <div class="about-station-content">
-            <p class="about-station-title">${l(title)}</p>
-            <p>${l(summary)}</p>
-            <details>
-              <summary><span>${t('More details', 'مزيد من التفاصيل')}</span><span class="about-sr-only"> · ${l(organization)}</span></summary>
-              <div class="about-station-details">
-                ${role ? `<p><strong>${t(index === 0 ? 'CV role' : 'Role', index === 0 ? 'المسمى في السيرة' : 'الدور')} — </strong>${l(role)}</p>` : ''}
-                <ul>${details.map(item => `<li>${l(item)}</li>`).join('')}</ul>
-              </div>
-            </details>
-          </div>
-        </li>`).join('')}</ol>
-    </section>
-    <section id="about-capabilities" class="wrap about-section" aria-labelledby="about-capabilities-title">
-      ${heading('about-capabilities-title', headings.capabilities)}
-      ${rows(capabilities, 'about-capability-list')}
-    </section>
-    <section id="about-mindset" class="wrap about-section about-mindset" aria-labelledby="about-mindset-title">
-      ${heading('about-mindset-title', headings.mindset)}
-      ${rows(mindset, 'about-process')}
-    </section>
-    <section id="about-interests" class="wrap about-section" aria-labelledby="about-interests-title">
-      ${heading('about-interests-title', headings.interests)}
-      <div class="about-interests">
-        <div class="interest-stories">
-          ${interests.map(({key,title,question,summary}) => `<article class="interest-story" data-interest="${key}">
-            <div class="interest-copy"><h3>${l(title)}</h3><p class="interest-question">${l(question)}</p><p>${l(summary)}</p></div>
-            <div class="interest-inline">${interestVisual(key)}</div>
-          </article>`).join('')}
-        </div>
-        <div class="interest-stage" aria-hidden="true">
-          ${interests.map(({key}, index) => `<div class="interest-slide" data-interest-slide="${key}"${index === 0 ? ' data-active' : ''}>${interestVisual(key)}</div>`).join('')}
-        </div>
-      </div>
-    </section>
-    <section id="about-vision" class="about-section about-vision" aria-labelledby="about-vision-title">
+    <section id="about-more" class="meet-section meet-more" data-tone="dark" aria-labelledby="about-title">
       <div class="wrap">
-        ${heading('about-vision-title', headings.vision)}
-        <p>${l(vision)}</p>
+        ${label(0, more.label)}
+        <h1 id="about-title" class="meet-display" data-meet-reveal>${lines(more.heading)}</h1>
+        <div class="meet-more-grid">
+          <dl class="meet-notes" data-meet-reveal>${more.notes.map(note => `<div><dt>${l(note.label)}</dt><dd>${l(note.value)}</dd></div>`).join('')}</dl>
+          <p class="meet-copy" data-meet-reveal>${l(more.body)}</p>
+        </div>
       </div>
     </section>
-    <section id="about-connect" class="wrap about-section about-connect" aria-labelledby="about-connect-title">
-      <div>
-        ${heading('about-connect-title', headings.connect)}
-        <p>${l(connect)}</p>
-        ${actions}
+    <section id="about-disciplines" class="meet-section meet-disciplines" data-tone="light" aria-labelledby="about-disciplines-title">
+      <div class="wrap meet-disciplines-grid">
+        <header>
+          ${label(1, disciplines.label)}
+          <h2 id="about-disciplines-title" class="meet-heading" data-meet-reveal>${lines(disciplines.heading)}</h2>
+        </header>
+        <div class="meet-accordion" data-accordion>${disciplines.items.map((item, index) => `
+          <div class="meet-row"${index === 0 ? ' data-open' : ''}>
+            <h3><button type="button" id="discipline-${index + 1}" aria-expanded="true" aria-controls="discipline-${index + 1}-panel">
+              <span class="meet-row-number" dir="ltr" aria-hidden="true">${number(index)}</span>
+              <span class="meet-row-title">${l(item.title)}</span>
+              <span class="meet-row-sign" aria-hidden="true"></span>
+            </button></h3>
+            <div class="meet-row-panel" id="discipline-${index + 1}-panel" role="region" aria-labelledby="discipline-${index + 1}">
+              <div><div class="meet-row-text"><p class="meet-row-subtitle">${l(item.subtitle)}</p><p>${l(item.description)}</p></div></div>
+            </div>
+          </div>`).join('')}
+        </div>
       </div>
-      <a class="action about-round" href="${link('/contact')}">${t('Contact me', 'تواصل معي')}</a>
+    </section>
+    <section id="about-perspective" class="meet-section meet-perspective" data-tone="light" aria-labelledby="about-perspective-title">
+      <div class="wrap">
+        ${label(2, perspective.label)}
+        <h2 id="about-perspective-title" class="meet-statement" data-scroll-lines>${perspective.statement.map(line => `<span class="meet-statement-line"><span>${l(line)}</span></span>`).join(' ')}</h2>
+        <p class="meet-copy meet-perspective-copy" data-scroll-words>${words(perspective.body)}</p>
+      </div>
+    </section>
+    <section id="about-exploring" class="meet-section meet-exploring" data-tone="dark" aria-labelledby="about-exploring-title">
+      <div class="wrap meet-exploring-grid" data-explore>
+        <header>
+          ${label(3, exploring.label)}
+          <h2 id="about-exploring-title" class="meet-heading" data-meet-reveal>${lines(exploring.heading)}</h2>
+        </header>
+        <div class="meet-art-frame">${artwork(exploring.items.map(item => item.art), exploring.items[0].art)}</div>
+        <div class="meet-explore">
+          <p class="meet-explore-hint">${l(exploring.hint)}</p>
+          <ul class="meet-explore-list" role="list">${exploring.items.map((item, index) => `
+            <li><button type="button" data-show="${item.art}" aria-pressed="${index === 0}" aria-controls="explore-detail">
+              <span class="meet-row-number" dir="ltr" aria-hidden="true">${number(index)}</span>
+              <span class="meet-explore-title">${l(item.title)}</span>
+              <span class="meet-explore-dot" aria-hidden="true"></span>
+            </button></li>`).join('')}
+          </ul>
+          <div class="meet-explore-detail" id="explore-detail" aria-live="polite">${exploring.items.map((item, index) => `
+            <div data-detail="${item.art}"${index === 0 ? ' data-active' : ''}>
+              <p class="meet-explore-status">${l(item.status)}</p>
+              <p>${l(item.description)}</p>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="about-closing" class="meet-section meet-closing" data-tone="deep" aria-labelledby="about-closing-title">
+      <div class="wrap">
+        ${label(4, closing.label)}
+        <h2 id="about-closing-title" class="meet-display" data-meet-reveal>${lines(closing.statement)}</h2>
+        <nav class="meet-links" data-meet-reveal aria-label="${l(closing.label)}">
+          <a href="${linkedin.href}">${l(linkedin.label)}</a>
+          <a href="${github.href}">${l(github.label)}</a>
+          <a href="${email.href}">${l(email.label)}</a>
+          <a class="meet-top" href="#main">${l(closing.top)}<span aria-hidden="true">↑</span></a>
+        </nav>
+      </div>
     </section>`;
 }

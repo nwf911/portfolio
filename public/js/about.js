@@ -1,48 +1,99 @@
-const interests = document.querySelector('.about-interests');
-
-if (interests) {
-  const desktopMotion = matchMedia('(min-width: 900px) and (min-height: 580px) and (prefers-reduced-motion: no-preference)');
+// Meet me page (/about). The rows and the interest list work for everyone; the
+// scroll effects run only when motion is allowed. Styles: styles/about.css.
+(() => {
+  const main = document.querySelector('.meet-page #main');
+  if (!main) return;
+  const body = document.body;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const stories = [...interests.querySelectorAll('[data-interest]')];
-  const slides = interests.querySelectorAll('[data-interest-slide]');
+
+  // 02 — rows: one open at a time; pressing the open one closes it.
+  const rows = [...main.querySelectorAll('[data-accordion] .meet-row')];
+  function setRow(row, open) {
+    row.toggleAttribute('data-open', open);
+    row.querySelector('button').setAttribute('aria-expanded', open);
+  }
+  for (const row of rows) {
+    setRow(row, row.hasAttribute('data-open'));
+    row.querySelector('button').addEventListener('click', () => {
+      const open = !row.hasAttribute('data-open');
+      for (const other of rows) setRow(other, other === row && open);
+    });
+  }
+
+  // 04 — interests: the pressed one chooses the drawing and the description.
+  const explore = main.querySelector('[data-explore]');
+  const art = explore.querySelector('.meet-art');
+  const choices = [...explore.querySelectorAll('[data-show]')];
+  for (const choice of choices) {
+    choice.addEventListener('click', () => {
+      const name = choice.dataset.show;
+      for (const other of choices) other.setAttribute('aria-pressed', other === choice);
+      for (const drawing of art.children) drawing.toggleAttribute('data-active', drawing.dataset.art === name);
+      for (const detail of explore.querySelectorAll('[data-detail]')) detail.toggleAttribute('data-active', detail.dataset.detail === name);
+    });
+  }
+  body.classList.add('is-ready');
+
+  if (reduceMotion.matches || !('IntersectionObserver' in window)) return;
+  body.classList.add('meet-live');
+
+  // Headings and paragraphs come in once, when they enter the screen.
+  const reveal = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      target.classList.add('is-in');
+      reveal.unobserve(target);
+    }
+  }, { rootMargin: '0px 0px -12% 0px' });
+  for (const element of main.querySelectorAll('[data-meet-reveal]')) reveal.observe(element);
+
+  // The drawing only animates while it is on screen.
+  new IntersectionObserver(([entry]) => art.classList.toggle('is-playing', entry.isIntersecting)).observe(art);
+
+  // On scroll: the page takes the tone of the section crossing the middle of the
+  // screen, and the perspective statement and its paragraph fill in.
+  const sections = [...main.querySelectorAll('.meet-section')];
+  const lines = [...main.querySelectorAll('[data-scroll-lines] .meet-statement-line')];
+  const statement = main.querySelector('[data-scroll-lines]');
+  const paragraph = main.querySelector('[data-scroll-words]');
+  const words = [...paragraph.children];
+  const clamp = value => Math.min(1, Math.max(0, value));
   let frame = 0;
 
-  function syncStage() {
+  function update() {
     frame = 0;
-    const pivot = window.innerHeight * .5;
-    const active = stories.find(story => story.getBoundingClientRect().bottom > pivot) || stories.at(-1);
-    if (!active) return;
-    for (const slide of slides) {
-      slide.toggleAttribute('data-active', slide.dataset.interestSlide === active.dataset.interest);
+    const height = innerHeight;
+    let tone = sections[0].dataset.tone;
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= height * .5) tone = section.dataset.tone;
+    }
+    if (main.dataset.tone !== tone) main.dataset.tone = tone;
+
+    // the statement fills from when its top is 85% down the screen until its bottom is 45% down
+    const box = statement.getBoundingClientRect();
+    if (box.bottom > -height && box.top < height * 2) {
+      const done = clamp((height * .85 - box.top) / (box.height + height * .4));
+      lines.forEach((line, index) => line.style.setProperty('--fill', clamp(done * lines.length - index).toFixed(3)));
+    }
+    const text = paragraph.getBoundingClientRect();
+    if (text.bottom > -height && text.top < height * 2) {
+      const done = clamp((height * .9 - text.top) / (text.height + height * .3));
+      words.forEach((word, index) => word.style.setProperty('--ink', (.2 + .8 * clamp(done * (words.length + 4) - index)).toFixed(2)));
     }
   }
-
-  function onScroll() {
-    if (!frame) frame = requestAnimationFrame(syncStage);
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
   }
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  update();
 
-  function configureStage() {
-    window.removeEventListener('scroll', onScroll);
-    cancelAnimationFrame(frame);
-    frame = 0;
-    interests.classList.toggle('has-interest-stage', desktopMotion.matches);
-    if (desktopMotion.matches) {
-      syncStage();
-      window.addEventListener('scroll', onScroll, { passive: true });
-    }
-  }
-
-  desktopMotion.addEventListener('change', configureStage);
-  configureStage();
-
-  if ('IntersectionObserver' in window && !reduceMotion.matches) {
-    const reveal = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        if (!desktopMotion.matches) entry.target.classList.add('is-revealed');
-        reveal.unobserve(entry.target);
-      }
-    }, { threshold: .15 });
-    interests.querySelectorAll('.interest-inline').forEach(visual => reveal.observe(visual));
-  }
-}
+  // If the visitor turns motion off while the page is open, show everything as it is.
+  reduceMotion.addEventListener('change', () => {
+    if (!reduceMotion.matches) return;
+    removeEventListener('scroll', schedule);
+    removeEventListener('resize', schedule);
+    body.classList.remove('meet-live');
+    delete main.dataset.tone;
+  });
+})();

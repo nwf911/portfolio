@@ -177,55 +177,52 @@ test('opening pairs the location with an animated language globe', async () => {
   }
 });
 
-test('About pages maintain the approved eight-section order in both languages', async () => {
-  const sections = ['introduction', 'identity', 'journey', 'capabilities', 'mindset', 'interests', 'vision', 'connect'];
+test('Meet me pages keep the five-section order and tone sequence in both languages', async () => {
+  const sections = [['more', 'dark'], ['disciplines', 'light'], ['perspective', 'light'], ['exploring', 'dark'], ['closing', 'deep']];
   for (const path of ['/about', '/ar/about']) {
     const page = await fetch(path).text();
-    assert.deepEqual([...page.matchAll(/<section id="about-([^"]+)"/g)].map(match => match[1]), sections);
-    assert.doesNotMatch(page, /about-portrait|og:image/);
-    assert.equal((page.match(/<details>/g) || []).length, 4);
+    assert.deepEqual([...page.matchAll(/<section id="about-([^"]+)"[^>]*data-tone="([^"]+)"/g)].map(match => [match[1], match[2]]), sections);
+    assert.doesNotMatch(page, /about-portrait|og:image|<img/);
+    assert.match(page, /<body class="meet-page">/);
     assert.match(page, /hreflang="en" href="https:/);
     assert.match(page, /hreflang="ar" href="https:/);
-    assert.match(page, /href="\/nawaf-resume\.pdf"/);
+    assert.match(page, /src="\/js\/about\.js/);
+    assert.doesNotMatch(page, /gsap|proofread/);
   }
+  assert.doesNotMatch(await fetch('/').text(), /src="\/js\/about\.js/);
   assert.equal(fetch('/about-portrait-360.webp').status, 404);
-  assert.equal(fetch('/about-portrait-720.webp').status, 404);
   const resume = fetch('/nawaf-resume.pdf');
   assert.equal(resume.status, 200);
   assert.equal(resume.headers.get('content-type'), 'application/pdf');
   assert.equal(new TextDecoder().decode((await resume.bytes()).subarray(0, 5)), '%PDF-');
 });
 
-test('About shows two technical interests with localized visuals only', async () => {
-  for (const [route, lang] of [['/about', 'en'], ['/ar/about', 'ar']]) {
+test('Meet me rows and interests are operable controls with one drawing each', async () => {
+  for (const route of ['/about', '/ar/about']) {
     const html = await fetch(route).text();
-    assert.deepEqual([...html.matchAll(/data-interest="([^"]+)"/g)].map(match => match[1]), ['ai', 'web']);
-    assert.match(html, new RegExp('/images/screenshots/about-' + lang + '-wide\\.webp'));
-    assert.match(html, new RegExp('/images/screenshots/about-' + lang + '-phone\\.webp'));
-    assert.match(html, /src="\/js\/about\.js"/);
-    assert.doesNotMatch(html, /about-(?:swimming|portrait)/);
-    assert.equal(fetch('/images/screenshots/about-' + lang + '-wide.webp').status, 200);
-    assert.equal(fetch('/images/screenshots/about-' + lang + '-phone.webp').status, 200);
+    const rows = [...html.matchAll(/<button type="button" id="(discipline-\d)" aria-expanded="true" aria-controls="([^"]+)"/g)];
+    assert.equal(rows.length, 4);
+    for (const [, id, panel] of rows) {
+      assert.ok(html.includes('id="' + panel + '" role="region" aria-labelledby="' + id + '"'));
+    }
+    const interests = [...html.matchAll(/data-show="([^"]+)" aria-pressed="(true|false)"/g)].map(match => [match[1], match[2]]);
+    assert.deepEqual(interests, [['curves', 'true'], ['network', 'false'], ['layers', 'false']]);
+    assert.deepEqual([...html.matchAll(/<g (data-active )?data-art="([^"]+)"/g)].map(match => [match[2], Boolean(match[1])]),
+      [['curves', true], ['network', false], ['layers', false]]);
+    assert.deepEqual([...html.matchAll(/data-detail="([^"]+)"/g)].map(match => match[1]), ['curves', 'network', 'layers']);
   }
-  assert.doesNotMatch(await fetch('/').text(), /src="\/js\/about\.js"/);
-  assert.equal(fetch('/about-swimming.webp').status, 404);
 });
 
-test('About and Contact share the same prioritized contact links', async () => {
+test('Meet me closes with the verified contact links and the way home', async () => {
   for (const prefix of ['', '/ar']) {
     const [about, contact] = await Promise.all([fetch(prefix + '/about').text(), fetch(prefix + '/contact').text()]);
-    for (const group of ['primary', 'secondary']) {
-      const getLinks = html => [...html.match(new RegExp('<div class="contact-' + group + '">([\\s\\S]*?)</div>'))[1].matchAll(/href="([^"]+)"/g)].map(match => match[1]);
-      assert.deepEqual(getLinks(about), getLinks(contact));
-      const [first, second] = getLinks(contact);
-      if (group === 'primary') {
-        assert.match(first, /^https:\/\/www\.linkedin\.com\/in\//);
-        assert.match(second, /^mailto:/);
-      } else {
-        assert.match(first, /^https:\/\/github\.com\//);
-        assert.equal(second, '/nawaf-resume.pdf');
-      }
-    }
+    const links = [...about.match(/<nav class="meet-links"[\s\S]*?<\/nav>/)[0].matchAll(/href="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(links.length, 4);
+    assert.match(links[0], /^https:\/\/www\.linkedin\.com\/in\//);
+    assert.match(links[1], /^https:\/\/github\.com\//);
+    assert.match(links[2], /^mailto:/);
+    assert.equal(links[3], '#main');
+    for (const link of links.slice(0, 3)) assert.ok(contact.includes('href="' + link + '"'), link + ' is also on the Contact page');
     const homeURL = prefix || '/';
     assert.match(about, new RegExp('class="brand" href="' + homeURL + '"[^>]*>[^\n]*class="brand-home-label"'));
     assert.ok(about.includes('class="footer-home" href="' + homeURL + '"'));
@@ -239,9 +236,6 @@ test('certificates and courses are reachable from both language menus', async ()
     const menu = html.match(/<dialog[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m => m[1]),
       [prefix || '/', ...['/about', '/work', '/experience', '/certificates', '/courses', '/contact'].map(route => prefix + route)]);
-    const about = await fetch(prefix + '/about').text();
-    assert.match(about, /\/images\/logos\/ammn\.webp/);
-    assert.doesNotMatch(about, /Building meaningful solutions|وأبني حلولًا/);
   }
   assert.equal(fetch('/images/logos/ammn.webp').headers.get('content-type'), 'image/webp');
 });
@@ -253,8 +247,6 @@ test('the gallery includes the verified LinkedIn entries and public issuer links
     assert.equal((page.match(/class="tile-mark credential-image"/g) || []).length, 5);
     assert.match(page, /Saudi Council of Engineers|الهيئة السعودية للمهندسين/);
     assert.doesNotMatch(page, /IT GEEK/);
-    const about = await fetch(prefix + '/about').text();
-    assert.match(about, /February 8–12, 2026|8–12 فبراير 2026/);
   }
   for (const name of ['jira', 'tuwaiq', 'ibm-support', 'cisco', 'ibm-data']) {
     assert.equal(fetch('/images/credentials/' + name + '.webp').headers.get('content-type'), 'image/webp');

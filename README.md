@@ -9,7 +9,7 @@ A bilingual portfolio with work case studies, experience, credentials, and an Ab
 | `content/projects.mjs` | Projects shown on /work and the home page |
 | `content/experience.mjs` | Work history (also feeds the home page and About timeline) |
 | `content/qualifications.mjs` | Degree, registration, certificates and courses |
-| `content/about.mjs` | The About page sections |
+| `content/about.mjs` | The Meet me page (`/about`): its five sections |
 
 Page templates are in `templates/`; they hold markup and short interface labels only:
 
@@ -19,7 +19,7 @@ Page templates are in `templates/`; they hold markup and short interface labels 
 | `templates/layout.mjs` | Head, header, menu and footer around every page |
 | `templates/parts.mjs` | Shared pieces: buttons, project cards, language helpers |
 | `templates/home.mjs` | Home |
-| `templates/about.mjs` | About |
+| `templates/about.mjs` | Meet me (`/about`); `templates/about-art.mjs` draws its three line drawings |
 | `templates/work.mjs` | Work list and each project page |
 | `templates/profile.mjs` | Experience, Qualifications, Certificates, Courses |
 | `templates/contact.mjs` | Contact |
@@ -61,7 +61,9 @@ Stylesheets are in `styles/`. The files in `styles/site/` are joined in name ord
 | `09-footer.css` | Footer |
 | `10-transitions.css` | Welcome screen, page transitions, scroll reveal |
 
-The home intro (`public/js/proofread/home-intro.js`, on scroll, both ways) and the About heading play the Proofread effect (Variation 02) from Codrops [TextCharacterAnimations](https://github.com/codrops/TextCharacterAnimations), MIT. `public/js/proofread/proofread.js` and `styles/proofread.css` are the original files, unchanged; `public/js/proofread/about-heading.js` wires them to the heading. The Arabic heading uses `proofread-rtl.js`, a copy with its changes marked `RTL:`: the caret stands on the left of each glyph, letters keep their joined forms with zero-width joiners, and wrong keys come from the Arabic keyboard. GSAP 3.15, SplitText and Flip are in `public/js/vendor/`, under the GSAP standard licence.
+The home intro (`public/js/proofread/home-intro.js`, on scroll, both ways) plays the Proofread effect (Variation 02) from Codrops [TextCharacterAnimations](https://github.com/codrops/TextCharacterAnimations), MIT. `public/js/proofread/proofread.js` and `styles/proofread.css` are the original files, unchanged. The Arabic text uses `proofread-rtl.js`, a copy with its changes marked `RTL:`: the caret stands on the left of each glyph, letters keep their joined forms with zero-width joiners, and wrong keys come from the Arabic keyboard. GSAP 3.15, SplitText and Flip are in `public/js/vendor/`, under the GSAP standard licence; only the home page loads them.
+
+The Meet me page (`/about`, opened by the round “Meet me” button on the home page) has five sections on a charcoal, white, white, charcoal, deep charcoal sequence; the colours are at the top of `styles/about.css`. `public/js/about.js` runs it without any library: heading lines rise out of a mask, the rows under “My disciplines” open one at a time, the “Understand before building.” statement fills with ink as the page scrolls, the interest list swaps the line drawing beside it, and the page background eases to the tone of the section being read. The three drawings are computed in `templates/about-art.mjs` and are part of the page. With reduced motion or without JavaScript every section keeps its own colours and all text is shown.
 
 The home intro has a sofa scene (`public/js/home-scene.js`, images in `public/images/about/`): he stands in front of the sofa, sits down once the page has scrolled a little way through the intro, and stands again on the way back up; the move always plays through. There are two drawings, standing and seated; the script morphs one into the other with WebGL, from a list of matching spots on the body (`points` and `hands` in the script, in the art's own units). The legs and feet of `seated.webp` come from the standing drawing, because the seated original stops at the knees. With reduced motion, without WebGL or without JavaScript, the seated picture shows instead.
 

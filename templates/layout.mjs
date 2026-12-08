@@ -62,27 +62,27 @@ export function layout(page, path) {
   <meta property="og:title" content="${page.title} | ${name}">
   <meta property="og:description" content="${page.description}">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="${home ? '#1c1d20' : '#ffffff'}">
+  <meta name="theme-color" content="${home || about ? '#1c1d20' : '#ffffff'}">
   <title>${page.title} | ${name}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${home ? `<script>${welcomeInit}</script>` : ''}
   <link rel="preload" href="/fonts/${ar ? 'lateef-400' : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css?v=3">${about ? `
-  <link rel="stylesheet" href="/css/about.css">
+  <link rel="stylesheet" href="/css/about.css?v=2">
   <link rel="canonical" href="${ar ? aboutAr : aboutEn}">
   <link rel="alternate" hreflang="en" href="${aboutEn}">
   <link rel="alternate" hreflang="ar" href="${aboutAr}">
   <meta property="og:url" content="${ar ? aboutAr : aboutEn}">
   <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
-  <script src="/js/site.js" defer></script>${about ? '<script src="/js/about.js" defer></script>' : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${about || home ? `
+  <script src="/js/site.js" defer></script>${about ? '<script src="/js/about.js?v=2" defer></script>' : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
   <link rel="stylesheet" href="/css/proofread.css">
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/SplitText.min.js" defer></script>
   <script src="/js/vendor/Flip.min.js" defer></script>
-  <script type="module" src="/js/proofread/${home ? 'home-intro' : 'about-heading'}.js"></script>` : ''}
+  <script type="module" src="/js/proofread/home-intro.js"></script>` : ''}
 </head>
-<body${home ? ' class="portrait-home"' : ''}>
+<body${home ? ' class="portrait-home"' : about ? ' class="meet-page"' : ''}>
   ${home ? welcome(ar) : ''}
   <div class="route-curtain" aria-hidden="true"><span>${home ? t('Home','الرئيسية') : page.title}</span></div>
   <a href="#main" class="skip">${t('Skip to content','انتقل إلى المحتوى')}</a>
@@ -103,7 +103,7 @@ export function layout(page, path) {
     </div>
   </dialog>
   <main id="main" tabindex="-1">${page.body}</main>
-  <footer class="footer" data-reveal>${about ? '' : `<div class="footer-cta"><p>${t('Have something in mind?','عندك فكرة؟')}</p><a href="${link('/contact')}">${l(copy.contact.heading)}</a></div>`}<div><p>${name} · ${l(person.city)}</p><a href="${githubProfile}">GitHub</a>${about ? `<a class="footer-home" href="${link('/')}">${t('Back to home', 'العودة إلى الرئيسية')}</a>` : ''}</div></footer>
+  ${page.footer || `<footer class="footer" data-reveal><div class="footer-cta"><p>${t('Have something in mind?','عندك فكرة؟')}</p><a href="${link('/contact')}">${l(copy.contact.heading)}</a></div><div><p>${name} · ${l(person.city)}</p><a href="${githubProfile}">GitHub</a></div></footer>`}
 </body>
 </html>`;
 }
