@@ -46,7 +46,7 @@ The local server prints its address. Open its root URL for English or append `/a
 
 ## Styles
 
-Stylesheets are in `styles/`. The files in `styles/site/` are joined in name order into `/css/site.css` (loaded on every page); `styles/about.css` is served as `/css/about.css` (About page only). Order matters where two rules target the same element, so keep the numbering.
+Stylesheets are in `styles/`. The files in `styles/site/` are joined in name order into `/css/site.css` (loaded on every page); `styles/about.css` is served as `/css/about.css` (About page only) and `styles/journey.css` as `/css/journey.css` (Experience & Projects only). Order matters where two rules target the same element, so keep the numbering.
 
 | File | What it styles |
 |---|---|
@@ -68,6 +68,8 @@ The Meet me page (`/about`, opened by the round “Meet me” button on the home
 Arabic is set in IBM Plex Sans Arabic on every page, in three weights (`public/fonts/plex-arabic-400/500/600.woff2`, OFL): 400 for text, 500 for interactive titles, 600 for headings. The font is limited to Arabic letters, so Latin words and numbers keep the English fonts. `styles/site/11-arabic.css` holds what Arabic needs site-wide (no letter spacing, open line height, the heading scale, a 24px phone margin); the Arabic layout of the Meet me page is in the “Arabic” block at the end of `styles/about.css`, and its text in `content/about.mjs` is written for Arabic readers, not translated line by line.
 
 The home intro has a sofa scene (`public/js/home-scene.js`, images in `public/images/about/`): he stands in front of the sofa, sits down once the page has scrolled a little way through the intro, and stands again on the way back up; the move always plays through. There are two drawings, standing and seated; the script morphs one into the other with WebGL, from a list of matching spots on the body (`points` and `hands` in the script, in the art's own units). The legs and feet of `seated.webp` come from the standing drawing, because the seated original stops at the knees. With reduced motion, without WebGL or without JavaScript, the seated picture shows instead.
+
+The Experience & Projects page (`/experience`) opens with the journey: Ministry of Education, SDAIA, Tuwaiq Academy and AMMN as four chapters of one scene. The markup (`templates/journey.mjs`, text in `content/journey.mjs` and `content/experience.mjs`) is four ordinary articles, each with a picture drawn at build time, and that is what shows without JavaScript, without WebGL2, with reduced motion, or after the “Still view” button. Otherwise `public/js/journey/journey.js` draws one canvas with one set of fragments (144, or 84 on phones) and one camera, driven by the page's own scroll: the fragments stand at different depths along the lines of sight from each chapter's viewpoint, so they read as that chapter's picture only from there, and between chapters the camera travels on while each fragment turns edge-on and changes outline (disc, triangle, block). The pictures themselves are in `public/js/journey/motifs.js`, shared by the build and the browser; `compose()` must return one entry per fragment. The script uses no library. Organization logos are the files in `public/images/logos/`, shown unaltered; the scene colours in `motifs.js` are provisional, not official brand colours (see `brandProfiles` in `content/journey.mjs`).
 
 ## Design system
 

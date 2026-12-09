@@ -254,3 +254,31 @@ test('the gallery includes the verified LinkedIn entries and public issuer links
     assert.equal(fetch('/images/credentials/' + name + '.webp').headers.get('content-type'), 'image/webp');
   }
 });
+
+test('the experience journey is readable markup with four chapters in both languages', async () => {
+  for (const prefix of ['', '/ar']) {
+    const html = await fetch(prefix + '/experience').text();
+    const section = html.match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+    assert.deepEqual([...section.matchAll(/<article class="journey-chapter" id="journey-(\w+)"/g)].map(m => m[1]),
+      ['moe', 'sdaia', 'tuwaiq', 'ammn']);
+    assert.equal((section.match(/<h2/g) || []).length, 4);
+    assert.equal((section.match(/<svg class="journey-plate"/g) || []).length, 4); // the still picture of each chapter
+    assert.match(section, /<canvas[^>]*aria-hidden="true"/);
+    assert.match(section, /href="#projects"/);
+    assert.doesNotMatch(section, /\sstyle="/); // the CSP allows no inline styles
+    assert.match(html, /id="projects"/);
+    assert.match(html, /\/css\/journey\.css\?v=\d+/);
+    assert.match(html, /<script type="module" src="\/js\/journey\/journey\.js\?v=\d+"/);
+  }
+  assert.match(await fetch('/experience').text(), /Sawtak project · SDAIA[\s\S]*Agile Scrum Master/);
+  assert.doesNotMatch(await fetch('/').text(), /journey\.(css|js)/);
+  for (const file of ['/js/journey/journey.js', '/js/journey/motifs.js', '/css/journey.css']) assert.equal(fetch(file).status, 200);
+});
+
+test('each journey picture uses every fragment once, so one set can pass through all of them', async () => {
+  const { order, grid, compose } = await import('../public/js/journey/motifs.js');
+  for (const compact of [false, true]) {
+    const size = grid(compact);
+    for (const name of order) assert.equal(compose(name, size).length, size.cols * size.rows, name);
+  }
+});

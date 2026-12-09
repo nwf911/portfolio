@@ -1,8 +1,10 @@
 // Work history, newest first. Shown on /experience; the About page timeline reuses it.
 // `highlight` on the current role is the one-line summary on the home page.
+// `key` ties a role to its chapter of the journey on /experience (content/journey.mjs).
 
 export const experience = [
   {
+    key: 'ammn',
     role: { en: 'Health Insurance Product Owner', ar: 'مالك منتج التأمين الطبي' },
     employer: { en: 'National Insurance Brokers (AMN)', ar: 'الشركة الوطنية لوساطة التأمين (أمّن)' },
     period: { en: 'July 2026 – Present', ar: 'يوليو 2026 – الآن' },
@@ -23,8 +25,9 @@ export const experience = [
     ],
   },
   {
+    key: 'sdaia',
     role: { en: 'AI Engineer', ar: 'مهندس ذكاء اصطناعي' },
-    employer: { en: 'Suatech project · SDAIA', ar: 'مشروع «صوتك» التابع لسدايا' },
+    employer: { en: 'Sawtak project · SDAIA', ar: 'مشروع «صوتك» التابع لسدايا' },
     period: { en: 'September 2024 – January 2025', ar: 'سبتمبر 2024 – يناير 2025' },
     overview: {
       en: 'I analyzed data and explored speech AI applications. This work deepened my interest in applying AI to products and services.',
@@ -36,6 +39,7 @@ export const experience = [
     ],
   },
   {
+    key: 'moe',
     role: { en: 'IT Specialist', ar: 'أخصائي تقنية معلومات' },
     employer: { en: 'Ministry of Education', ar: 'وزارة التعليم' },
     period: { en: 'May 2023 – August 2023', ar: 'مايو 2023 – أغسطس 2023' },

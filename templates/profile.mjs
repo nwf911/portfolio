@@ -1,6 +1,7 @@
 // Profile pages: /experience (with the projects), /education, /certificates (with the
 // courses) and /courses.
-import { experience } from '../content/experience.mjs';
+import { journey } from '../content/journey.mjs';
+import { journeySection } from './journey.mjs';
 import { education, registration, credentials, jiraCourses } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
 import { courseSection, primaryLink, profileHeading, profileItems, projectList } from './parts.mjs';
@@ -10,15 +11,8 @@ export function experiencePage(lang) {
   return {
     title: l(copy.experience.pageTitle),
     description: l(copy.experience.lede),
-    body: profileHeading(lang, { ...copy.experience, title: copy.experience.pageTitle }) + `
-    <section class="wrap profile-detail" aria-label="${t('Work history', 'الخبرة العملية')}">
-      ${experience.map(({role, employer, period, details}) => `<article class="profile-feature">
-        <p class="kicker">${l(period)}</p>
-        <h2>${l(role)}</h2>
-        <p>${l(employer)}</p>
-        <ul>${details.map(item => `<li>${l(item)}</li>`).join('')}</ul>
-      </article>`).join('')}
-    </section>
+    journey: true, // layout.mjs adds the journey's stylesheet and script
+    body: profileHeading(lang, { title: copy.experience.pageTitle, lede: journey.lede }) + journeySection(lang) + `
     <section class="wrap work-section" id="projects" aria-labelledby="projects-heading">
       <div class="section-head"><h2 id="projects-heading">${t('Projects', 'المشاريع')}</h2></div>
       ${projectList(lang, 'h3')}

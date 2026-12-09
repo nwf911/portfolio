@@ -1,0 +1,88 @@
+/* The journey on /experience (templates/journey.mjs, public/js/journey/journey.js).
+   Two presentations of the same markup:
+   - still (the default: no script, reduced motion, no WebGL, or the visitor's choice):
+     each chapter is its picture beside its text, one after another;
+   - moving (.is-live, set by the script): one scene stays on screen and changes with
+     the scroll while each chapter's text passes over it. The script sets --journey-bg
+     and --journey-ink to the colour of the scene and a text colour that reads on it. */
+
+.journey { --journey-bg: var(--paper); --journey-ink: var(--ink); }
+.journey-stage, .journey-lead, .journey-end { display: none; }
+.journey-chapters { max-width: var(--frame); margin-inline: auto; padding-inline: var(--gutter); }
+.journey-chapter { display: grid; gap: clamp(1.25rem, 3vw, 3rem); padding-block: clamp(2rem, 5vw, 4.5rem); border-block-start: 1px solid var(--line); }
+.journey-plate { display: block; inline-size: 100%; block-size: auto; }
+@media (min-width: 900px) {
+  .journey-chapter { grid-template-columns: 5fr 6fr; align-items: center; }
+  .journey-plate { order: 2; }
+}
+
+/* A chapter's text. Its colours all come from the one text colour. */
+.journey-kind { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; opacity: .72; }
+/* The organization's own mark, unaltered, on white with clear space around it. */
+.journey-mark { inline-size: fit-content; margin-block: 1.1rem .9rem; padding: .7rem .9rem; border-radius: .3rem; background: #ffffff; line-height: 0; }
+.journey-mark-dark { background: #15445a; }
+.journey-mark img { inline-size: auto; block-size: auto; max-inline-size: 11rem; max-block-size: 4rem; }
+.journey-copy h2 { font-size: clamp(2.1rem, 4.4vw, 4.4rem); line-height: 1; letter-spacing: -.045em; }
+:root:not([lang="ar"]) .journey-copy h2 { font-family: var(--font-display); font-weight: 500; }
+.journey-role { display: grid; gap: .15rem; margin-block-start: 1rem; font-size: clamp(1.05rem, 1.3vw, 1.3rem); line-height: 1.35; }
+.journey-role span { opacity: .72; }
+.journey-period { margin-block-start: .55rem; font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; opacity: .72; }
+.journey-copy ul { display: grid; gap: .45rem; max-inline-size: 34rem; margin-block-start: 1.1rem; padding-inline-start: 1.15rem; line-height: 1.5; }
+.journey-artifact { inline-size: min(100%, 15rem); margin-block-start: 1.2rem; }
+.journey-artifact img { display: block; inline-size: 100%; block-size: auto; border-radius: .3rem; }
+
+/* The chapter index. Still view shows only the button that brings the motion back. */
+.journey-nav { max-width: var(--frame); margin-inline: auto; padding: 1rem var(--gutter); }
+.journey-nav ol, .journey-nav p a, .journey-progress { display: none; }
+.journey-nav button { padding: .55rem 1rem; border: 1px solid currentColor; border-radius: 99rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---- Moving view ---- */
+.journey.is-live { display: grid; background: var(--journey-bg); color: var(--journey-ink); }
+.is-live > * { grid-area: 1 / 1; min-inline-size: 0; }
+.is-live > .journey-stage { display: block; position: sticky; inset-block-start: 0; align-self: start; block-size: 100vh; block-size: 100svh; overflow: clip; }
+.journey-stage canvas { display: block; inline-size: 100%; block-size: 100%; }
+.is-live > .journey-chapters { position: relative; z-index: 1; inline-size: 100%; }
+.is-live .journey-plate { display: none; }
+/* Room to scroll: into the first chapter, through each one while it holds, and out to the end. */
+.is-live .journey-lead { display: block; block-size: 85vh; block-size: 85svh; }
+.is-live .journey-end { display: block; block-size: 165vh; block-size: 165svh; }
+.is-live .journey-chapter { display: block; min-block-size: 175vh; min-block-size: 175svh; margin-block-end: 70vh; margin-block-end: 70svh; padding: 0; border: 0; }
+.is-live .journey-chapter:last-of-type { margin-block-end: 0; }
+/* the text holds still beside the scene for as long as its chapter does */
+.is-live .journey-copy { position: sticky; inset-block-start: 17vh; inset-block-start: 17svh; inline-size: min(38%, 31rem); }
+
+.is-live > .journey-nav { position: sticky; inset-block-end: 0; z-index: 3; align-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1.5rem; inline-size: 100%; max-width: none; padding-block: .85rem; background: var(--journey-bg); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
+.is-live .journey-nav ol { display: flex; flex-wrap: wrap; gap: .2rem clamp(.9rem, 2.4vw, 2.4rem); margin: 0; padding: 0; list-style: none; }
+.is-live .journey-nav p { display: flex; align-items: center; gap: 1.2rem; }
+.is-live .journey-nav p a { display: inline; }
+.is-live .journey-nav a { display: inline-block; padding-block: .5rem; text-decoration: none; opacity: .6; }
+.is-live .journey-nav a:is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
+.is-live .journey-nav a[aria-current] { font-weight: 700; }
+.is-live .journey-nav button { padding: .4rem .85rem; font-size: inherit; opacity: .8; }
+.is-live .journey-progress { display: block; position: absolute; inset: 0 0 auto; block-size: 2px; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 100% no-repeat; opacity: .9; transform: scaleX(var(--journey-p, 0)); transform-origin: 0 0; }
+[dir="rtl"] .is-live .journey-progress { transform-origin: 100% 0; }
+.is-live > .journey-nav::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 2px; background: currentColor; opacity: .16; }
+
+/* Phones: the scene keeps the top of the screen and the text scrolls under it, at its own length. */
+@media (max-width: 899.98px) {
+  .is-live > .journey-stage { z-index: 2; block-size: 44vh; block-size: 44svh; background: var(--journey-bg); }
+  .is-live .journey-lead { block-size: 80vh; block-size: 80svh; }
+  .is-live .journey-end { block-size: 150vh; block-size: 150svh; }
+  .is-live .journey-chapter { min-block-size: 96vh; min-block-size: 96svh; margin-block-end: 48vh; margin-block-end: 48svh; }
+  .is-live .journey-copy { position: static; inline-size: auto; }
+  /* one row: only the current chapter keeps its name beside its number */
+  .is-live > .journey-nav { gap: 0 .4rem; padding-block: .2rem; padding-inline: .8rem; font-size: .66rem; letter-spacing: .02em; }
+  .is-live .journey-nav ol { flex-wrap: nowrap; gap: .6rem; }
+  .is-live .journey-nav a { white-space: nowrap; }
+  .is-live .journey-nav p { gap: .5rem; white-space: nowrap; }
+  .is-live .journey-nav a:not([aria-current]) .journey-nav-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .is-live .journey-nav button { padding: .35rem .6rem; }
+}
+
+/* Arabic: no capitals or letter spacing, heavier and more open headings. */
+[lang="ar"] :is(.journey-kind, .journey-period, .journey-nav, .journey-nav button) { text-transform: none; }
+[lang="ar"] :is(.journey-kind, .journey-period) { font-size: .9rem; }
+[lang="ar"] .journey-copy h2 { font-size: clamp(1.9rem, 3.8vw, 3.6rem); font-weight: 600; line-height: 1.4; }
+[lang="ar"] .journey-copy ul { line-height: 1.85; }
+[lang="ar"] .is-live > .journey-nav { font-size: .9rem; }
+@media (max-width: 899.98px) { [lang="ar"] .is-live > .journey-nav { font-size: .76rem; } }
