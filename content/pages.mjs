@@ -32,7 +32,7 @@ export const home = {
   // Not shown on any page yet.
   introDetail: { en: 'I currently lead a health insurance product at AMN, connecting business needs with technical delivery.', ar: 'أتولى حاليًا مسؤولية منتج التأمين الطبي في «أمّن»، وأربط بين احتياجات الأعمال والتنفيذ التقني.' },
   // Slugs from projects.mjs shown under "Selected projects".
-  featuredProjects: ['khatwa', 'wordloop'],
+  featuredProjects: ['athar', 'wordloop'],
 };
 
 export const about = {
@@ -42,9 +42,9 @@ export const about = {
 
 export const work = {
   title: { en: 'Selected work', ar: 'أعمال مختارة' },
-  description: { en: 'Explore the Khatwa and WAF product concepts, WordLoop, and the Atlas virtual office prototype.', ar: 'تعرّف على تصوّري خطوة وWAF، وتطبيق WordLoop، ونموذج المكتب الافتراضي أطلس.' },
+  description: { en: 'Explore the Athar and WAF product concepts and the WordLoop vocabulary app.', ar: 'تعرّف على تصوّري أثر وWAF، وتطبيق WordLoop للمفردات.' },
   kicker: { en: 'Portfolio / Digital products', ar: 'الأعمال / منتجات رقمية' },
-  lede: { en: 'Product concepts and prototypes in learning, productivity and virtual collaboration.', ar: 'تصوّرات منتجات ونماذج أولية في التعلّم والإنتاجية والتعاون الافتراضي.' },
+  lede: { en: 'Products and product concepts in learning and productivity.', ar: 'منتجات وتصوّرات منتجات في التعلّم والإنتاجية.' },
 };
 
 export const experience = {

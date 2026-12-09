@@ -11,7 +11,7 @@ for (const [path, expected] of [
   ['/about', 'About Nawaf'],
   ['/work', 'Selected work'],
   ['/work/wordloop', 'WordLoop'],
-  ['/work/atlas', 'Atlas Virtual Company'],
+  ['/work/athar', 'Athar'],
   ['/contact', 'Let’s talk'],
 ]) {
   test(path + ' serves an accessible staging document', async () => {
@@ -39,7 +39,7 @@ test('assets have suitable content types and can be fetched', () => {
 });
 
 test('every local file a page links to exists', async () => {
-  const pages = ['/', '/about', '/work', '/experience', '/education', '/certificates', '/courses', '/contact', '/work/wordloop', '/work/khatwa'];
+  const pages = ['/', '/about', '/work', '/experience', '/education', '/certificates', '/courses', '/contact', '/work/wordloop', '/work/athar'];
   for (const page of pages.flatMap(path => [path, '/ar' + (path === '/' ? '' : path)])) {
     const html = await fetch(page).text();
     for (const [, file] of html.matchAll(/(?:src|href)="(\/[^"#?]+\.[a-z0-9]+)"/g)) {
@@ -127,7 +127,7 @@ test('profile sections and the corresponding Arabic pages are served', async () 
     ['/experience', 'Experience & Projects', 'الخبرات والمشاريع'],
     ['/education', 'Qualifications', 'المؤهلات'],
     ['/courses', 'Courses', 'الدورات'],
-    ['/work/atlas', 'Atlas Virtual Company', 'أطلس للشركات الافتراضية'],
+    ['/work/athar', 'Athar', 'أثر'],
   ]) {
     const en = fetch(route);
     const ar = fetch('/ar' + route);

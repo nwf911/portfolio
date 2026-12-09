@@ -21,8 +21,7 @@
 
 /* Artwork background per project (class = project slug). */
 .wordloop { background: #e9eaeb; color: #1c1d20; }
-.atlas { background: #999d9e; color: #ffffff; }
-.khatwa { background: #e0e7e3; color: #26392d; }
+.athar { background: #e0e7e3; color: #26392d; }
 .waf { background: #e3e6f5; color: #272c51; }
 .concept-title { font-size: clamp(2.1rem, 7vw, 5.75rem); font-weight: 700; }
 
@@ -39,13 +38,6 @@
 .vocab-card strong { font-size: clamp(.95rem, 3vw, 2.1rem); }
 .study-controls { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); text-align: center; gap: .18rem; margin-top: .5rem; font-size: clamp(.43rem, .9vw, .75rem); }
 .study-controls span { border: 1px solid #d2d2d2; padding: .2rem 0; border-radius: .25rem; }
-
-/* Atlas office-map mock-up. */
-.atlas-preview { width: min(72%, 25rem); }
-.atlas-screen { padding: clamp(.6rem,2vw,1.25rem); background: #141517; border: 1px solid #545557; border-radius: .65rem; box-shadow: 0 1rem 3rem #14151777; transform: rotate(6deg); }
-.office-plan { margin-top: .65rem; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
-.office-plan span { display: grid; place-items: center; text-align: center; background: #334bd3; border: 1px solid #455ce9; aspect-ratio: 1.7; border-radius: .25rem; font-size: clamp(.44rem,1vw,.8rem); }
-.office-plan b { position: absolute; left: 49%; top: 47%; width: .7rem; height: .7rem; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 .22rem #ffffff3b; }
 
 /* Small preview card that follows the mouse over a project or certificate (created by site.js). */
 .project-pointer-preview {
