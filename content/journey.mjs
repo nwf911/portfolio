@@ -21,62 +21,69 @@ export const journey = {
       name: { en: 'Ministry of Education', ar: 'وزارة التعليم' },
       short: { en: 'MOE', ar: 'التعليم' },
       theme: { en: 'The Foundation', ar: 'الأساس' },
-      picture: { en: 'Illustration: rows of discs arranged like an open book', ar: 'رسمة: صفوف من الدوائر مرتبة ككتاب مفتوح' },
+      picture: { en: 'Ministry of Education logo', ar: 'شعار وزارة التعليم' },
     },
     {
       key: 'sdaia', kind: 'project',
       name: { en: 'SDAIA', ar: 'سدايا' },
       short: { en: 'SDAIA', ar: 'سدايا' },
       theme: { en: 'Intelligence in Formation', ar: 'ذكاء في طور التشكّل' },
-      picture: { en: 'Illustration: columns of triangles forming a sound wave', ar: 'رسمة: أعمدة من المثلثات تشكّل موجة صوتية' },
+      picture: { en: 'SDAIA logo', ar: 'شعار سدايا' },
     },
     {
       key: 'tuwaiq', kind: 'training',
       name: { en: 'Tuwaiq Academy', ar: 'أكاديمية طويق' },
       short: { en: 'Tuwaiq', ar: 'طويق' },
       theme: { en: 'The Digital Mountain', ar: 'الجبل الرقمي' },
-      picture: { en: 'Illustration: blocks stacked into a stepped mountain', ar: 'رسمة: مكعبات متراصة على هيئة جبل متدرّج' },
+      picture: { en: 'Tuwaiq Academy symbol', ar: 'رمز أكاديمية طويق' },
     },
     {
       key: 'ammn', kind: 'employment',
       name: { en: 'AMMN', ar: 'أمّن' },
       short: { en: 'AMMN', ar: 'أمّن' },
       theme: { en: 'The Connected Ecosystem', ar: 'منظومة مترابطة' },
-      picture: { en: 'Illustration: nodes joined by lines into an ordered network', ar: 'رسمة: نقاط تربطها خطوط في شبكة منتظمة' },
+      picture: { en: 'AMMN logo', ar: 'شعار أمّن' },
     },
   ],
 };
 
-// Brand profile of each organization: what the page may show and how sure we are of it.
-// `logo` is the file already in this repository, shown unaltered on a plain card (white,
-// or dark for a white mark) with clear space around it. Scene colours are provisional until checked against each brand guide.
+// Asset manifest: the mark each chapter resolves into, and how sure we are of it.
+// Every file is the organization's own, saved byte for byte from the address in `source`
+// and never redrawn, recoloured, cropped or mirrored. In `logo`:
+//   emblem  the part of the file the scene's fragments line up on, as [left, top, right,
+//           bottom] fractions of the image (the wordmark appears only with the file itself)
+//   align   how the fragments find their places: 'blobs' takes each separate shape of the
+//           emblem as one fragment; 'mosaic' lays a grid of fragments over its filled area
+//   shape   the outline the fragments take as they line up
+// `sha256` is the first 16 hex digits of the file's checksum. Permission to show each mark
+// on a personal portfolio has not been confirmed by its owner; see `status`.
 export const brandProfiles = {
   moe: {
-    logo: { src: '/images/logos/moe.svg', width: 103, height: 80, dark: true }, // the file is the white version of the mark
-    logoStatus: 'In repository; provenance and usage permission to be confirmed by the owner.',
-    sceneColors: ['#07A869', '#3D7EB9', '#0DA9A6', '#15445A'],
-    colorStatus: 'Provisional. The official identity guide could not be retrieved.',
-    sources: ['https://www.moe.gov.sa/ar/mediacenter/PhotoLibrary/Documents/Visual-identity.pdf', 'https://www.moe.gov.sa/ar/updates-and-media/updates/hw-5478'],
+    logo: { src: '/images/logos/moe.svg', width: 54, height: 42, emblem: [0, 0, 1, 0.47], align: 'blobs', shape: 'disc' },
+    format: 'SVG', variant: 'White lockup (emblem, Arabic and English name), for dark backgrounds',
+    source: 'https://www.moe.gov.sa/assets/logos/moe-logo-white.svg', retrieved: '2026-12-10', sha256: '8c7ee68b094d3b76',
+    status: 'Official file from the ministry website. The identity guide (clear space, colour rules) could not be opened, so the dark teal behind it is a scene colour, not an official one.',
+    references: ['https://www.moe.gov.sa/ar/mediacenter/PhotoLibrary/Documents/Visual-identity.pdf', 'https://www.moe.gov.sa/ar/updates-and-media/updates/hw-5478'],
   },
   sdaia: {
-    logo: { src: '/images/logos/sdaia.webp', width: 226, height: 160 },
-    logoStatus: 'In repository as a 226 x 160 raster; an official vector is needed for production.',
-    sceneColors: ['#263B78', '#6653A3', '#25AD8C', '#F28B38'],
-    colorStatus: 'Provisional. Taken from a public policy cover, not a brand manual.',
-    sources: ['https://upmgsa.com/work/sdaia-brand-identity'],
+    logo: { src: '/images/logos/sdaia.svg', width: 173, height: 60, emblem: [0, 0, 0.34, 1], align: 'mosaic', shape: 'triangle' },
+    format: 'SVG', variant: 'Corporate lockup with white wordmark, for dark backgrounds',
+    source: 'https://sdaia.gov.sa/SDAIAAssets/assets/images/imgs/sdaia2.svg', retrieved: '2026-12-10', sha256: '6d1aaa90ebf7e5d0',
+    status: 'Official file from the authority website (the corporate mark, not an event logo). No brand manual seen; the navy behind it is a scene colour.',
+    references: ['https://sdaia.gov.sa/', 'https://upmgsa.com/work/sdaia-brand-identity'],
   },
   tuwaiq: {
-    logo: { src: '/images/logos/tuwaiq.webp', width: 245, height: 45 },
-    logoStatus: 'In repository as a 245 x 45 raster; an official vector is needed for production.',
-    sceneColors: ['#4728B5', '#724FD1', '#DCD2FA', '#50DAD0'],
-    colorStatus: 'Provisional approximations from the agency case study.',
-    sources: ['https://www.genebranding.com/tuwaiq/'],
+    logo: { src: '/images/logos/tuwaiq-symbol.webp', width: 296, height: 207, emblem: [0, 0, 1, 1], align: 'mosaic', shape: 'block' },
+    format: 'WebP raster, 296 x 207', variant: 'Purple symbol without wordmark, for light backgrounds',
+    source: 'https://tuwaiq.edu.sa/img/logo-v2/logo.webp', retrieved: '2026-12-10', sha256: 'd59c3714341c2cbe',
+    status: 'Official file from the academy website, but a raster: a vector master is still needed. No white variant was found, so this chapter sits on a pale background instead of purple.',
+    references: ['https://www.genebranding.com/tuwaiq/'],
   },
   ammn: {
-    logo: { src: '/images/logos/ammn.webp', width: 100, height: 100 },
-    logoStatus: 'In repository as a 100 x 100 raster; request the approved mark from marketing.',
-    sceneColors: ['#2453BE', '#20D83C', '#56B8AB', '#F6F7F8'],
-    colorStatus: 'Provisional. Internal brand rules not yet seen.',
-    sources: ['https://ammn.com.sa/'],
+    logo: { src: '/images/logos/ammn-lockup.svg', width: 115, height: 48, emblem: [0.55, 0, 1, 1], align: 'mosaic', shape: 'block' },
+    format: 'SVG', variant: 'Lockup: English and Arabic wordmarks with the blue and green emblem, for light backgrounds',
+    source: 'https://ammn.com.sa/assets/home/nav-logo.svg', retrieved: '2026-12-10', sha256: 'f7649772438f2369',
+    status: 'Official file from the AMMN website. Internal brand rules not seen; the pale mint behind it is a scene colour.',
+    references: ['https://ammn.com.sa/'],
   },
 };

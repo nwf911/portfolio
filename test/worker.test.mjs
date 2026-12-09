@@ -237,7 +237,7 @@ test('certificates and courses are reachable from both language menus', async ()
     assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m => m[1]),
       [prefix || '/', ...['/about', '/experience', '/certificates', '/contact'].map(route => prefix + route)]);
   }
-  assert.equal(fetch('/images/logos/ammn.webp').headers.get('content-type'), 'image/webp');
+  assert.equal(fetch('/images/logos/ammn-lockup.svg').headers.get('content-type'), 'image/svg+xml');
 });
 
 test('the gallery includes the verified LinkedIn entries and public issuer links', async () => {
@@ -262,8 +262,14 @@ test('the experience journey is readable markup with four chapters in both langu
     assert.deepEqual([...section.matchAll(/<article class="journey-chapter" id="journey-(\w+)"/g)].map(m => m[1]),
       ['moe', 'sdaia', 'tuwaiq', 'ammn']);
     assert.equal((section.match(/<h2/g) || []).length, 4);
-    assert.equal((section.match(/<svg class="journey-plate"/g) || []).length, 4); // the still picture of each chapter
+    assert.equal((section.match(/<svg class="journey-plate"/g) || []).length, 4); // the still mark of each chapter
     assert.match(section, /<canvas[^>]*aria-hidden="true"/);
+    // every chapter ends on the organization's own file, in the still picture and over the moving scene
+    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-symbol.webp', 'ammn-lockup.svg']) {
+      assert.match(section, new RegExp(`<image href="/images/logos/${file}"`));
+      assert.match(section, new RegExp(`<img class="journey-reveal"[^>]*src="/images/logos/${file}"`));
+      assert.equal(fetch('/images/logos/' + file).status, 200);
+    }
     assert.match(section, /href="#projects"/);
     assert.doesNotMatch(section, /\sstyle="/); // the CSP allows no inline styles
     assert.match(html, /id="projects"/);
@@ -281,4 +287,12 @@ test('each journey picture uses every fragment once, so one set can pass through
     const size = grid(compact);
     for (const name of order) assert.equal(compose(name, size).length, size.cols * size.rows, name);
   }
+});
+
+test('logo files keep their own styles and still cannot run scripts', () => {
+  const policy = fetch('/images/logos/sdaia.svg').headers.get('Content-Security-Policy');
+  assert.match(policy, /default-src 'none'/);
+  assert.match(policy, /style-src 'unsafe-inline'/);
+  assert.doesNotMatch(policy, /script-src/);
+  assert.doesNotMatch(fetch('/experience').headers.get('Content-Security-Policy'), /unsafe-inline/);
 });

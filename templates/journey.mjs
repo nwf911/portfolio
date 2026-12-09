@@ -1,29 +1,20 @@
 // The journey on /experience: four chapters, each an organization. The markup is the
 // whole content and reads in order without scripts: a still picture and the text of
-// every chapter. public/js/journey/journey.js turns the pictures into one moving scene.
+// every chapter. public/js/journey/journey.js turns them into one moving scene that ends
+// each chapter on the same mark.
 import { experience } from '../content/experience.mjs';
 import { credentials } from '../content/qualifications.mjs';
 import { journey, brandProfiles } from '../content/journey.mjs';
-import { compose, grid, links, worlds } from '../public/js/journey/motifs.js';
+import { worlds } from '../public/js/journey/motifs.js';
 
-const number = value => +value.toFixed(3);
-
-// The chapter's picture as it stands when the scene holds still, drawn at build time.
+// The chapter's picture when nothing moves: the organization's own mark, untouched, on the
+// chapter's ground.
 function plate(key, label) {
-  const size = grid(false);
-  const marks = compose(key, size);
-  const world = worlds[key];
-  const shape = ({ x, y, r, color }) => {
-    const [cx, cy] = [number(x), number(-y)];
-    if (world.shape === 'triangle') return `<path fill="${color}" d="M${cx} ${number(cy - r)}L${number(cx + r * 0.9)} ${number(cy + r * 0.7)}H${number(cx - r * 0.9)}Z"/>`;
-    if (world.shape === 'block') return `<rect fill="${color}" x="${number(cx - r)}" y="${number(cy - r)}" width="${number(2 * r)}" height="${number(2 * r)}" rx="${number(r * 0.28)}"/>`;
-    return `<circle fill="${color}" cx="${cx}" cy="${cy}" r="${number(r)}"/>`;
-  };
-  const lines = key === 'ammn' ? links(size).map(([a, b, strong]) =>
-    `<path d="M${number(marks[a].x)} ${number(-marks[a].y)}L${number(marks[b].x)} ${number(-marks[b].y)}" stroke="${strong ? world.lineStrong : world.line}"/>`).join('') : '';
+  const { src, width, height } = brandProfiles[key].logo;
+  const wide = Math.min(1.7, 1.1 * width / height), tall = wide * height / width;
   return `<svg class="journey-plate" viewBox="-1.2 -0.9 2.4 1.8" role="img" aria-label="${label}">
-    <rect x="-1.2" y="-0.9" width="2.4" height="1.8" fill="${world.bg}"/>
-    <g fill="none" stroke-width=".006">${lines}</g>${marks.filter(mark => mark.on).map(shape).join('')}
+    <rect x="-1.2" y="-0.9" width="2.4" height="1.8" fill="${worlds[key].bg}"/>
+    <image href="${src}" x="${-wide / 2}" y="${-tall / 2}" width="${wide}" height="${tall}"/>
   </svg>`;
 }
 
@@ -40,12 +31,10 @@ export function journeySection(lang) {
 
   const chapters = journey.chapters.map((chapter, index) => {
     const { role, employer, period, details, artifact } = facts(chapter.key);
-    const logo = brandProfiles[chapter.key].logo;
     return `<article class="journey-chapter" id="journey-${chapter.key}" data-chapter="${chapter.key}" aria-labelledby="journey-${chapter.key}-name">
         ${plate(chapter.key, l(chapter.picture))}
         <div class="journey-copy">
           <p class="journey-kind"><span>0${index + 1}</span> / ${l(journey.kinds[chapter.kind])} · ${l(chapter.theme)}</p>
-          ${logo ? `<p class="journey-mark${logo.dark ? ' journey-mark-dark' : ''}"><img src="${logo.src}" alt="${t(`${chapter.name.en} logo`, `شعار ${chapter.name.ar}`)}" width="${logo.width}" height="${logo.height}" loading="lazy" decoding="async"></p>` : ''}
           <h2 id="journey-${chapter.key}-name">${l(chapter.name)}</h2>
           <p class="journey-role"><strong>${role}</strong><span>${employer}</span></p>
           <p class="journey-period">${period}</p>
@@ -55,8 +44,17 @@ export function journeySection(lang) {
       </article>`;
   }).join('');
 
+  // The marks the moving scene resolves into: the same files, laid over the canvas by journey.js.
+  const reveals = journey.chapters.map(({ key }) => {
+    const { src, width, height, emblem, align, shape } = brandProfiles[key].logo;
+    return `<img class="journey-reveal" data-reveal="${key}" data-emblem="${emblem.join(',')}" data-align="${align}" data-shape="${shape}" src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
+  }).join('');
+
   return `<section class="journey" id="journey" data-journey aria-label="${l(journey.label)}">
-      <div class="journey-stage"><canvas aria-hidden="true"></canvas></div>
+      <div class="journey-stage">
+        <canvas aria-hidden="true"></canvas>
+        <div class="journey-reveals" aria-hidden="true">${reveals}<span class="journey-reveal journey-reveal-na brand" data-reveal="na">NA<span>.</span></span></div>
+      </div>
       <div class="journey-chapters">
         <div class="journey-lead" aria-hidden="true"></div>
         ${chapters}

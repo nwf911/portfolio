@@ -4,15 +4,17 @@
 // Every state arranges the same fragments, so fragment 37 is a disc in the Ministry of
 // Education chapter, a triangle in SDAIA's, a block in Tuwaiq's and a node in AMMN's.
 // Positions are on a flat "picture plane", x to the right and y up, roughly -1 to 1 wide.
+// These are the pictures the fragments pass through on the way; each chapter ends on the
+// organization's own mark (see brandProfiles in content/journey.mjs and journey.js).
 // Colours are scene colours chosen for this page; they are not certified brand colours.
 
 export const order = ['intro', 'moe', 'sdaia', 'tuwaiq', 'ammn', 'na'];
 
 export const worlds = {
-  intro: { bg: '#ffffff', shape: 'disc' },
-  moe: { bg: '#edf5f3', shape: 'disc', colors: ['#07a869', '#3d7eb9', '#0da9a6', '#15445a'] },
+  intro: { bg: '#ffffff', shape: 'disc', colors: ['#07a869', '#3d7eb9', '#0da9a6', '#15445a'] },
+  moe: { bg: '#15445a', shape: 'disc', colors: ['#3fc79a', '#7fb6e6', '#39c6c2', '#ffffff'] }, // dark, for the white mark
   sdaia: { bg: '#0f173b', shape: 'triangle', colors: ['#3a55a8', '#7c66c4', '#25ad8c', '#f28b38'] },
-  tuwaiq: { bg: '#4728b5', shape: 'block', colors: ['#8a68e6', '#dcd2fa', '#50dad0'] },
+  tuwaiq: { bg: '#f4f1fd', shape: 'block', colors: ['#4931af', '#8a68e6', '#7adbd1'] }, // pale, for the purple mark
   ammn: { bg: '#eef6f6', shape: 'disc', colors: ['#2453be', '#20d83c', '#56b8ab', '#ffffff'], line: '#56b8ab', lineStrong: '#2453be' },
   na: { bg: '#ffffff', shape: 'block', ink: '#1c1d20', accent: '#455ce9' },
 };
@@ -68,7 +70,7 @@ export function compose(name, { cols, rows }) {
     const random = seeded(11);
     return Array.from({ length: count }, (_, i) => ({
       x: (random() - 0.5) * 3.4, y: (random() - 0.5) * 2.2, r: pitch * (0.1 + random() * 0.16),
-      color: worlds.moe.colors[column(i) % 4], on: true,
+      color: world.colors[column(i) % 4], on: true,
     }));
   }
 

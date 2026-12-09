@@ -19,9 +19,6 @@
 /* A chapter's text. Its colours all come from the one text colour. */
 .journey-kind { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; opacity: .72; }
 /* The organization's own mark, unaltered, on white with clear space around it. */
-.journey-mark { inline-size: fit-content; margin-block: 1.1rem .9rem; padding: .7rem .9rem; border-radius: .3rem; background: #ffffff; line-height: 0; }
-.journey-mark-dark { background: #15445a; }
-.journey-mark img { inline-size: auto; block-size: auto; max-inline-size: 11rem; max-block-size: 4rem; }
 .journey-copy h2 { font-size: clamp(2.1rem, 4.4vw, 4.4rem); line-height: 1; letter-spacing: -.045em; }
 :root:not([lang="ar"]) .journey-copy h2 { font-family: var(--font-display); font-weight: 500; }
 .journey-role { display: grid; gap: .15rem; margin-block-start: 1rem; font-size: clamp(1.05rem, 1.3vw, 1.3rem); line-height: 1.35; }
@@ -41,6 +38,10 @@
 .is-live > * { grid-area: 1 / 1; min-inline-size: 0; }
 .is-live > .journey-stage { display: block; position: sticky; inset-block-start: 0; align-self: start; block-size: 100vh; block-size: 100svh; overflow: clip; }
 .journey-stage canvas { display: block; inline-size: 100%; block-size: 100%; }
+/* The organizations' own marks, laid over the canvas where the fragments line up; the script sizes and fades them. */
+.journey-reveals { position: absolute; inset: 0; pointer-events: none; direction: ltr; }
+.journey-reveal { position: absolute; left: 0; top: 0; max-inline-size: none; opacity: 0; }
+.journey-reveal-na { color: #1c1d20; line-height: 1; white-space: nowrap; }
 .is-live > .journey-chapters { position: relative; z-index: 1; inline-size: 100%; }
 .is-live .journey-plate { display: none; }
 /* Room to scroll: into the first chapter, through each one while it holds, and out to the end. */
@@ -77,6 +78,8 @@
   .is-live .journey-nav p { gap: .5rem; white-space: nowrap; }
   .is-live .journey-nav a:not([aria-current]) .journey-nav-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .is-live .journey-nav button { padding: .35rem .6rem; }
+  /* clear of the phone's home indicator */
+  .is-live > .journey-nav { padding-block-end: max(.2rem, env(safe-area-inset-bottom)); }
 }
 
 /* Arabic: no capitals or letter spacing, heavier and more open headings. */

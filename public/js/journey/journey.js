@@ -2,6 +2,11 @@
 // set of fragments carry four organizations: discs (Ministry of Education) become
 // triangles (SDAIA), blocks (Tuwaiq) and connected nodes (AMMN), then the dots of "NA.".
 //
+// Each chapter ends on the organization's own mark. The fragments first arrive as that
+// chapter's picture (motifs.js), then line up on places read from the logo file itself,
+// and the untouched file, laid over the canvas at the same spot, takes over from them.
+// The mark is never redrawn or bent: the fragments are separate shapes that meet it.
+//
 // How a chapter comes together (the "perspective shift"): each fragment of a chapter's
 // picture is pushed some way along the line from that chapter's viewpoint through its
 // place in the picture, and grown by the same amount. From the viewpoint that changes
@@ -48,8 +53,9 @@ const turn = (vector, degrees) => { // about the vertical axis
 // Colours are mixed in OKLab, so a blend between two of them passes through clean tones.
 const toLinear = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const toGamma = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
-function lab(hex) {
-  const [r, g, b] = [1, 3, 5].map(at => toLinear(parseInt(hex.slice(at, at + 2), 16) / 255));
+const lab = hex => labOf([1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255));
+function labOf(colour) { // red, green, blue from 0 to 1
+  const [r, g, b] = colour.map(toLinear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -156,6 +162,9 @@ void main() { result = vec4(colour.rgb * colour.a, colour.a); }`;
 let gl, programs, buffers, size, count, states, wires, random;
 let data, wireData, order3 = [], positions = [];
 let holds = [], shown = null, frame = 0, live = false, ready = false;
+const reveals = root ? Object.fromEntries([...root.querySelectorAll('[data-reveal]')].map(element => [element.dataset.reveal, element])) : {};
+const marks = {}; // what was read from each logo file: its pixels and where its emblem is
+const opacity = {};
 let ratio = 1, slow = 0, lastTime = 0;
 const chapters = root ? [...root.querySelectorAll('.journey-chapter')] : [];
 const navLinks = root ? [...root.querySelectorAll('.journey-nav [data-to]')] : [];
@@ -204,6 +213,86 @@ function setUp() {
   return true;
 }
 
+// ---- reading the marks ----
+// Draw a logo file (or the site's own "NA." in its font) small and keep its pixels.
+function read(name) {
+  const element = reveals[name], board = document.createElement('canvas');
+  const pen = board.getContext('2d', { willReadFrequently: true });
+  try {
+    if (name === 'na') {
+      const style = getComputedStyle(element), dot = getComputedStyle(element.firstElementChild).color, tall = 150;
+      const font = `${style.fontWeight} ${tall}px ${style.fontFamily}`, spacing = `${parseFloat(style.letterSpacing) / parseFloat(style.fontSize) * tall || 0}px`;
+      const set = () => { pen.font = font; if ('letterSpacing' in pen) pen.letterSpacing = spacing; };
+      set();
+      const letters = pen.measureText('NA').width, all = pen.measureText('NA.');
+      board.width = Math.ceil(all.width); board.height = tall;
+      set(); // sizing the canvas clears its settings
+      // where a line of height 1 puts the baseline, so the canvas and the page element agree
+      const line = (tall - all.fontBoundingBoxAscent - all.fontBoundingBoxDescent) / 2 + all.fontBoundingBoxAscent;
+      pen.fillStyle = style.color; pen.fillText('NA', 0, line);
+      pen.fillStyle = dot; pen.fillText('.', letters, line);
+      marks[name] = { emblem: [0, 0, 1, 1], align: 'mosaic', shape: 'block', tall };
+    } else {
+      if (!element.naturalWidth) return;
+      board.width = 440; board.height = Math.round(440 * element.height / element.width);
+      pen.drawImage(element, 0, 0, board.width, board.height);
+      marks[name] = { emblem: element.dataset.emblem.split(',').map(Number), align: element.dataset.align, shape: element.dataset.shape };
+    }
+    Object.assign(marks[name], { width: board.width, height: board.height, pixels: pen.getImageData(0, 0, board.width, board.height).data, cells: {} });
+  } catch { delete marks[name]; } // a browser that will not draw or read the file: the chapter keeps its picture
+}
+
+// Places for up to `most` fragments on a mark's emblem, in the pixels of its small drawing:
+// [{ x, y, r, colour }], left to right.
+function cellsOf(mark, most) {
+  if (mark.cells[most]) return mark.cells[most];
+  const { width, height, pixels } = mark;
+  const [x0, y0, x1, y1] = mark.emblem.map((value, n) => Math.round(value * (n % 2 ? height : width)));
+  const inked = (x, y) => pixels[(y * width + x) * 4 + 3] > 127;
+  const out = [];
+  if (mark.align === 'blobs') {
+    // every separate shape of the emblem is one fragment, at its own centre and size
+    const seen = new Uint8Array(width * height);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if (seen[y * width + x] || !inked(x, y)) continue;
+      const queue = [[x, y]]; seen[y * width + x] = 1;
+      let sx = 0, sy = 0, area = 0; const sum = [0, 0, 0];
+      while (queue.length) {
+        const [px, py] = queue.pop(), at = (py * width + px) * 4;
+        sx += px; sy += py; area++; for (let c = 0; c < 3; c++) sum[c] += pixels[at + c];
+        for (const [nx, ny] of [[px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]]) {
+          if (nx < x0 || nx >= x1 || ny < y0 || ny >= y1 || seen[ny * width + nx] || !inked(nx, ny)) continue;
+          seen[ny * width + nx] = 1; queue.push([nx, ny]);
+        }
+      }
+      if (area > 6) out.push({ x: sx / area + 0.5, y: sy / area + 0.5, r: Math.sqrt(area / Math.PI), colour: sum.map(v => v / area / 255), area });
+    }
+    out.sort((a, b) => b.area - a.area).splice(most);
+  } else {
+    // a grid over the emblem, as fine as the number of fragments allows; a square counts when it is mostly filled
+    let filled = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inked(x, y)) filled++;
+    for (let side = Math.sqrt(filled / most); !out.length || out.length > most; side *= 1.03) {
+      out.length = 0;
+      const cols = Math.ceil((x1 - x0) / side), rows = Math.ceil((y1 - y0) / side);
+      const left = (x0 + x1 - cols * side) / 2, top = (y0 + y1 - rows * side) / 2;
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+        let hit = 0, all = 0; const sum = [0, 0, 0];
+        for (let y = Math.max(y0, Math.round(top + r * side)); y < Math.min(y1, Math.round(top + (r + 1) * side)); y++) {
+          for (let x = Math.max(x0, Math.round(left + c * side)); x < Math.min(x1, Math.round(left + (c + 1) * side)); x++) {
+            all++;
+            if (inked(x, y)) { hit++; const at = (y * width + x) * 4; for (let k = 0; k < 3; k++) sum[k] += pixels[at + k]; }
+          }
+        }
+        if (hit > all * 0.45) out.push({ x: left + (c + 0.5) * side, y: top + (r + 0.5) * side, r: side / 2, colour: sum.map(v => v / hit / 255) });
+      }
+      if (side > width) break;
+    }
+  }
+  out.sort((a, b) => a.x - b.x || a.y - b.y);
+  return (mark.cells[most] = out);
+}
+
 // Where the picture sits on the screen, as [centre x, centre y, width, height] in the
 // -1..1 box of the canvas, clear of the text and the controls.
 function region() {
@@ -224,16 +313,42 @@ function arrange() {
   const centred = Math.min(reach * aspect / 1.5, reach / 1.25);
   states = order.map((name, n) => {
     const pose = poses[n], world = worlds[name], whole = name === 'intro' || name === 'na';
-    const marks = compose(name, size), unitSize = whole ? centred : fit;
-    return {
+    const picture = compose(name, size), unitSize = whole ? centred : fit;
+    const state = {
       name, pose, form: forms[world.shape], bg: lab(world.bg), shift: whole ? [0, 0] : [cx, cy],
-      fragments: marks.map(mark => {
+      fragments: picture.map(mark => {
         const depth = name === 'intro' ? 0.5 + random() * 1.5 : 0.62 + random() * 0.95;
         const onPlane = add(pose.centre, add(scale(pose.right, mark.x * unitSize), scale(pose.up, mark.y * unitSize)));
         // along the line of sight from this chapter's viewpoint, and larger by as much
-        return { at: add(pose.eye, scale(sub(onPlane, pose.eye), depth)), size: mark.on ? mark.r * unitSize * depth : 0, colour: lab(mark.color) };
+        return { depth, at: add(pose.eye, scale(sub(onPlane, pose.eye), depth)), size: mark.on ? mark.r * unitSize * depth : 0, colour: lab(mark.color) };
       }),
     };
+    const mark = marks[name], element = reveals[name];
+    if (mark && element) {
+      // the mark's box on the picture plane, and the same box on the screen for the file itself
+      const most = whole ? [1.5, 0.9] : [1.9, 1.3];
+      const wide = Math.min(most[0], most[1] * mark.width / mark.height), tall = wide * mark.height / mark.width;
+      const across = stage.clientWidth, down = stage.clientHeight;
+      const w = wide * unitSize / (reach * aspect) * across / 2, h = tall * unitSize / reach * down / 2;
+      element.style.left = ((state.shift[0] + 1) / 2 * across - w / 2).toFixed(1) + 'px';
+      element.style.top = ((1 - state.shift[1]) / 2 * down - h / 2).toFixed(1) + 'px';
+      if (name === 'na') element.style.fontSize = (h * 150 / mark.height).toFixed(2) + 'px';
+      else { element.style.width = w.toFixed(1) + 'px'; element.style.height = h.toFixed(1) + 'px'; }
+      // each fragment's place on the emblem, at the depth it already has
+      const cells = cellsOf(mark, count), per = wide / mark.width;
+      const grow = mark.shape === 'triangle' ? 1.12 : 1 / 0.94; // so discs keep their radius and blocks meet edge to edge
+      const place = (cell, on) => {
+        const onPlane = add(pose.centre, add(scale(pose.right, (cell.x - mark.width / 2) * per * unitSize), scale(pose.up, (mark.height / 2 - cell.y) * per * unitSize)));
+        return fragment => ({ at: add(pose.eye, scale(sub(onPlane, pose.eye), fragment.depth)), size: on ? cell.r * per * unitSize * grow * fragment.depth : 0, colour: labOf(cell.colour) });
+      };
+      if (cells.length) {
+        state.logo = state.fragments.map(fragment => place(cells[0], false)(fragment));
+        cells.forEach((cell, n) => { const i = Math.floor(n * count / cells.length); state.logo[i] = place(cell, true)(state.fragments[i]); });
+        for (let i = 1; i < count; i++) if (!state.logo[i].size) state.logo[i] = { ...state.logo[i - 1], size: 0 }; // spare ones fold into a neighbour
+        state.logoForm = forms[mark.shape];
+      }
+    }
+    return state;
   });
   // each fragment's own start, sideways swing and spin on the way between two states
   for (const state of states) state.fragments.forEach(fragment => Object.assign(fragment, { delay: 0.03 + random() * 0.27, swing: unit([random() - 0.5, random() - 0.5, random() - 0.5]), spin: (random() - 0.5) * 2.6 }));
@@ -268,7 +383,7 @@ function measure() {
     const to = top(chapter) + chapter.offsetHeight - (compact ? view * 0.82 : hold + copy.offsetHeight);
     holds.push([from, Math.max(from + view * 0.25, to)]);
   }
-  holds.push([end - view * 1.3, end - view]);
+  holds.push([end - view * 1.5, end - view]);
 }
 
 // Which state the scene is in at page position y: [from, to, how far between them].
@@ -304,12 +419,23 @@ function draw(y) {
   const shift = [a.shift[0] + (b.shift[0] - a.shift[0]) * slide, a.shift[1] + (b.shift[1] - a.shift[1]) * slide];
   const ground = rgb(mix(a.bg, b.bg, smooth(0.3, 0.7, travel)));
   const appear = from === 0 ? (to === 0 ? 0 : smooth(0, 0.3, travel)) : 1;
+  // While a chapter holds: its picture lines up on the mark (settle), the mark itself comes
+  // in over the fragments (mark) and they clear (veil). Leaving, the fragments take over again.
+  const held = from === to, span = holds[from][1] - holds[from][0];
+  const f = held && from > 0 ? clamp((y - holds[from][0]) / Math.max(1, span)) : 0;
+  const settle = a.logo && held ? smooth(0, 0.3, f) : 0;
+  const mark = !a.logo ? 0 : held ? smooth(0.26, 0.42, f) : 1 - smooth(0.02, 0.1, travel);
+  const veil = !a.logo ? 1 : held ? 1 - smooth(0.3, 0.44, f) : smooth(0.01, 0.09, travel);
+  // one fragment now: where it starts from (its place on the mark once there is one) and how far along it is
+  const leaving = held || !a.logo ? a.fragments : a.logo;
+  const step = i => (held ? (a.logo ? ease(clamp(settle * 1.35 - a.fragments[i].delay)) : 0) : ease(clamp((travel - b.fragments[i].delay) / 0.42)));
+  const goal = i => (held ? (a.logo ? a.logo[i] : a.fragments[i]) : b.fragments[i]);
+  const formFrom = held || !a.logo ? a.form : a.logoForm, formTo = held ? a.logoForm || a.form : b.form;
 
   const depths = [];
   for (let i = 0; i < count; i++) {
-    const p = a.fragments[i], q = b.fragments[i];
-    const e = from === to ? 0 : ease(clamp((travel - q.delay) / 0.42));
-    const at = add(mix(p.at, q.at, e), scale(q.swing, Math.sin(Math.PI * e) * 1.5));
+    const p = leaving[i], q = goal(i), e = step(i);
+    const at = held ? mix(p.at, q.at, e) : add(mix(p.at, q.at, e), scale(q.swing, Math.sin(Math.PI * e) * 1.5));
     positions[i] = at;
     depths[i] = dot(sub(at, eye), gaze);
   }
@@ -317,24 +443,23 @@ function draw(y) {
 
   let n = 0;
   for (const i of order3) {
-    const p = a.fragments[i], q = b.fragments[i];
-    const e = from === to ? 0 : ease(clamp((travel - q.delay) / 0.42));
-    const right = unit(mix(a.pose.right, b.pose.right, e)), up = unit(mix(a.pose.up, b.pose.up, e)), normal = cross(right, up);
+    const p = leaving[i], q = goal(i), e = step(i), turnBy = held ? 0 : e; // lining up on the mark is a slide, not a flip
+    const right = unit(mix(a.pose.right, b.pose.right, turnBy)), up = unit(mix(a.pose.up, b.pose.up, turnBy)), normal = cross(right, up);
     const half = p.size + (q.size - p.size) * e;
     // a turn in its own plane, and a flip through edge-on, during which the outline changes
-    const spin = Math.sin(Math.PI * e) * q.spin, c = Math.cos(spin), s = Math.sin(spin);
+    const spin = held ? 0 : Math.sin(Math.PI * e) * q.spin, c = Math.cos(spin), s = Math.sin(spin);
     const u = add(scale(right, c), scale(up, s)), flat = add(scale(right, -s), scale(up, c));
-    const flip = Math.PI * e, sign = e > 0.5 ? -1 : 1;
+    const flip = Math.PI * turnBy, sign = turnBy > 0.5 ? -1 : 1;
     const v = scale(add(scale(flat, Math.cos(flip)), scale(normal, Math.sin(flip))), sign);
-    const form = mix(a.form, b.form, smooth(0.42, 0.58, e));
+    const form = mix(formFrom, formTo, smooth(0.42, 0.58, e));
     const colour = rgb(mix(p.colour, q.colour, e));
-    const alpha = appear * smooth(0.5, 1.7, depths[i]);
+    const alpha = appear * veil * smooth(0.5, 1.7, depths[i]);
     data.set([...positions[i], ...scale(u, half), ...scale(v, half), ...colour, alpha, ...form], n);
     n += 16;
   }
 
   // the lines of the network: there while AMMN holds, drawn in as its nodes settle
-  const wired = order[from] === 'ammn' ? (from === to ? 1 : 1 - smooth(0, 0.1, travel)) : order[to] === 'ammn' ? smooth(0.72, 0.96, travel) : 0;
+  const wired = order[from] === 'ammn' ? (held ? 1 - smooth(0, 0.35, settle) : a.logo ? 0 : 1 - smooth(0, 0.1, travel)) : order[to] === 'ammn' ? smooth(0.72, 0.96, travel) : 0;
   if (wired) {
     const world = worlds.ammn, soft = rgb(lab(world.line)), strong = rgb(lab(world.lineStrong));
     wires.forEach(([i, j, main], k) => wireData.set([...positions[i], ...positions[j], ...(main ? strong : soft), depths[i] > 0.4 && depths[j] > 0.4 ? wired * 0.85 : 0], k * 10));
@@ -355,6 +480,11 @@ function draw(y) {
   gl.bindVertexArray(buffers.fragment.array); gl.bindBuffer(gl.ARRAY_BUFFER, buffers.fragment.buffer);
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+
+  for (const name in reveals) {
+    const value = name === a.name ? mark.toFixed(3) : '0';
+    if (opacity[name] !== value) reveals[name].style.opacity = opacity[name] = value;
+  }
 
   // the page takes the scene's colour, the text whichever of dark or white reads on it
   const hex = '#' + ground.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
@@ -419,6 +549,11 @@ function build() {
   if (ready) return;
   try { ready = setUp(); } catch { ready = false; }
   if (!ready) { if (modeButton) modeButton.hidden = true; return still(); }
+  for (const [name, element] of Object.entries(reveals)) {
+    if (name === 'na') document.fonts?.ready.then(() => { read(name); layout(); });
+    else if (element.complete) read(name);
+    else element.addEventListener('load', () => { read(name); layout(); }, { once: true });
+  }
   layout();
 }
 
