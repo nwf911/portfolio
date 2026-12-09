@@ -164,7 +164,7 @@ let data, wireData, order3 = [], positions = [];
 let holds = [], shown = null, frame = 0, live = false, ready = false;
 const reveals = root ? Object.fromEntries([...root.querySelectorAll('[data-reveal]')].map(element => [element.dataset.reveal, element])) : {};
 const marks = {}; // what was read from each logo file: its pixels and where its emblem is
-const opacity = {};
+const opacity = {}, wording = [];
 let ratio = 1, slow = 0, lastTime = 0;
 const chapters = root ? [...root.querySelectorAll('.journey-chapter')] : [];
 const navLinks = root ? [...root.querySelectorAll('.journey-nav [data-to]')] : [];
@@ -384,6 +384,16 @@ function measure() {
     holds.push([from, Math.max(from + view * 0.25, to)]);
   }
   holds.push([end - view * 1.5, end - view]);
+  // How much of each hold the scene has to itself, in page pixels: the picture lines up on
+  // the mark and the mark appears over this stretch, and the text comes after it. On phones
+  // it is the empty run above each chapter's text (see the padding in journey.css).
+  holds.forEach((hold, k) => { const span = hold[1] - hold[0]; hold[2] = k === holds.length - 1 ? span * 0.62 : compact ? Math.min(view * 0.24, span * 0.8) : span * 0.55; });
+}
+
+// Where a chapter is at rest: its mark shown and its text in place.
+function rest(k) {
+  const [from, to, lead] = holds[k];
+  return Math.min(from + lead * 1.25, to - 2);
 }
 
 // Which state the scene is in at page position y: [from, to, how far between them].
@@ -422,10 +432,15 @@ function draw(y) {
   // While a chapter holds: its picture lines up on the mark (settle), the mark itself comes
   // in over the fragments (mark) and they clear (veil). Leaving, the fragments take over again.
   const held = from === to, span = holds[from][1] - holds[from][0];
-  const f = held && from > 0 ? clamp((y - holds[from][0]) / Math.max(1, span)) : 0;
-  const settle = a.logo && held ? smooth(0, 0.3, f) : 0;
-  const mark = !a.logo ? 0 : held ? smooth(0.26, 0.42, f) : 1 - smooth(0.02, 0.1, travel);
-  const veil = !a.logo ? 1 : held ? 1 - smooth(0.3, 0.44, f) : smooth(0.01, 0.09, travel);
+  const lead = Math.max(1, holds[from][2]), d = held && from > 0 ? clamp(y - holds[from][0], 0, span) / lead : 0;
+  const settle = a.logo && held ? smooth(0, 0.7, d) : 0;
+  const mark = !a.logo ? 0 : held ? smooth(0.6, 0.97, d) : 1 - smooth(0.02, 0.1, travel);
+  const veil = !a.logo ? 1 : held ? 1 - smooth(0.7, 1, d) : smooth(0.01, 0.09, travel);
+  // beside the scene, a chapter's text waits for its mark; under it (phones) it simply arrives later
+  chapters.forEach((chapter, k) => {
+    const value = compactScreen.matches ? '' : k + 1 !== from ? '0' : held ? smooth(0.85, 1.15, d).toFixed(3) : '1';
+    if (wording[k] !== value) { wording[k] = value; if (value) chapter.style.setProperty('--journey-text', value); else chapter.style.removeProperty('--journey-text'); }
+  });
   // one fragment now: where it starts from (its place on the mark once there is one) and how far along it is
   const leaving = held || !a.logo ? a.fragments : a.logo;
   const step = i => (held ? (a.logo ? ease(clamp(settle * 1.35 - a.fragments[i].delay)) : 0) : ease(clamp((travel - b.fragments[i].delay) / 0.42)));
@@ -523,6 +538,7 @@ function still() {
   live = false;
   root.classList.remove('is-live');
   for (const name of ['--journey-bg', '--journey-ink', '--journey-p']) root.style.removeProperty(name);
+  chapters.forEach((chapter, k) => { chapter.style.removeProperty('--journey-text'); wording[k] = ''; });
   if (modeButton) modeButton.textContent = modeButton.dataset.moving;
 }
 
@@ -540,8 +556,7 @@ function swap(change, elsewhere = () => root.scrollIntoView()) {
   change();
   if (at < 0) return elsewhere();
   if (!live) return chapters[at].scrollIntoView();
-  const [from, to] = holds[at + 1];
-  scrollTo(0, from + (to - from) * 0.12 + 2);
+  scrollTo(0, rest(at + 1));
 }
 
 // The scene is built only when the journey is near the screen.
@@ -568,6 +583,9 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
     });
   }
   if (!reduceMotion.matches && !wantsStill()) move(); else still();
+  // a link straight to a chapter opens on it at rest
+  const linked = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
+  if (live && linked >= 0) addEventListener('load', () => scrollTo(0, rest(linked + 1)), { once: true });
 
   new IntersectionObserver((entries, observer) => {
     if (!entries.some(entry => entry.isIntersecting)) return;
@@ -594,8 +612,7 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   navLinks.forEach((link, k) => link.addEventListener('click', event => {
     if (!live || !holds[k + 1]) return;
     event.preventDefault();
-    const [from, to] = holds[k + 1];
-    scrollTo({ top: from + (to - from) * 0.12 + 2, behavior: 'smooth' });
+    scrollTo({ top: rest(k + 1), behavior: 'smooth' });
     chapters[k].querySelector('h2').focus?.({ preventScroll: true });
   }));
 }
