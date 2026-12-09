@@ -24,12 +24,23 @@
   const explore = main.querySelector('[data-explore]');
   const art = explore.querySelector('.meet-art');
   const choices = [...explore.querySelectorAll('[data-show]')];
-  for (const choice of choices) {
+  const stage = explore.closest('.meet-section');
+  let shown = choices[0];
+  function show(choice) {
+    if (choice === shown) return;
+    shown = choice;
+    const name = choice.dataset.show;
+    for (const other of choices) other.setAttribute('aria-pressed', other === choice);
+    for (const drawing of art.children) drawing.toggleAttribute('data-active', drawing.dataset.art === name);
+    for (const detail of explore.querySelectorAll('[data-detail]')) detail.toggleAttribute('data-active', detail.dataset.detail === name);
+  }
+  for (const [index, choice] of choices.entries()) {
     choice.addEventListener('click', () => {
-      const name = choice.dataset.show;
-      for (const other of choices) other.setAttribute('aria-pressed', other === choice);
-      for (const drawing of art.children) drawing.toggleAttribute('data-active', drawing.dataset.art === name);
-      for (const detail of explore.querySelectorAll('[data-detail]')) detail.toggleAttribute('data-active', detail.dataset.detail === name);
+      // While the section is held on screen the scroll chooses the interest, so a
+      // press scrolls to that interest's share of the section instead.
+      if (!stage.classList.contains('is-pinned')) return show(choice);
+      const box = stage.getBoundingClientRect();
+      scrollTo({ top: scrollY + box.top + (box.height - innerHeight) * (index + .5) / choices.length });
     });
   }
   body.classList.add('is-ready');
@@ -95,6 +106,13 @@
     }
     if (main.dataset.tone !== tone) main.dataset.tone = tone;
 
+    // the interests section stays on screen while the scroll walks through its three interests
+    if (stage.classList.contains('is-pinned')) {
+      const box = stage.getBoundingClientRect();
+      const done = clamp(-box.top / (box.height - height));
+      show(choices[Math.min(choices.length - 1, Math.floor(done * choices.length))]);
+    }
+
     // the statement fills from when its top is 85% down the screen until its bottom is 45% down
     const box = statement.getBoundingClientRect();
     if (box.bottom > -height && box.top < height * 2) {
@@ -110,15 +128,23 @@
   function schedule() {
     if (!frame) frame = requestAnimationFrame(update);
   }
+  // Hold the interests section only where all of it fits on the screen.
+  function fit() {
+    stage.classList.add('is-pinned');
+    if (explore.scrollHeight > innerHeight + 1) stage.classList.remove('is-pinned');
+    schedule();
+  }
   addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule);
+  addEventListener('resize', fit);
+  fit();
   update();
 
   // If the visitor turns motion off while the page is open, show everything as it is.
   reduceMotion.addEventListener('change', () => {
     if (!reduceMotion.matches) return;
     removeEventListener('scroll', schedule);
-    removeEventListener('resize', schedule);
+    removeEventListener('resize', fit);
+    stage.classList.remove('is-pinned');
     cancelAnimationFrame(rolling);
     art.classList.remove('is-playing');
     body.classList.remove('meet-live');

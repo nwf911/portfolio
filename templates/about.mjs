@@ -47,7 +47,7 @@ function aboutBody({ l }) {
           <h2 id="about-disciplines-title" class="meet-heading" data-meet-reveal>${lines(disciplines.heading)}</h2>
         </header>
         <div class="meet-accordion" data-accordion>${disciplines.items.map((item, index) => `
-          <div class="meet-row"${index === 0 ? ' data-open' : ''}>
+          <div class="meet-row">
             <h3><button type="button" id="discipline-${index + 1}" aria-expanded="true" aria-controls="discipline-${index + 1}-panel">
               <span class="meet-row-number" dir="ltr" aria-hidden="true">${number(index)}</span>
               <span class="meet-row-title">${l(item.title)}</span>
