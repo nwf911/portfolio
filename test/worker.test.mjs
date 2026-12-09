@@ -124,7 +124,7 @@ test('retired hero photos are no longer served', () => {
 
 test('profile sections and the corresponding Arabic pages are served', async () => {
   for (const [route, english, arabic] of [
-    ['/experience', 'Professional experience', 'الخبرة المهنية'],
+    ['/experience', 'Experience & Projects', 'الخبرات والمشاريع'],
     ['/education', 'Qualifications', 'المؤهلات'],
     ['/courses', 'Courses', 'الدورات'],
     ['/work/atlas', 'Atlas Virtual Company', 'أطلس للشركات الافتراضية'],
@@ -235,7 +235,7 @@ test('certificates and courses are reachable from both language menus', async ()
     assert.equal((html.match(/class="credential-card"/g) || []).length, 6);
     const menu = html.match(/<dialog[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m => m[1]),
-      [prefix || '/', ...['/about', '/work', '/experience', '/certificates', '/courses', '/contact'].map(route => prefix + route)]);
+      [prefix || '/', ...['/about', '/experience', '/certificates', '/contact'].map(route => prefix + route)]);
   }
   assert.equal(fetch('/images/logos/ammn.webp').headers.get('content-type'), 'image/webp');
 });
@@ -246,7 +246,9 @@ test('the gallery includes the verified LinkedIn entries and public issuer links
     assert.equal((page.match(/class="credential-verify"/g) || []).length, 3);
     assert.equal((page.match(/class="tile-mark credential-image"/g) || []).length, 5);
     assert.match(page, /Saudi Council of Engineers|الهيئة السعودية للمهندسين/);
-    assert.doesNotMatch(page, /IT GEEK/);
+    // the gallery holds the verified entries only; the course list under it has the rest
+    assert.doesNotMatch(page.match(/credential-grid[\s\S]*?<\/section>/)[0], /IT GEEK/);
+    assert.match(page, /id="courses"/);
   }
   for (const name of ['jira', 'tuwaiq', 'ibm-support', 'cisco', 'ibm-data']) {
     assert.equal(fetch('/images/credentials/' + name + '.webp').headers.get('content-type'), 'image/webp');

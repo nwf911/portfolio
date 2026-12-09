@@ -39,7 +39,7 @@ html:has(.site-menu[open]), body:has(.site-menu[open]) { overflow: hidden; }
 .menu-close { width: 48px; height: 48px; padding: 0; background: var(--blue); border-color: var(--blue); font-size: 1.8rem; line-height: 1; }
 .menu-close:hover { background: var(--accent); }
 .site-menu nav { display: flex; flex-direction: column; justify-content: center; gap: .2rem; padding-block: 1.25rem; }
-.site-menu nav a { font-size: clamp(1.65rem, 5vw, 3.5rem); line-height: 1.12; text-decoration: none; justify-content: space-between; gap: 1rem; }
+.site-menu nav a { font-size: clamp(1.5rem, 5vw, 2.4rem); /* the longest label, "Certificates & Courses", stays on one line */ line-height: 1.12; text-decoration: none; justify-content: space-between; gap: 1rem; }
 .site-menu nav a:is(:hover, [aria-current]) { color: #b6c0ff; }
 .site-menu nav a[aria-current]::after {
   content: "";

@@ -41,7 +41,7 @@ export function layout(page, path) {
   const home = basePath === '/';
   const languageSwitch = languageLink(page.notFound ? '/' : basePath, ar);
   const navLink = ({path: href, label}) => {
-    const active = basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/certificates' && basePath === '/education');
+    const active = basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/certificates' && ['/education', '/courses'].includes(basePath)) || (href === '/experience' && (basePath === '/work' || basePath.startsWith('/work/')));
     return `<a href="${link(href)}"${active ? ' aria-current="page"' : ''}>${l(label)}</a>`;
   };
   const nav = navigation.map(navLink).join('');
@@ -67,15 +67,15 @@ export function layout(page, path) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${home ? `<script>${welcomeInit}</script>` : ''}
   <link rel="preload" href="/fonts/${ar ? 'plex-arabic-400' : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/site.css?v=4">${about ? `
-  <link rel="stylesheet" href="/css/about.css?v=6">
+  <link rel="stylesheet" href="/css/site.css?v=6">${about ? `
+  <link rel="stylesheet" href="/css/about.css?v=7">
   <link rel="canonical" href="${ar ? aboutAr : aboutEn}">
   <link rel="alternate" hreflang="en" href="${aboutEn}">
   <link rel="alternate" hreflang="ar" href="${aboutAr}">
   <meta property="og:url" content="${ar ? aboutAr : aboutEn}">
   <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
-  <script src="/js/site.js" defer></script>${about ? '<script src="/js/about.js?v=4" defer></script>' : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
+  <script src="/js/site.js?v=3" defer></script>${about ? '<script src="/js/about.js?v=4" defer></script>' : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
   <link rel="stylesheet" href="/css/proofread.css">
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/SplitText.min.js" defer></script>

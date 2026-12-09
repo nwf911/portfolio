@@ -37,7 +37,7 @@ export function homePage(lang) {
             <p class="intro-kicker">${l(copy.home.introKicker)}</p>
             <div class="intro-big">
               <h2 id="intro-heading"><span class="proofread-sr-only">${l(copy.home.introTitle)}</span><span class="intro-proofread" data-proofread aria-hidden="true"><span data-line>${l(copy.home.introTitle)}</span></span></h2>
-              <a class="intro-more" href="${link('/about')}" aria-label="${t('More about Nawaf', 'المزيد عن نواف')}"><span>${l(copy.home.introMore)}</span><span aria-hidden="true">${t('↗', '↖')}</span></a>
+              <a class="intro-more" href="${link('/about')}" aria-label="${t('More about Nawaf', 'المزيد عن نواف')}"><span>${l(copy.home.introMore)}</span><svg class="intro-more-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a>
             </div>
             <div class="intro-columns">
               <div class="intro-scene" data-sit-scene role="img" aria-label="${t('Illustration: Nawaf stands, then sits down on a sofa', 'رسمة: نواف واقف ثم يجلس على الكنبة')}">
@@ -62,7 +62,7 @@ export function homePage(lang) {
         <div class="section-head"><h2 id="experience-heading">${l(copy.experience.title)}</h2><a href="${link('/experience')}">${t('View experience', 'عرض الخبرة')}</a></div>
         <div class="profile-feature"><h3>${l(currentRole.role)} · ${l(currentRole.employer)}</h3><p>${l(currentRole.highlight)}</p></div>
       </section>
-      <section class="wrap work-section" id="selected-work" aria-labelledby="selected"><div class="section-head" data-reveal><h2 id="selected">${t('Selected projects', 'مشاريع مختارة')}</h2><a href="${link('/work')}">${t('View all projects', 'عرض جميع المشاريع')}</a></div>${projectList(lang, 'h3', featured)}</section>
+      <section class="wrap work-section" id="selected-work" aria-labelledby="selected"><div class="section-head" data-reveal><h2 id="selected">${t('Selected projects', 'مشاريع مختارة')}</h2><a href="${link('/experience')}#projects">${t('View all projects', 'عرض جميع المشاريع')}</a></div>${projectList(lang, 'h3', featured)}</section>
       <section class="wrap work-section" id="qualifications" aria-labelledby="qualifications-heading" data-reveal>
         <div class="section-head"><h2 id="qualifications-heading">${t('Qualifications & learning', 'المؤهلات والتعلّم')}</h2><a href="${link('/education')}">${t('View qualifications', 'عرض المؤهلات')}</a></div>
         <div class="profile-feature"><h3>${l(education.degree)}</h3><p>${[education.university, education.year, education.honors].map(l).join(' · ')}</p></div>

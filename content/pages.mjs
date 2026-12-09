@@ -48,7 +48,8 @@ export const work = {
 };
 
 export const experience = {
-  title: { en: 'Professional experience', ar: 'الخبرة المهنية' },
+  title: { en: 'Professional experience', ar: 'الخبرة المهنية' }, // the home page section
+  pageTitle: { en: 'Experience & Projects', ar: 'الخبرات والمشاريع' }, // the /experience page
   lede: { en: 'Product ownership, applied AI and IT support.', ar: 'إدارة المنتجات والذكاء الاصطناعي التطبيقي والدعم التقني.' },
 };
 
@@ -58,7 +59,7 @@ export const education = {
 };
 
 export const certificates = {
-  title: { en: 'Certificates', ar: 'الشهادات' },
+  title: { en: 'Certificates & Courses', ar: 'الشهادات والدورات' },
   description: { en: 'Selected training, course certificates, and completed learning paths.', ar: 'مختارات من شهادات التدريب والدورات ومسارات التعلّم.' },
   lede: { en: 'Training and completed learning paths in product delivery, technology and data.', ar: 'تدريب ومسارات تعلّم في تسليم المنتجات والتقنية والبيانات.' },
 };

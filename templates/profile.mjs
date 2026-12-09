@@ -1,15 +1,16 @@
-// Profile pages: /experience, /education, /certificates and /courses.
+// Profile pages: /experience (with the projects), /education, /certificates (with the
+// courses) and /courses.
 import { experience } from '../content/experience.mjs';
 import { education, registration, credentials, jiraCourses } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
-import { courseSection, primaryLink, profileHeading, profileItems } from './parts.mjs';
+import { courseSection, primaryLink, profileHeading, profileItems, projectList } from './parts.mjs';
 
 export function experiencePage(lang) {
   const { t, l } = lang;
   return {
-    title: l(copy.experience.title),
+    title: l(copy.experience.pageTitle),
     description: l(copy.experience.lede),
-    body: profileHeading(lang, copy.experience) + `
+    body: profileHeading(lang, { ...copy.experience, title: copy.experience.pageTitle }) + `
     <section class="wrap profile-detail" aria-label="${t('Work history', 'الخبرة العملية')}">
       ${experience.map(({role, employer, period, details}) => `<article class="profile-feature">
         <p class="kicker">${l(period)}</p>
@@ -17,6 +18,10 @@ export function experiencePage(lang) {
         <p>${l(employer)}</p>
         <ul>${details.map(item => `<li>${l(item)}</li>`).join('')}</ul>
       </article>`).join('')}
+    </section>
+    <section class="wrap work-section" id="projects" aria-labelledby="projects-heading">
+      <div class="section-head"><h2 id="projects-heading">${t('Projects', 'المشاريع')}</h2></div>
+      ${projectList(lang, 'h3')}
     </section>`,
   };
 }
@@ -52,6 +57,7 @@ export function certificatesPage(lang) {
     </div>
   </article>`).join('')}
 </section>
+${jiraSection(lang)}${courseSection(lang)}
 <section class="wrap profile-detail">
   ${primaryLink(link('/education'), t('Academic and professional qualifications', 'المؤهلات الأكاديمية والمهنية'))}
 </section>`;
@@ -67,10 +73,13 @@ export function coursesPage(lang) {
   return {
     title: l(copy.courses.title),
     description: l(copy.courses.description),
-    body: profileHeading(lang, copy.courses) + `
-    <section class="wrap profile-detail" aria-labelledby="jira-courses-heading">
-      <div class="section-head"><h2 id="jira-courses-heading">${t('Atlassian Jira courses', 'دورات Jira من Atlassian')}</h2></div>
-      ${profileItems(lang, jiraCourses)}
-    </section>` + courseSection(lang),
+    body: profileHeading(lang, copy.courses) + jiraSection(lang) + courseSection(lang),
   };
+}
+
+function jiraSection(lang) {
+  return `<section class="wrap profile-detail" aria-labelledby="jira-courses-heading">
+  <div class="section-head"><h2 id="jira-courses-heading">${lang.t('Atlassian Jira courses', 'دورات Jira من Atlassian')}</h2></div>
+  ${profileItems(lang, jiraCourses)}
+</section>`;
 }

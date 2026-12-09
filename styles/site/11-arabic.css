@@ -23,4 +23,5 @@
 /* Phones: a 24px reading margin, a little less on very narrow screens. */
 @media (max-width: 799.98px) {
   :root[lang="ar"] { --gutter: clamp(1.25rem, 6vw, 1.5rem); }
+  :root[lang="ar"] .intro h2 { font-size: clamp(2.25rem, 11.5vw, 3rem); }
 }
