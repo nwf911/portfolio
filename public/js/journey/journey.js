@@ -257,9 +257,15 @@ function measure() {
   const compact = compactScreen.matches;
   const pin = compact ? stage.offsetHeight + view * 0.04 : view * 0.17;
   holds = [[start - view * 0.55, start - view * 0.55]];
+  const bar = root.querySelector('.journey-nav').offsetHeight;
   for (const chapter of chapters) {
-    const from = top(chapter) - pin;
-    const to = top(chapter) + chapter.offsetHeight - (compact ? view * 0.82 : pin + chapter.querySelector('.journey-copy').offsetHeight);
+    // a long text on a short screen holds higher, so its last line stays clear of the bar below;
+    // one longer than the screen scrolls until its end shows, and holds there
+    const copy = chapter.querySelector('.journey-copy');
+    const hold = compact ? pin : Math.min(pin, view - bar - 16 - copy.offsetHeight);
+    if (compact) chapter.style.removeProperty('--journey-top'); else chapter.style.setProperty('--journey-top', hold + 'px');
+    const from = top(chapter) - hold;
+    const to = top(chapter) + chapter.offsetHeight - (compact ? view * 0.82 : hold + copy.offsetHeight);
     holds.push([from, Math.max(from + view * 0.25, to)]);
   }
   holds.push([end - view * 1.3, end - view]);
@@ -399,10 +405,10 @@ function move() {
 }
 
 // Changing view changes the length of the page: stay with the chapter that was being read.
-function swap(change) {
+function swap(change, elsewhere = () => root.scrollIntoView()) {
   const at = navLinks.findIndex(link => link.hasAttribute('aria-current'));
   change();
-  if (at < 0) return root.scrollIntoView();
+  if (at < 0) return elsewhere();
   if (!live) return chapters[at].scrollIntoView();
   const [from, to] = holds[at + 1];
   scrollTo(0, from + (to - from) * 0.12 + 2);
@@ -438,7 +444,9 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   addEventListener('resize', layout);
   addEventListener('load', layout); // fonts and images in the text change where the chapters sit
   document.fonts?.ready.then(layout);
-  compactScreen.addEventListener('change', layout);
+  // a logo or certificate that arrives late changes the height of its text
+  if ('ResizeObserver' in window) { const watch = new ResizeObserver(layout); for (const chapter of chapters) watch.observe(chapter.querySelector('.journey-copy')); }
+  compactScreen.addEventListener('change', () => { if (live) swap(layout, () => {}); }); // a turned phone or a narrowed window keeps its chapter
   reduceMotion.addEventListener('change', () => {
     if (modeButton) modeButton.hidden = reduceMotion.matches;
     if (reduceMotion.matches) still(); else if (!wantsStill()) { move(); build(); }

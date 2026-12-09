@@ -49,7 +49,7 @@
 .is-live .journey-chapter { display: block; min-block-size: 175vh; min-block-size: 175svh; margin-block-end: 70vh; margin-block-end: 70svh; padding: 0; border: 0; }
 .is-live .journey-chapter:last-of-type { margin-block-end: 0; }
 /* the text holds still beside the scene for as long as its chapter does */
-.is-live .journey-copy { position: sticky; inset-block-start: 17vh; inset-block-start: 17svh; inline-size: min(38%, 31rem); }
+.is-live .journey-copy { position: sticky; inset-block-start: 17vh; inset-block-start: var(--journey-top, 17svh); inline-size: min(38%, 31rem); }
 
 .is-live > .journey-nav { position: sticky; inset-block-end: 0; z-index: 3; align-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1.5rem; inline-size: 100%; max-width: none; padding-block: .85rem; background: var(--journey-bg); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
 .is-live .journey-nav ol { display: flex; flex-wrap: wrap; gap: .2rem clamp(.9rem, 2.4vw, 2.4rem); margin: 0; padding: 0; list-style: none; }
