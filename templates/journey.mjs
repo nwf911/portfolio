@@ -1,7 +1,9 @@
 // The journey on /experience: four chapters, each an organization. The markup is the
 // whole content and reads in order without scripts: a still picture and the text of
 // every chapter. public/js/journey/journey.js turns them into one moving scene that ends
-// each chapter on the same mark.
+// each chapter on the same mark. Each chapter's picture sits in a `.journey-slot`: on
+// phones the moving scene is moved into the slot of the chapter being read, so it takes
+// its own band of the page instead of covering the text.
 import { experience } from '../content/experience.mjs';
 import { credentials } from '../content/qualifications.mjs';
 import { journey, brandProfiles } from '../content/journey.mjs';
@@ -20,50 +22,68 @@ function plate(key, label) {
 
 export function journeySection(lang) {
   const { t, l } = lang;
-  const tuwaiq = credentials.find(item => item.issuer?.en === 'Tuwaiq Academy');
+  const credential = id => credentials.find(item => item.id === id);
   // What the page says about each chapter, from the existing content.
-  const facts = key => {
-    const job = experience.find(item => item.key === key);
+  const facts = chapter => {
+    const job = experience.find(item => item.key === chapter.key);
     if (job) return { role: l(job.role), employer: l(job.employer), period: l(job.period), details: job.details.map(l) };
-    const [detail, period] = l(tuwaiq.detail).split(' · ');
-    return { role: l(tuwaiq.name), employer: detail, period, details: [], artifact: tuwaiq.image };
+    const course = credential(chapter.credential);
+    const [detail, period] = l(course.detail).split(' · ');
+    return { role: l(course.name), employer: detail, period, details: [] };
+  };
+  // Proof shown with a chapter, drawn the way /certificates draws a credential, so the
+  // site's pointer preview (site.js, [data-pointer-preview]) picks it up as it is.
+  const evidence = chapter => {
+    const items = chapter.artifacts.filter(item => item.approvedForDisplay).map(item => ({ ...item, ...credential(item.credential) })).filter(item => item.image);
+    if (!items.length) return '';
+    return `<ul class="journey-artifacts" aria-label="${l(journey.artifactsLabel)}">${items.map((item, n) => `<li>
+            <a class="journey-artifact" href="${item.image}" data-pointer-preview data-artifact aria-haspopup="dialog">
+              <span class="project-art credential-art" data-credential-tone="${n % 3}"><img class="tile-mark credential-image" src="${item.image}" alt="" loading="lazy" decoding="async"></span>
+              <span class="journey-artifact-caption"><strong>${l(item.name)}</strong><span>${l(item.issuer)} · ${l(item.detail).split(' · ')[0]}</span><span class="journey-artifact-open">${l(journey.viewArtifact)}</span></span>
+            </a>
+          </li>`).join('')}</ul>`;
   };
 
   const chapters = journey.chapters.map((chapter, index) => {
-    const { role, employer, period, details, artifact } = facts(chapter.key);
+    const { role, employer, period, details } = facts(chapter);
     return `<article class="journey-chapter" id="journey-${chapter.key}" data-chapter="${chapter.key}" aria-labelledby="journey-${chapter.key}-name">
-        ${plate(chapter.key, l(chapter.picture))}
+        <div class="journey-scene"><div class="journey-slot">${plate(chapter.key, l(chapter.picture))}<img class="journey-slot-mark" src="${brandProfiles[chapter.key].logo.src}" alt="" aria-hidden="true" decoding="async"></div></div>
         <div class="journey-copy">
           <p class="journey-kind"><span>0${index + 1}</span> / ${l(journey.kinds[chapter.kind])} · ${l(chapter.theme)}</p>
-          <h2 id="journey-${chapter.key}-name">${l(chapter.name)}</h2>
+          <h2 id="journey-${chapter.key}-name" tabindex="-1">${l(chapter.name)}</h2>
           <p class="journey-role"><strong>${role}</strong><span>${employer}</span></p>
           <p class="journey-period">${period}</p>
           ${details.length ? `<ul>${details.map(item => `<li>${item}</li>`).join('')}</ul>` : ''}
-          ${artifact ? `<figure class="journey-artifact"><img src="${artifact}" alt="${t('Agile Scrum Master certificate of attendance from Tuwaiq Academy', 'شهادة حضور دورة Agile Scrum Master من أكاديمية طويق')}" loading="lazy" decoding="async"></figure>` : ''}
+          ${evidence(chapter)}
         </div>
       </article>`;
   }).join('');
 
   // The marks the moving scene resolves into: the same files, laid over the canvas by journey.js.
   const reveals = journey.chapters.map(({ key }) => {
-    const { src, width, height, emblem, align, shape } = brandProfiles[key].logo;
-    return `<img class="journey-reveal" data-reveal="${key}" data-emblem="${emblem.join(',')}" data-align="${align}" data-shape="${shape}" src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
+    const { src, width, height, emblem, align, shape, fit } = brandProfiles[key].logo;
+    return `<img class="journey-reveal" data-reveal="${key}" data-emblem="${emblem.join(',')}" data-align="${align}" data-shape="${shape}" data-fit='${JSON.stringify(fit)}' src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
   }).join('');
 
   return `<section class="journey" id="journey" data-journey aria-label="${l(journey.label)}">
       <div class="journey-stage">
+        <div class="journey-frame" aria-hidden="true"><div class="journey-visual"></div></div>
         <canvas aria-hidden="true"></canvas>
         <div class="journey-reveals" aria-hidden="true">${reveals}<span class="journey-reveal journey-reveal-na brand" data-reveal="na">NA<span>.</span></span></div>
       </div>
       <div class="journey-chapters">
-        <div class="journey-lead" aria-hidden="true"></div>
+        <div class="journey-lead" aria-hidden="true"><div class="journey-scene"><div class="journey-slot"></div></div></div>
         ${chapters}
-        <div class="journey-end" aria-hidden="true"></div>
+        <div class="journey-end" aria-hidden="true"><div class="journey-scene"><div class="journey-slot"></div></div></div>
       </div>
       <nav class="journey-nav" aria-label="${l(journey.label)}">
         <ol>${journey.chapters.map((chapter, index) => `<li><a href="#journey-${chapter.key}" data-to="${chapter.key}"><span>0${index + 1}</span> <span class="journey-nav-name">${l(chapter.short)}</span></a></li>`).join('')}</ol>
-        <p><button type="button" data-journey-mode hidden data-still="${l(journey.still)}" data-moving="${l(journey.moving)}">${l(journey.still)}</button><a href="#projects">${l(journey.skip)}</a></p>
+        <p><button type="button" data-journey-mode hidden data-still="${l(journey.still)}" data-moving="${l(journey.moving)}">${l(journey.still)}</button><a href="#projects"><span class="journey-skip-full">${l(journey.skip)}</span><span class="journey-skip-short" aria-hidden="true">${l(journey.skipShort)}</span></a></p>
         <span class="journey-progress" aria-hidden="true"></span>
       </nav>
+      <dialog class="journey-viewer" aria-labelledby="journey-viewer-title">
+        <figure><img alt=""><figcaption id="journey-viewer-title"></figcaption></figure>
+        <form method="dialog"><button type="submit">${l(journey.close)}</button></form>
+      </dialog>
     </section>`;
 }

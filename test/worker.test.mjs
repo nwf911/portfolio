@@ -281,6 +281,21 @@ test('the experience journey is readable markup with four chapters in both langu
   for (const file of ['/js/journey/journey.js', '/js/journey/motifs.js', '/css/journey.css']) assert.equal(fetch(file).status, 200);
 });
 
+test('journey chapters have focusable headings, a band each and only approved evidence', async () => {
+  for (const prefix of ['', '/ar']) {
+    const html = await fetch(prefix + '/experience').text();
+    const section = html.match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+    assert.equal((section.match(/<h2[^>]*tabindex="-1"/g) || []).length, 4); // the chapter nav moves focus here
+    assert.equal((section.match(/<div class="journey-slot">/g) || []).length, 6); // intro, four chapters, close
+    // the one artifact shown is Tuwaiq's certificate; nothing unconfirmed is attached to a chapter
+    const artifacts = [...section.matchAll(/<a class="journey-artifact" href="([^"]+)"[^>]*data-pointer-preview[^>]*data-artifact/g)].map(m => m[1]);
+    assert.deepEqual(artifacts, ['/images/credentials/tuwaiq.webp']);
+    assert.match(section.match(/<article class="journey-chapter" id="journey-tuwaiq"[\s\S]*?<\/article>/)[0], /journey-artifact/);
+    assert.match(html, /<dialog class="journey-viewer" aria-labelledby="journey-viewer-title">/);
+    assert.match(html, /<form method="dialog"><button/);
+  }
+});
+
 test('each journey picture uses every fragment once, so one set can pass through all of them', async () => {
   const { order, grid, compose } = await import('../public/js/journey/motifs.js');
   for (const compact of [false, true]) {
