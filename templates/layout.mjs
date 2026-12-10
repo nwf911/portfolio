@@ -76,8 +76,8 @@ export function layout(page, path) {
   <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
   <script src="/js/site.js?v=3" defer></script>${about ? '<script src="/js/about.js?v=4" defer></script>' : ''}${page.journey ? `
-  <link rel="stylesheet" href="/css/journey.css?v=3">
-  <script type="module" src="/js/journey/journey.js?v=3"></script>` : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
+  <link rel="stylesheet" href="/css/journey.css?v=4">
+  <script type="module" src="/js/journey/journey.js?v=4"></script>` : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
   <link rel="stylesheet" href="/css/proofread.css">
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/SplitText.min.js" defer></script>

@@ -13,9 +13,10 @@
 // nothing, so the picture reads exactly; from anywhere else the fragments hang
 // scattered in depth. The camera arriving at the viewpoint is what assembles it.
 //
-// Scrolling is the browser's own. The page position is read, eased a little, and turned
-// into "holding chapter k" or "part-way from k to k+1"; everything on screen follows
-// from that, so it runs backwards and from any position the same way.
+// Scrolling is the browser's own and only chooses the chapter: the one whose text has come
+// up the screen. The scene then plays to that chapter by itself, in time, along one fixed
+// track (travel to the chapter, line up on its mark, show the mark); scrolling back plays
+// the same track backwards. Nothing is locked or snapped.
 // Shapes: motifs.js. Markup: templates/journey.mjs. Styles: styles/journey.css.
 import { order, worlds, grid, compose, links, seeded } from './motifs.js';
 
@@ -161,7 +162,7 @@ void main() { result = vec4(colour.rgb * colour.a, colour.a); }`;
 
 let gl, programs, buffers, size, count, states, wires, random;
 let data, wireData, order3 = [], positions = [];
-let holds = [], shown = null, frame = 0, live = false, ready = false;
+let shown = null, speed = 0, after = 0, frame = 0, live = false, ready = false;
 const reveals = root ? Object.fromEntries([...root.querySelectorAll('[data-reveal]')].map(element => [element.dataset.reveal, element])) : {};
 const marks = {}; // what was read from each logo file: its pixels and where its emblem is
 const opacity = {}, wording = [];
@@ -365,36 +366,41 @@ function resize() {
   arrange();
 }
 
-// The page positions at which each state holds, as [from, to]; between two holds the scene is on its way.
+// The track the scene plays along, in its own units: every state has a stretch [from, to,
+// lead] where it holds, one unit of travel apart. Over `lead` a chapter's picture lines up
+// on its mark and the mark appears; a little further on the chapter is at rest.
+const holds = (() => {
+  const out = [[0, 0, 1]];
+  for (let k = 1; k < order.length; k++) { const from = out[k - 1][1] + 1; out.push([from, from + 0.66, 0.5]); }
+  return out;
+})();
+const rest = k => (k ? holds[k][0] + holds[k][2] * 1.25 : 0.3); // the intro rests with its dots just scattered into view
+const PACE = 0.74; // track units a second: about 2.2 s from one chapter at rest to the next
+
+// Where the chapters are on the page: `starts` are the tops of the four chapters and of the
+// closing stretch, `stops` the page positions that put each chapter's text in its place.
+let starts = [], stops = [], line = 0, range = [0, 1];
 function measure() {
   const view = innerHeight, top = element => element.getBoundingClientRect().top + scrollY;
-  const start = top(root), end = start + root.offsetHeight;
   const compact = compactScreen.matches;
   const pin = compact ? stage.offsetHeight + view * 0.04 : view * 0.17;
-  holds = [[start - view * 0.55, start - view * 0.55]];
   const bar = root.querySelector('.journey-nav').offsetHeight;
+  line = view * (compact ? 0.72 : 0.6); // a chapter is chosen once its top has come this far up the screen
+  starts = []; stops = [];
   for (const chapter of chapters) {
-    // a long text on a short screen holds higher, so its last line stays clear of the bar below;
-    // one longer than the screen scrolls until its end shows, and holds there
+    // a long text on a short screen holds higher, so its last line stays clear of the bar below
     const copy = chapter.querySelector('.journey-copy');
     const hold = compact ? pin : Math.min(pin, view - bar - 16 - copy.offsetHeight);
     if (compact) chapter.style.removeProperty('--journey-top'); else chapter.style.setProperty('--journey-top', hold + 'px');
-    const from = top(chapter) - hold;
-    const to = top(chapter) + chapter.offsetHeight - (compact ? view * 0.82 : hold + copy.offsetHeight);
-    holds.push([from, Math.max(from + view * 0.25, to)]);
+    starts.push(top(chapter)); stops.push(top(chapter) - hold);
   }
-  holds.push([end - view * 1.5, end - view]);
-  // How much of each hold the scene has to itself, in page pixels: the picture lines up on
-  // the mark and the mark appears over this stretch, and the text comes after it. On phones
-  // it is the empty run above each chapter's text (see the padding in journey.css).
-  holds.forEach((hold, k) => { const span = hold[1] - hold[0]; hold[2] = k === holds.length - 1 ? span * 0.62 : compact ? Math.min(view * 0.24, span * 0.8) : span * 0.55; });
+  const end = top(root.querySelector('.journey-end'));
+  starts.push(end); stops.push(end - view * (compact ? 0.3 : 0.2));
+  range = [top(root) - view * 0.5, top(root) + root.offsetHeight - view];
 }
 
-// Where a chapter is at rest: its mark shown and its text in place.
-function rest(k) {
-  const [from, to, lead] = holds[k];
-  return Math.min(from + lead * 1.25, to - 2);
-}
+// The state the page position y asks for: 0 before the first chapter, then one per chapter, then "NA.".
+const chosen = y => starts.reduce((n, start) => n + (start - y <= line ? 1 : 0), 0);
 
 // Which state the scene is in at page position y: [from, to, how far between them].
 function locate(y) {
@@ -432,13 +438,13 @@ function draw(y) {
   // While a chapter holds: its picture lines up on the mark (settle), the mark itself comes
   // in over the fragments (mark) and they clear (veil). Leaving, the fragments take over again.
   const held = from === to, span = holds[from][1] - holds[from][0];
-  const lead = Math.max(1, holds[from][2]), d = held && from > 0 ? clamp(y - holds[from][0], 0, span) / lead : 0;
+  const lead = holds[from][2], d = held && from > 0 ? clamp(y - holds[from][0], 0, span) / lead : 0;
   const settle = a.logo && held ? smooth(0, 0.7, d) : 0;
   const mark = !a.logo ? 0 : held ? smooth(0.6, 0.97, d) : 1 - smooth(0.02, 0.1, travel);
   const veil = !a.logo ? 1 : held ? 1 - smooth(0.7, 1, d) : smooth(0.01, 0.09, travel);
   // beside the scene, a chapter's text waits for its mark; under it (phones) it simply arrives later
   chapters.forEach((chapter, k) => {
-    const value = compactScreen.matches ? '' : k + 1 !== from ? '0' : held ? smooth(0.85, 1.15, d).toFixed(3) : '1';
+    const value = compactScreen.matches ? '' : k + 1 !== from ? '0' : held ? smooth(0.85, 1.15, d).toFixed(3) : (1 - smooth(0, 0.12, travel)).toFixed(3);
     if (wording[k] !== value) { wording[k] = value; if (value) chapter.style.setProperty('--journey-text', value); else chapter.style.removeProperty('--journey-text'); }
   });
   // one fragment now: where it starts from (its place on the mark once there is one) and how far along it is
@@ -506,23 +512,31 @@ function draw(y) {
   const light = 0.2126 * toLinear(ground[0]) + 0.7152 * toLinear(ground[1]) + 0.0722 * toLinear(ground[2]) > 0.3;
   root.style.setProperty('--journey-bg', hex);
   root.style.setProperty('--journey-ink', light ? '#1c1d20' : '#ffffff');
-  root.style.setProperty('--journey-p', clamp((y - holds[0][0]) / (holds.at(-1)[1] - holds[0][0])).toFixed(4));
-  const current = travel < 0.5 ? from : to;
+  root.style.setProperty('--journey-p', clamp((scrollY - range[0]) / (range[1] - range[0])).toFixed(4));
+  const current = chosen(scrollY); // the chapter the page is on, whether or not the scene has caught up
   navLinks.forEach((link, k) => (k + 1 === current ? link.setAttribute('aria-current', 'step') : link.removeAttribute('aria-current')));
 }
 
 function tick(time) {
   frame = 0;
   if (!live || !ready) return;
-  // follow the page a beat behind, so a jump of the wheel becomes a glide of the camera
-  shown = shown === null ? scrollY : shown + (scrollY - shown) * 0.16;
-  if (Math.abs(scrollY - shown) < 0.4) shown = scrollY;
+  // play along the track towards the chapter the page has reached: up to speed gently, slowing
+  // into rest, and faster when several chapters were passed at once
+  const goal = rest(chosen(scrollY));
+  if (shown === null) { shown = chosen(scrollY) ? goal : 0; speed = 0; }
+  const dt = Math.min(0.05, lastTime ? (time - lastTime) / 1000 : 0.016), gap = goal - shown, far = Math.abs(gap);
+  const wanted = Math.sign(gap) * Math.min(PACE * Math.max(1, far / 1.7), Math.sqrt(2 * 2.2 * far) + 0.02);
+  speed += (wanted - speed) * Math.min(1, dt * 7);
+  shown = far < 0.002 || (gap > 0) !== (goal - (shown + speed * dt) > 0) ? goal : shown + speed * dt;
+  if (shown === goal) speed = 0;
   draw(shown);
   // on a device that cannot keep up, draw fewer pixels
   if (lastTime && time - lastTime > 26) slow++; else slow = Math.max(0, slow - 1);
   lastTime = time;
   if (slow > 24 && ratio > 1) { ratio = Math.max(1, ratio - 0.5); slow = 0; resize(); }
-  if (shown !== scrollY) schedule(); else lastTime = 0;
+  // a few frames more once at rest, so the last one is the one left on screen
+  after = shown !== goal ? 4 : after - 1;
+  if (after > 0) schedule(); else lastTime = 0;
 }
 function schedule() { if (!frame && live) frame = requestAnimationFrame(tick); }
 
@@ -556,7 +570,7 @@ function swap(change, elsewhere = () => root.scrollIntoView()) {
   change();
   if (at < 0) return elsewhere();
   if (!live) return chapters[at].scrollIntoView();
-  scrollTo(0, rest(at + 1));
+  scrollTo(0, stops[at] + 2);
 }
 
 // The scene is built only when the journey is near the screen.
@@ -585,7 +599,7 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   if (!reduceMotion.matches && !wantsStill()) move(); else still();
   // a link straight to a chapter opens on it at rest
   const linked = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
-  if (live && linked >= 0) addEventListener('load', () => scrollTo(0, rest(linked + 1)), { once: true });
+  if (live && linked >= 0) addEventListener('load', () => scrollTo(0, stops[linked] + 2), { once: true });
 
   new IntersectionObserver((entries, observer) => {
     if (!entries.some(entry => entry.isIntersecting)) return;
@@ -610,9 +624,9 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
 
   // a chapter link goes to where that chapter holds
   navLinks.forEach((link, k) => link.addEventListener('click', event => {
-    if (!live || !holds[k + 1]) return;
+    if (!live || stops[k] === undefined) return;
     event.preventDefault();
-    scrollTo({ top: rest(k + 1), behavior: 'smooth' });
+    scrollTo({ top: stops[k] + 2, behavior: 'smooth' });
     chapters[k].querySelector('h2').focus?.({ preventScroll: true });
   }));
 }
