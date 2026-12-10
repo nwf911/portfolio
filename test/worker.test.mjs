@@ -293,6 +293,24 @@ test('journey chapters have focusable headings, a band each and only approved ev
     assert.match(section.match(/<article class="journey-chapter" id="journey-tuwaiq"[\s\S]*?<\/article>/)[0], /journey-artifact/);
     assert.match(html, /<dialog class="journey-viewer" aria-labelledby="journey-viewer-title">/);
     assert.match(html, /<form method="dialog"><button/);
+    // the certificate keeps its own proportions and the classes the site's pointer preview uses
+    const artifact = section.match(/<a class="journey-artifact"[\s\S]*?<\/a>/)[0];
+    assert.match(artifact, /<span class="project-art credential-art"[^>]*><img class="tile-mark credential-image" src="\/images\/credentials\/tuwaiq\.webp" width="900" height="623"/);
+    assert.match(artifact, /class="journey-artifact-kind">(Certificate|شهادة)</);
+  }
+});
+
+test('one brand, one stage: each organization file appears once in the moving scene', async () => {
+  for (const prefix of ['', '/ar']) {
+    const section = (await fetch(prefix + '/experience').text()).match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+    // no static copy of a mark in the phone bands: only the stage, moved between bands, shows one
+    assert.doesNotMatch(section, /journey-slot-mark/);
+    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-symbol.webp', 'ammn-lockup.svg']) {
+      assert.equal((section.match(new RegExp(`<img[^>]*src="/images/logos/${file}"`, 'g')) || []).length, 1, file);
+    }
+    // the overlays are kept out of the site's scroll-reveal observer, which would offset them
+    assert.doesNotMatch(section.match(/<div class="journey-reveals"[\s\S]*?<\/div>/)[0], /data-reveal/);
+    assert.equal((section.match(/data-mark="(moe|sdaia|tuwaiq|ammn|na)"/g) || []).length, 5);
   }
 });
 

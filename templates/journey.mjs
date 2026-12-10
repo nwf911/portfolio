@@ -31,15 +31,17 @@ export function journeySection(lang) {
     const [detail, period] = l(course.detail).split(' · ');
     return { role: l(course.name), employer: detail, period, details: [] };
   };
-  // Proof shown with a chapter, drawn the way /certificates draws a credential, so the
-  // site's pointer preview (site.js, [data-pointer-preview]) picks it up as it is.
+  // Proof shown with a chapter: zero, one or several approved items per chapter, each a
+  // stable reference to a credential (content/qualifications.mjs). The thumbnail keeps the
+  // classes /certificates uses (.project-art in a [data-pointer-preview] link), so the site's
+  // own pointer preview (site.js) follows the mouse over it unchanged.
   const evidence = chapter => {
     const items = chapter.artifacts.filter(item => item.approvedForDisplay).map(item => ({ ...item, ...credential(item.credential) })).filter(item => item.image);
     if (!items.length) return '';
     return `<ul class="journey-artifacts" aria-label="${l(journey.artifactsLabel)}">${items.map((item, n) => `<li>
             <a class="journey-artifact" href="${item.image}" data-pointer-preview data-artifact aria-haspopup="dialog">
-              <span class="project-art credential-art" data-credential-tone="${n % 3}"><img class="tile-mark credential-image" src="${item.image}" alt="" loading="lazy" decoding="async"></span>
-              <span class="journey-artifact-caption"><strong>${l(item.name)}</strong><span>${l(item.issuer)} · ${l(item.detail).split(' · ')[0]}</span><span class="journey-artifact-open">${l(journey.viewArtifact)}</span></span>
+              <span class="project-art credential-art" data-credential-tone="${n % 3}"><img class="tile-mark credential-image" src="${item.image}"${item.size ? ` width="${item.size[0]}" height="${item.size[1]}"` : ''} alt="" loading="lazy" decoding="async"></span>
+              <span class="journey-artifact-caption"><span class="journey-artifact-kind">${l(journey.artifactTypes[item.type] || journey.artifactTypes.certificate)}</span><strong>${l(item.name)}</strong><span>${l(item.issuer)} · ${l(item.detail).split(' · ')[0]}</span><span class="journey-artifact-open">${l(journey.viewArtifact)}</span></span>
             </a>
           </li>`).join('')}</ul>`;
   };
@@ -47,7 +49,7 @@ export function journeySection(lang) {
   const chapters = journey.chapters.map((chapter, index) => {
     const { role, employer, period, details } = facts(chapter);
     return `<article class="journey-chapter" id="journey-${chapter.key}" data-chapter="${chapter.key}" aria-labelledby="journey-${chapter.key}-name">
-        <div class="journey-scene"><div class="journey-slot">${plate(chapter.key, l(chapter.picture))}<img class="journey-slot-mark" src="${brandProfiles[chapter.key].logo.src}" alt="" aria-hidden="true" decoding="async"></div></div>
+        <div class="journey-scene"><div class="journey-slot">${plate(chapter.key, l(chapter.picture))}</div></div>
         <div class="journey-copy">
           <p class="journey-kind"><span>0${index + 1}</span> / ${l(journey.kinds[chapter.kind])} · ${l(chapter.theme)}</p>
           <h2 id="journey-${chapter.key}-name" tabindex="-1">${l(chapter.name)}</h2>
@@ -62,14 +64,14 @@ export function journeySection(lang) {
   // The marks the moving scene resolves into: the same files, laid over the canvas by journey.js.
   const reveals = journey.chapters.map(({ key }) => {
     const { src, width, height, emblem, align, shape, fit } = brandProfiles[key].logo;
-    return `<img class="journey-reveal" data-reveal="${key}" data-emblem="${emblem.join(',')}" data-align="${align}" data-shape="${shape}" data-fit='${JSON.stringify(fit)}' src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
+    return `<img class="journey-reveal" data-mark="${key}" data-emblem="${emblem.join(',')}" data-align="${align}" data-shape="${shape}" data-fit='${JSON.stringify(fit)}' src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
   }).join('');
 
   return `<section class="journey" id="journey" data-journey aria-label="${l(journey.label)}">
       <div class="journey-stage">
         <div class="journey-frame" aria-hidden="true"><div class="journey-visual"></div></div>
         <canvas aria-hidden="true"></canvas>
-        <div class="journey-reveals" aria-hidden="true">${reveals}<span class="journey-reveal journey-reveal-na brand" data-reveal="na">NA<span>.</span></span></div>
+        <div class="journey-reveals" aria-hidden="true">${reveals}<span class="journey-reveal journey-reveal-na brand" data-mark="na">NA<span>.</span></span></div>
       </div>
       <div class="journey-chapters">
         <div class="journey-lead" aria-hidden="true"><div class="journey-scene"><div class="journey-slot"></div></div></div>

@@ -67,6 +67,7 @@ export function layout(page, path) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${home ? `<script>${welcomeInit}</script>` : ''}
   <link rel="preload" href="/fonts/${ar ? 'plex-arabic-400' : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css?v=7">${about ? `
   <link rel="stylesheet" href="/css/about.css?v=7">
   <link rel="canonical" href="${ar ? aboutAr : aboutEn}">
@@ -76,8 +77,8 @@ export function layout(page, path) {
   <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
   <script src="/js/site.js?v=3" defer></script>${about ? '<script src="/js/about.js?v=4" defer></script>' : ''}${page.journey ? `
-  <link rel="stylesheet" href="/css/journey.css?v=6">
-  <script type="module" src="/js/journey/journey.js?v=6"></script>` : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
+  <link rel="stylesheet" href="/css/journey.css?v=15">
+  <script type="module" src="/js/journey/journey.js?v=13"></script>` : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
   <link rel="stylesheet" href="/css/proofread.css">
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/SplitText.min.js" defer></script>

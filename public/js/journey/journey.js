@@ -163,7 +163,7 @@ void main() { result = vec4(colour.rgb * colour.a, colour.a); }`;
 let gl, programs, buffers, size, count, states, wires, random;
 let data, wireData, order3 = [], positions = [];
 let shown = null, speed = 0, after = 0, frame = 0, live = false, ready = false;
-const reveals = root ? Object.fromEntries([...root.querySelectorAll('[data-reveal]')].map(element => [element.dataset.reveal, element])) : {};
+const reveals = root ? Object.fromEntries([...root.querySelectorAll('[data-mark]')].map(element => [element.dataset.mark, element])) : {};
 const marks = {}; // what was read from each logo file: its pixels and where its emblem is
 const opacity = {}, wording = [];
 const languageLinks = [...document.querySelectorAll('.language-link')];
@@ -242,7 +242,12 @@ function read(name) {
       pen.drawImage(element, 0, 0, board.width, board.height);
       marks[name] = { emblem: element.dataset.emblem.split(',').map(Number), align: element.dataset.align, shape: element.dataset.shape };
     }
-    Object.assign(marks[name], { width: board.width, height: board.height, pixels: pen.getImageData(0, 0, board.width, board.height).data, cells: {} });
+    const pixels = pen.getImageData(0, 0, board.width, board.height).data;
+    // the ink's centre of mass, as a share of the box: where the eye places the mark's middle
+    let sx = 0, sy = 0, ink = 0;
+    for (let y = 0; y < board.height; y++) for (let x = 0; x < board.width; x++) { const a = pixels[(y * board.width + x) * 4 + 3]; sx += a * x; sy += a * y; ink += a; }
+    const centroid = ink ? [(sx / ink + 0.5) / board.width, (sy / ink + 0.5) / board.height] : [0.5, 0.5];
+    Object.assign(marks[name], { width: board.width, height: board.height, pixels, centroid, cells: {} });
   } catch { delete marks[name]; } // a browser that will not draw or read the file: the chapter keeps its picture
 }
 
@@ -303,13 +308,20 @@ function cellsOf(mark, most) {
 // the middle of the chapter's own text, so the mark and the text read as one spread.
 // Phones: the middle of the band the canvas is in. The marks differ in shape and in how
 // much of their box they fill, so each has its own size (`fit` in brandProfiles).
-const fits = root ? Object.fromEntries([...root.querySelectorAll('[data-reveal]')].map(element => [element.dataset.reveal, JSON.parse(element.dataset.fit || '{}')])) : {};
+const fits = root ? Object.fromEntries([...root.querySelectorAll('[data-mark]')].map(element => [element.dataset.mark, JSON.parse(element.dataset.fit || '{}')])) : {};
 function placeOf(name, n, across, down) {
   const whole = name === 'intro' || name === 'na';
   const mark = marks[name], fit = fits[name] || {}, ratio = mark ? mark.width / mark.height : 2;
   if (compactScreen.matches) {
-    const w = whole ? Math.min(across * 0.6, down * 0.62 * ratio) : Math.min(across * (fit.phone || 0.6), down * 0.72 * ratio, fit.most || Infinity);
-    return { x: across / 2, y: down / 2, w: across * 0.92, h: down * 0.86, mark: w };
+    // The floating menu button stands over a top corner of the band while it holds: the mark
+    // keeps clear of it, either below it or between the two side margins it leaves, whichever
+    // lets the mark be larger.
+    const cap = whole ? across * 0.6 : Math.min(across * (fit.phone || 0.6), fit.most || Infinity);
+    const button = Math.min(76, Math.max(54, innerWidth * 0.06)), top = 17.6 + button; // its top inset is max(1.1rem, safe area)
+    const gutter = parseFloat(getComputedStyle(root.querySelector('.journey-chapters')).paddingInlineStart) || 18;
+    const below = Math.min(cap, (down - top - 14) * 0.9 * ratio), beside = Math.min(cap, across - 2 * (gutter + button + 10), down * (whole ? 0.62 : 0.72) * ratio);
+    const w = Math.max(below, beside), y = w === below && below > beside ? (top + down) / 2 : down / 2;
+    return { x: across / 2, y, w: across * 0.92, h: down * 0.86, mark: w };
   }
   if (whole) return { x: across / 2, y: down / 2, w: Math.min(across * 0.6, down * 1.2), h: down * 0.6, mark: Math.min(across * 0.4, down * 0.36 * ratio) };
   const box = root.querySelector('.journey-visual').getBoundingClientRect(), at = stage.getBoundingClientRect();
@@ -318,8 +330,12 @@ function placeOf(name, n, across, down) {
   // the middle of the text from its heading down to its last line on screen
   const copy = chapters[n - 1].querySelector('.journey-copy'), heading = copy.querySelector('h2');
   const top = holdTops[n - 1] ?? down * 0.17, bottom = Math.min(top + copy.offsetHeight, down - bar - 16);
-  const y = clamp((top + heading.offsetTop + bottom) / 2, down * 0.1 + h / 2, down - bar - 24 - h / 2);
-  return { x: left + width / 2, y, w: width * 0.92, h: Math.min(down * 0.62, Math.max(h * 1.5, down * 0.42)), mark: w };
+  // optical centring: a lockup whose ink sits to one side (SDAIA's emblem, AMMN's shield) moves
+  // half of that offset back, so its visual middle, not its box, sits on the column's axis and
+  // level with the text. The fragments and the file share this box, so the hand-over stays exact.
+  const [cx, cy] = mark?.centroid || [0.5, 0.5], dx = (0.5 - cx) * w * 0.5, dy = (0.5 - cy) * h * 0.5;
+  const y = clamp((top + heading.offsetTop + bottom) / 2 + dy, down * 0.1 + h / 2, down - bar - 24 - h / 2);
+  return { x: left + width / 2 + dx, y, w: width * 0.92, h: Math.min(down * 0.62, Math.max(h * 1.5, down * 0.42)), mark: w };
 }
 
 // Work out every fragment's place, size and colour in every state for this screen.
@@ -356,11 +372,6 @@ function arrange() {
       element.style.left = left; element.style.top = top;
       if (name === 'na') element.style.fontSize = (h * 150 / mark.height).toFixed(2) + 'px';
       else { element.style.width = w.toFixed(1) + 'px'; element.style.height = h.toFixed(1) + 'px'; }
-      // on phones the other chapters' bands show the same file in the same box
-      const band = slots[n];
-      if (band && name !== 'na') {
-        for (const [key, value] of [['--mark-x', left], ['--mark-y', top], ['--mark-w', w.toFixed(1) + 'px'], ['--mark-h', h.toFixed(1) + 'px'], ['--slot-bg', world.bg]]) band.style.setProperty(key, value);
-      }
       // each fragment's place on the emblem, at the depth it already has
       const cells = cellsOf(mark, count), per = wide / mark.width;
       const grow = mark.shape === 'triangle' ? 1.12 : 1 / 0.94; // so discs keep their radius and blocks meet edge to edge
@@ -384,6 +395,8 @@ function arrange() {
   wireData = new Float32Array(wires.length * 10);
   order3 = Array.from({ length: count }, (_, i) => i);
   positions = Array.from({ length: count }, () => [0, 0, 0]);
+  // a different number of fragments (phone and wide grids) cannot continue from the last frame
+  if (last && last.half.length !== count) { last = null; route = null; if (shown !== null) shown = rest(Math.max(0, aimed)); }
 }
 
 function resize() {
@@ -418,7 +431,10 @@ function measure() {
     line = view * 0.55;
     for (const band of slots.slice(1)) {
       const scene = band.parentNode, run = scene.offsetHeight - band.offsetHeight;
-      starts.push(top(scene)); stops.push(top(scene) + run - 1);
+      // the close is the site's own mark, not an organization's: it is asked for as soon as its
+      // band comes into the lower part of the screen, so "NA." has formed before Projects scroll in
+      const early = band === slots[slots.length - 1] ? view * 0.15 : 0;
+      starts.push(top(scene) - early); stops.push(top(scene) + run - 1);
     }
     for (const chapter of chapters) chapter.style.removeProperty('--journey-top');
   } else {
@@ -452,38 +468,74 @@ function locate(y) {
   return [holds.length - 1, holds.length - 1, 0];
 }
 
-function camera(from, to, travel) {
+// The camera between two ends of a stretch. An end that is a snapshot (see `route`) starts or
+// finishes the path where the camera actually was, moving along its own line of sight.
+function camera(from, to, travel, snapA, snapB) {
   const a = states[from].pose, b = states[to].pose;
   if (from === to) return [a.eye, a.centre];
   const side = to % 2 ? 1 : -1, t = ease(travel);
+  const along = snap => add(snap.eye, scale(unit(sub(snap.target, snap.eye)), DISTANCE * 0.6));
   // leave by pushing on through the picture just held; arrive from one side of the next
-  const leave = add(a.eye, add(scale(a.forward, DISTANCE * (from ? 0.8 : 0.2)), add(scale(a.right, side * 1.3), scale(a.up, 0.35))));
-  const arrive = add(sub(b.centre, scale(turn(b.forward, side * 34), DISTANCE * 1.2)), scale(b.up, 0.55));
+  const startEye = snapA ? snapA.eye : a.eye, endEye = snapB ? snapB.eye : b.eye;
+  const leave = snapA ? along(snapA) : add(a.eye, add(scale(a.forward, DISTANCE * (from ? 0.8 : 0.2)), add(scale(a.right, side * 1.3), scale(a.up, 0.35))));
+  const arrive = snapB ? along(snapB) : add(sub(b.centre, scale(turn(b.forward, side * 34), DISTANCE * 1.2)), scale(b.up, 0.55));
   const s = 1 - t;
-  const eye = add(add(scale(a.eye, s * s * s), scale(leave, 3 * s * s * t)), add(scale(arrive, 3 * s * t * t), scale(b.eye, t * t * t)));
-  return [eye, mix(a.centre, b.centre, smooth(0.06, 0.72, travel))];
+  const eye = add(add(scale(startEye, s * s * s), scale(leave, 3 * s * s * t)), add(scale(arrive, 3 * s * t * t), scale(endEye, t * t * t)));
+  return [eye, mix(snapA ? snapA.target : a.centre, snapB ? snapB.target : b.centre, smooth(0.06, 0.72, travel))];
 }
+
+// What the last frame drew, fragment by fragment, so a change of course can start from it.
+let last = null;
+function remember(count) {
+  last = { at: [], half: new Float32Array(count), colour: [], form: [], alpha: new Float32Array(count), u: [], v: [], eye: null, target: null, shift: null, bg: null, marks: {}, text: {}, wired: 0 };
+}
+const copyOf = frame => ({ ...frame, at: frame.at.map(p => [...p]), half: frame.half.slice(), colour: frame.colour.map(c => [...c]), form: frame.form.map(f => [...f]), alpha: frame.alpha.slice(), u: frame.u.map(p => [...p]), v: frame.v.map(p => [...p]), marks: { ...frame.marks }, text: { ...frame.text } });
+
+// The chapter the page asks for and the one the scene presents are kept apart: the scene may
+// still be leaving one organization while the reader has reached the next.
+//   requested       the state the page position asks for (0 intro, 1-4 chapters, 5 "NA.")
+//   presented       the state whose identity is on screen (the one held, or the nearer end of a stretch)
+//   from, to        the stretch being travelled (equal while a state holds)
+//   phase           arrival | formation | reveal | reading | departure | transit
+//   visualProgress  where the scene is on its track; scrollProgress how far the page is through the journey
+const journeyState = { requested: 0, presented: 0, from: 0, to: 0, phase: 'reading', visualProgress: 0, scrollProgress: 0 };
 
 function draw(y) {
   const [from, to, travel] = locate(y);
+  const held = from === to;
+  // a change of course replaces one end of this stretch with what was on screen (see retarget)
+  const routed = route && !held && from === route.k - 1 && to === route.k;
+  const snapA = routed && route.end === 'from' ? route.snap : null, snapB = routed && route.end === 'to' ? route.snap : null;
   const a = states[from], b = states[to];
-  const [eye, target] = camera(from, to, travel);
+  const [eye, target] = camera(from, to, travel, snapA, snapB);
   const view = multiply(perspective(canvas.width / canvas.height), lookAt(eye, target));
   const gaze = unit(sub(target, eye));
   const slide = smooth(0.15, 0.85, travel);
-  const shift = [a.shift[0] + (b.shift[0] - a.shift[0]) * slide, a.shift[1] + (b.shift[1] - a.shift[1]) * slide];
-  const ground = rgb(mix(a.bg, b.bg, smooth(0.3, 0.7, travel)));
-  const appear = from === 0 ? (to === 0 ? 0 : smooth(0, 0.3, travel)) : 1;
+  const shiftA = snapA ? snapA.shift : a.shift, shiftB = snapB ? snapB.shift : b.shift;
+  const shift = [shiftA[0] + (shiftB[0] - shiftA[0]) * slide, shiftA[1] + (shiftB[1] - shiftA[1]) * slide];
+  const groundLab = mix(snapA ? snapA.bg : a.bg, snapB ? snapB.bg : b.bg, smooth(0.3, 0.7, travel));
+  const ground = rgb(groundLab);
+  const appear = snapA ? 1 : from === 0 ? (to === 0 ? 0 : smooth(0, 0.3, travel)) : 1;
   // While a chapter holds: its picture lines up on the mark (settle), the mark itself comes
   // in over the fragments (mark) and they clear (veil). Leaving, the fragments take over again.
-  const held = from === to, span = holds[from][1] - holds[from][0];
+  const span = holds[from][1] - holds[from][0];
   const lead = holds[from][2], d = held && from > 0 ? clamp(y - holds[from][0], 0, span) / lead : 0;
   const settle = a.logo && held ? smooth(0, 0.7, d) : 0;
-  const mark = !a.logo ? 0 : held ? smooth(0.6, 0.97, d) : 1 - smooth(0.02, 0.1, travel);
-  const veil = !a.logo ? 1 : held ? 1 - smooth(0.7, 1, d) : smooth(0.01, 0.09, travel);
+  // how much of each organization's own file shows, and of each chapter's text (wide screens)
+  const marks = {}, text = {};
+  const fade = (into, name, value) => { if (value > 0) into[name] = Math.max(into[name] || 0, value); };
+  const away = smooth(0.02, 0.1, travel), back = smooth(0.9, 0.98, travel);
+  if (held) {
+    if (a.logo) fade(marks, a.name, smooth(0.6, 0.97, d));
+    if (from > 0) fade(text, from, smooth(0.85, 1.15, d));
+  } else {
+    if (snapA) { for (const name in snapA.marks) fade(marks, name, snapA.marks[name] * (1 - away)); for (const k in snapA.text) fade(text, k, snapA.text[k] * (1 - smooth(0, 0.12, travel))); }
+    else { if (a.logo) fade(marks, a.name, 1 - away); if (from > 0) fade(text, from, 1 - smooth(0, 0.12, travel)); }
+    if (snapB) { for (const name in snapB.marks) fade(marks, name, snapB.marks[name] * back); for (const k in snapB.text) fade(text, k, snapB.text[k] * smooth(0.88, 1, travel)); }
+  }
   // beside the scene, a chapter's text waits for its mark; under it (phones) it simply arrives later
   chapters.forEach((chapter, k) => {
-    const value = compactScreen.matches ? '' : k + 1 !== from ? '0' : held ? smooth(0.85, 1.15, d).toFixed(3) : (1 - smooth(0, 0.12, travel)).toFixed(3);
+    const value = compactScreen.matches ? '' : (text[k + 1] || 0).toFixed(3);
     if (wording[k] !== value) { wording[k] = value; if (value) chapter.style.setProperty('--journey-text', value); else chapter.style.removeProperty('--journey-text'); }
   });
   // one fragment now: where it starts from (its place on the mark once there is one) and how far along it is
@@ -491,11 +543,29 @@ function draw(y) {
   const step = i => (held ? (a.logo ? ease(clamp(settle * 1.35 - a.fragments[i].delay)) : 0) : ease(clamp((travel - b.fragments[i].delay) / 0.42)));
   const goal = i => (held ? (a.logo ? a.logo[i] : a.fragments[i]) : b.fragments[i]);
   const formFrom = held || !a.logo ? a.form : a.logoForm, formTo = held ? a.logoForm || a.form : b.form;
+  // fragments are hidden while an organization's file stands over them, and fade in as it goes
+  const alphaA = i => (snapA ? snapA.alpha[i] : held ? 1 : a.logo ? 0 : 1), alphaB = i => (snapB ? snapB.alpha[i] : 1);
+  const veil = held ? (a.logo ? 1 - smooth(0.7, 1, d) : 1) : null;
+  // On a phone the stage may already be in the next chapter's band while the scene leaves the
+  // last one: there the outgoing fragments stay hidden until they have scattered, so that band
+  // never shows the shape of the organization above it.
+  const leavingName = snapA ? order[snapA.presented] : a.name;
+  const foreign = compactScreen.matches && !held && order[hostIndex()] !== leavingName;
+  const [lo, hi] = foreign ? [0.14, 0.4] : [0.01, 0.09];
+  const visibleOf = i => (held ? veil : travel < 0.5 ? alphaA(i) + (1 - alphaA(i)) * smooth(lo, hi, travel) : 1 + (alphaB(i) - 1) * back);
+  const ends = i => {
+    // the two ends of fragment i's path on this stretch: place, size, colour, outline, facing
+    const p = snapA ? { at: snapA.at[i], size: snapA.half[i], colour: snapA.colour[i] } : leaving[i];
+    const q = snapB ? { at: snapB.at[i], size: snapB.half[i], colour: snapB.colour[i], swing: b.fragments[i].swing, spin: 0 } : goal(i);
+    return { p, q, formP: snapA ? snapA.form[i] : formFrom, formQ: snapB ? snapB.form[i] : formTo };
+  };
+  if (!last || last.half.length !== count) remember(count);
 
   const depths = [];
   for (let i = 0; i < count; i++) {
-    const p = leaving[i], q = goal(i), e = step(i);
-    const at = held ? mix(p.at, q.at, e) : add(mix(p.at, q.at, e), scale(q.swing, Math.sin(Math.PI * e) * 1.5));
+    const { p, q } = ends(i), e = step(i);
+    const swing = q.swing || b.fragments[i].swing;
+    const at = held ? mix(p.at, q.at, e) : add(mix(p.at, q.at, e), scale(swing, Math.sin(Math.PI * e) * 1.5));
     positions[i] = at;
     depths[i] = dot(sub(at, eye), gaze);
   }
@@ -503,23 +573,36 @@ function draw(y) {
 
   let n = 0;
   for (const i of order3) {
-    const p = leaving[i], q = goal(i), e = step(i), turnBy = held ? 0 : e; // lining up on the mark is a slide, not a flip
-    const right = unit(mix(a.pose.right, b.pose.right, turnBy)), up = unit(mix(a.pose.up, b.pose.up, turnBy)), normal = cross(right, up);
+    const { p, q, formP, formQ } = ends(i), e = step(i), turnBy = held ? 0 : e; // lining up on the mark is a slide, not a flip
+    let u, v;
     const half = p.size + (q.size - p.size) * e;
-    // a turn in its own plane, and a flip through edge-on, during which the outline changes
-    const spin = held ? 0 : Math.sin(Math.PI * e) * q.spin, c = Math.cos(spin), s = Math.sin(spin);
-    const u = add(scale(right, c), scale(up, s)), flat = add(scale(right, -s), scale(up, c));
-    const flip = Math.PI * turnBy, sign = turnBy > 0.5 ? -1 : 1;
-    const v = scale(add(scale(flat, Math.cos(flip)), scale(normal, Math.sin(flip))), sign);
-    const form = mix(formFrom, formTo, smooth(0.42, 0.58, e));
-    const colour = rgb(mix(p.colour, q.colour, e));
-    const alpha = appear * veil * smooth(0.5, 1.7, depths[i]);
+    if (snapA || snapB) {
+      // from (or to) the facing a fragment actually had: a plain turn between the two
+      u = unit(mix(snapA ? snapA.u[i] : a.pose.right, snapB ? snapB.u[i] : b.pose.right, e));
+      v = unit(mix(snapA ? snapA.v[i] : a.pose.up, snapB ? snapB.v[i] : b.pose.up, e));
+    } else {
+      const right = unit(mix(a.pose.right, b.pose.right, turnBy)), up = unit(mix(a.pose.up, b.pose.up, turnBy)), normal = cross(right, up);
+      // a turn in its own plane, and a flip through edge-on, during which the outline changes
+      const spin = held ? 0 : Math.sin(Math.PI * e) * q.spin, c = Math.cos(spin), s = Math.sin(spin);
+      u = add(scale(right, c), scale(up, s));
+      const flat = add(scale(right, -s), scale(up, c));
+      const flip = Math.PI * turnBy, sign = turnBy > 0.5 ? -1 : 1;
+      v = scale(add(scale(flat, Math.cos(flip)), scale(normal, Math.sin(flip))), sign);
+    }
+    const form = mix(formP, formQ, smooth(0.42, 0.58, e));
+    const colourLab = mix(p.colour, q.colour, e), colour = rgb(colourLab);
+    const visible = appear * visibleOf(i);
+    const alpha = visible * smooth(0.5, 1.7, depths[i]);
     data.set([...positions[i], ...scale(u, half), ...scale(v, half), ...colour, alpha, ...form], n);
     n += 16;
+    last.at[i] = positions[i]; last.half[i] = half; last.colour[i] = colourLab; last.form[i] = form; last.alpha[i] = visible; last.u[i] = u; last.v[i] = unit(v);
   }
 
   // the lines of the network: there while AMMN holds, drawn in as its nodes settle
-  const wired = order[from] === 'ammn' ? (held ? 1 - smooth(0, 0.35, settle) : a.logo ? 0 : 1 - smooth(0, 0.1, travel)) : order[to] === 'ammn' ? smooth(0.72, 0.96, travel) : 0;
+  let wired = order[from] === 'ammn' ? (held ? 1 - smooth(0, 0.35, settle) : a.logo ? 0 : 1 - smooth(0, 0.1, travel)) : order[to] === 'ammn' && !snapB ? smooth(0.72, 0.96, travel) : 0;
+  if (snapA) wired = Math.max(order[to] === 'ammn' ? smooth(0.72, 0.96, travel) : 0, snapA.wired * (1 - smooth(0, 0.1, travel)));
+  if (snapB) wired = Math.max(wired, snapB.wired * smooth(0.9, 1, travel));
+  Object.assign(last, { eye, target, shift, bg: groundLab, marks, text, wired });
   if (wired) {
     const world = worlds.ammn, soft = rgb(lab(world.line)), strong = rgb(lab(world.lineStrong));
     wires.forEach(([i, j, main], k) => wireData.set([...positions[i], ...positions[j], ...(main ? strong : soft), depths[i] > 0.4 && depths[j] > 0.4 ? wired * 0.85 : 0], k * 10));
@@ -541,18 +624,28 @@ function draw(y) {
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
 
+  // An organization's file shows only on its own stage: on phones the stage is the band at the
+  // head of that chapter's text, so a mark never stands over another chapter's text.
+  const host = compactScreen.matches ? order[hostIndex()] : null;
   for (const name in reveals) {
-    const value = name === a.name ? mark.toFixed(3) : '0';
+    const value = (host && host !== name ? 0 : marks[name] || 0).toFixed(3);
     if (opacity[name] !== value) reveals[name].style.opacity = opacity[name] = value;
   }
+  // the shared state, also on the section for styles and tests
+  const requested = chosen(scrollY);
+  const phase = held ? (from === 0 ? 'arrival' : d < 0.6 ? 'formation' : d < 0.97 ? 'reveal' : 'reading') : travel < 0.12 ? 'departure' : travel > 0.72 ? 'arrival' : 'transit';
+  const presented = held ? from : travel < 0.5 ? (snapA ? route.snap.presented : from) : (snapB ? route.snap.presented : to);
+  Object.assign(journeyState, { requested, presented, from: snapA ? route.snap.presented : from, to: snapB ? route.snap.presented : to, phase, visualProgress: y, scrollProgress: clamp((scrollY - range[0]) / (range[1] - range[0])) });
+  last.presented = presented;
+  for (const key of ['requested', 'presented', 'phase']) if (root.dataset[key] !== String(journeyState[key])) root.dataset[key] = journeyState[key];
 
   // the page takes the scene's colour, the text whichever of dark or white reads on it
   const hex = '#' + ground.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
   const light = 0.2126 * toLinear(ground[0]) + 0.7152 * toLinear(ground[1]) + 0.0722 * toLinear(ground[2]) > 0.3;
   root.style.setProperty('--journey-bg', hex);
   root.style.setProperty('--journey-ink', light ? '#1c1d20' : '#ffffff');
-  root.style.setProperty('--journey-p', clamp((scrollY - range[0]) / (range[1] - range[0])).toFixed(4));
-  const current = chosen(scrollY); // the chapter the page is on, whether or not the scene has caught up
+  root.style.setProperty('--journey-p', journeyState.scrollProgress.toFixed(4));
+  const current = requested; // the chapter the page is on, whether or not the scene has caught up
   if (current !== shownChapter) {
     shownChapter = current;
     // the other language opens on the same chapter
@@ -562,19 +655,39 @@ function draw(y) {
   navLinks.forEach((link, k) => (k + 1 === current ? link.setAttribute('aria-current', 'step') : link.removeAttribute('aria-current')));
 }
 
+// A change of course. Playing the track through a chapter on the way to another would show
+// that organization's mark while the reader is elsewhere, so when the goal is not next to where
+// the scene is, or the scene is already on a changed course, the scene goes straight there:
+// the stretch next to the goal is used with its far end replaced by what is on screen now
+// (`route`), so nothing jumps and no outdated chapter is played.
+let route = null, aimed = -1;
+function retarget(goalState) {
+  const [from, to] = locate(shown);
+  const through = route || (from === to ? Math.abs(goalState - from) > 1 : goalState > to || goalState < from);
+  if (!through || !last?.eye) { route = null; return; }
+  const snap = copyOf(last);
+  const forward = rest(goalState) > shown;
+  if (forward) { route = { k: goalState, end: 'from', snap }; shown = holds[goalState - 1][1] + 1e-6; }
+  else { route = { k: goalState + 1, end: 'to', snap }; shown = holds[goalState + 1][0] - 1e-6; }
+  speed = Math.sign(speed) === (forward ? 1 : -1) ? speed : 0;
+}
+
 function tick(time) {
   frame = 0;
   if (!live || !ready) return;
   // play along the track towards the chapter the page has reached: up to speed gently, slowing
   // into rest, and faster when several chapters were passed at once
-  const goal = rest(chosen(scrollY));
+  const want = chosen(scrollY), goal = rest(want);
   if (dock() && resized()) resize();
-  if (shown === null) { shown = chosen(scrollY) ? goal : 0; speed = 0; }
+  if (shown === null) { shown = want ? goal : 0; speed = 0; route = null; aimed = want; }
+  if (want !== aimed) { retarget(want); aimed = want; }
   const dt = Math.min(0.05, lastTime ? (time - lastTime) / 1000 : 0.016), gap = goal - shown, far = Math.abs(gap);
   const wanted = Math.sign(gap) * Math.min(PACE * Math.max(1, far / 1.7), Math.sqrt(2 * 2.2 * far) + 0.02);
   speed += (wanted - speed) * Math.min(1, dt * 7);
   shown = far < 0.002 || (gap > 0) !== (goal - (shown + speed * dt) > 0) ? goal : shown + speed * dt;
   if (shown === goal) speed = 0;
+  // a changed course ends once the scene is back on the track proper
+  if (route) { const [f, t] = locate(shown); if (f === t || f !== route.k - 1) route = null; }
   draw(shown);
   // on a device that cannot keep up, draw fewer pixels
   if (lastTime && time - lastTime > 26) slow++; else slow = Math.max(0, slow - 1);
@@ -588,8 +701,9 @@ function schedule() { if (!frame && live) frame = requestAnimationFrame(tick); }
 
 // On phones the stage (canvas and marks) goes into the band of the chapter being read;
 // elsewhere, and in the still view, it is the section's own backdrop.
+const hostIndex = () => Math.min(chosen(scrollY), slots.length - 1); // the band of the chapter being read
 function dock() {
-  const target = live && compactScreen.matches ? slots[Math.min(chosen(scrollY), slots.length - 1)] : root;
+  const target = live && compactScreen.matches ? slots[hostIndex()] : root;
   if (!target || stage.parentNode === target) return false;
   if (target === root) root.prepend(stage); else target.append(stage);
   return true;
@@ -608,6 +722,7 @@ function layout() {
 // Still view: the markup as it is, with each chapter's picture.
 function still() {
   live = false;
+  root.classList.add('is-decided');
   dock();
   root.classList.remove('is-live');
   for (const name of ['--journey-bg', '--journey-ink', '--journey-p']) root.style.removeProperty(name);
@@ -617,19 +732,24 @@ function still() {
 
 function move() {
   live = true;
+  root.classList.add('is-decided');
   root.classList.add('is-live');
   if (modeButton) modeButton.textContent = modeButton.dataset.still;
   shown = null;
   layout();
 }
 
+// Jumps that only make up for a change of layout are instant: the site's smooth scrolling
+// would still be running when the next change (or the next click) measures the page.
+const jump = top => scrollTo({ top, behavior: 'instant' });
+
 // Changing view changes the length of the page: stay with the chapter that was being read.
-function swap(change, elsewhere = () => root.scrollIntoView()) {
+function swap(change, elsewhere = () => root.scrollIntoView({ behavior: 'instant' })) {
   const at = navLinks.findIndex(link => link.hasAttribute('aria-current'));
   change();
   if (at < 0) return elsewhere();
-  if (!live) return chapters[at].scrollIntoView();
-  scrollTo(0, stops[at] + 2);
+  if (!live) return chapters[at].scrollIntoView({ behavior: 'instant' });
+  jump(stops[at] + 2);
 }
 
 // The scene is built only when the journey is near the screen.
@@ -658,7 +778,7 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   if (!reduceMotion.matches && !wantsStill()) move(); else still();
   // a link straight to a chapter opens on it at rest
   const linked = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
-  if (live && linked >= 0) addEventListener('load', () => scrollTo(0, stops[linked] + 2), { once: true });
+  if (live && linked >= 0) addEventListener('load', () => jump(stops[linked] + 2), { once: true });
 
   new IntersectionObserver((entries, observer) => {
     if (!entries.some(entry => entry.isIntersecting)) return;
@@ -683,7 +803,7 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
 
   // keyboard focus landing in a chapter whose text is not on screen brings that chapter in
   chapters.forEach((chapter, k) => chapter.addEventListener('focusin', () => {
-    if (live && chosen(scrollY) !== k + 1 && stops[k] !== undefined) scrollTo(0, stops[k] + 2);
+    if (live && chosen(scrollY) !== k + 1 && stops[k] !== undefined) jump(stops[k] + 2);
   }));
   // the bar's height decides how much of a long text fits above it
   if ('ResizeObserver' in window) new ResizeObserver(layout).observe(root.querySelector('.journey-nav'));
@@ -718,7 +838,7 @@ if (viewer && typeof viewer.showModal === 'function') {
   }
   viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
   viewer.addEventListener('close', () => {
-    if (Math.abs(scrollY - kept) > 1) scrollTo(0, kept);
+    if (Math.abs(scrollY - kept) > 1) jump(kept);
     opener?.focus({ preventScroll: true });
   });
 }
