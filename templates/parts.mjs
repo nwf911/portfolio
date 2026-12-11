@@ -72,12 +72,6 @@ const projectVisuals = {
         <div class="study-controls"><span>Again</span><span>Hard</span><span>Good</span><span>Easy</span></div>
       </div>
     </div>`,
-  atlas: `<div class="tile-mark atlas-preview">
-      <div class="atlas-screen">
-        <div class="screen-top"><strong>Atlas</strong><span>Virtual office</span></div>
-        <div class="office-plan"><span>Meeting room</span><span>Project room</span><span>Lounge</span><span>Workstations</span><b></b></div>
-      </div>
-    </div>`,
 };
 
 // Projects with every text field already in the current language.

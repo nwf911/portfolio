@@ -26,6 +26,8 @@ export default {
     // Let crawlers see the noindex directive while keeping the staging URL out of search.
     const [type, body] = found ? responses[pathname] : pathname.startsWith('/ar/') ? arabicNotFound : notFound;
     headers.set('Content-Type', type);
+    // an organization's logo may carry its own <style>; an SVG shown as an image runs no scripts
+    if (type === 'image/svg+xml') headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
     headers.set('Cache-Control', type.startsWith('text/html') ? 'no-store' : 'public, max-age=300');
     const payload = request.method === 'HEAD' ? null : body;
     return new Response(payload, { status: found ? 200 : 404, headers });

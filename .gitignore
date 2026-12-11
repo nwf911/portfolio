@@ -9,3 +9,6 @@ coverage/
 npm-debug.log*
 dist/
 .wrangler/
+
+# Brand Worlds V6 browser evidence: local screenshots, recordings and state logs
+docs/brand-worlds-v6/evidence/

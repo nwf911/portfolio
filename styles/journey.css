@@ -1,0 +1,157 @@
+/* The journey on /experience (templates/journey.mjs, public/js/journey/journey.js).
+   Two presentations of the same markup:
+   - still (the default: no script, reduced motion, no WebGL, or the visitor's choice):
+     each chapter is its picture beside its text, one after another;
+   - moving (.is-live, set by the script): one scene plays from chapter to chapter.
+     Wide screens: the scene fills the screen behind the text, its pictures in the right
+     half of a 12-column frame (.journey-frame, measured by the script) and the text in
+     the left five columns. Phones: the scene is a band of its own above each chapter's
+     text (.journey-slot), never over it.
+   The script sets --journey-bg and --journey-ink to the colour of the scene and a text
+   colour that reads on it. */
+
+.journey { --journey-bg: var(--paper); --journey-ink: var(--ink); }
+.journey-stage, .journey-lead, .journey-end, .journey-frame { display: none; }
+.journey-chapters { max-width: var(--frame); margin-inline: auto; padding-inline: var(--gutter); }
+.journey-chapter { display: grid; gap: clamp(1.25rem, 3vw, 3rem); padding-block: clamp(2rem, 5vw, 4.5rem); border-block-start: 1px solid var(--line); }
+.journey-plate { display: block; inline-size: 100%; block-size: auto; }
+@media (min-width: 900px) {
+  .journey-chapter { grid-template-columns: 5fr 6fr; align-items: center; }
+  .journey-scene { order: 2; }
+}
+
+/* A chapter's text. Its colours all come from the one text colour. */
+.journey-kind { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; opacity: .72; }
+.journey-copy h2 { font-size: clamp(2.1rem, 4.4vw, 4.4rem); line-height: 1; letter-spacing: -.045em; }
+:root:not([lang="ar"]) .journey-copy h2 { font-family: var(--font-display); font-weight: 500; }
+.journey-role { display: grid; gap: .15rem; margin-block-start: 1rem; font-size: clamp(1.05rem, 1.3vw, 1.3rem); line-height: 1.35; }
+.journey-role span { opacity: .72; }
+.journey-period { margin-block-start: .55rem; font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; opacity: .72; }
+.journey-copy ul { display: grid; gap: .45rem; max-inline-size: 34rem; margin-block-start: 1.1rem; padding-inline-start: 1.15rem; line-height: 1.5; }
+/* Evidence with a chapter: a document shown at its own proportions, under a hairline that
+   separates it from the role, with its label beside it. The thumbnail keeps the classes of a
+   card on /certificates, so the site's pointer preview follows the mouse over it (and shows
+   it as /certificates does); a click, tap or Enter opens the whole image in .journey-viewer.
+   The link reaches a little beyond the picture (padding taken back by a negative margin),
+   so the preview starts as the pointer comes near it without moving anything. */
+.journey-artifacts { display: grid; gap: 1.1rem; max-inline-size: 34rem; margin-block-start: 1.6rem; padding: 1.1rem 0 0; border-block-start: 1px solid; border-color: color-mix(in srgb, currentColor 22%, transparent); list-style: none; }
+.journey-artifact { display: grid; grid-template-columns: clamp(8.5rem, 11vw, 11.5rem) minmax(0, 1fr); gap: 1.1rem; align-items: start; margin: -.55rem; padding: .55rem; border-radius: .4rem; color: inherit; text-decoration: none; }
+.journey-artifact .credential-art { display: block; inline-size: 100%; aspect-ratio: auto; padding: 0; background: #ffffff; border-radius: .2rem; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent), 0 .5rem 1.4rem #10121a1f; }
+.journey-artifact .credential-image { block-size: auto; }
+.journey-artifact-caption { display: grid; gap: .14rem; align-content: start; font-size: .9rem; line-height: 1.4; }
+.journey-artifact-caption span { opacity: .72; }
+.journey-artifact-caption .journey-artifact-kind { margin-block-end: .2rem; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; opacity: .64; }
+.journey-artifact-open { margin-block-start: .45rem; font-size: .76rem; letter-spacing: .1em; text-transform: uppercase; text-decoration: underline; text-underline-offset: .25em; }
+.journey-artifact .journey-artifact-caption .journey-artifact-open { opacity: 1; }
+.journey-artifact:focus-visible { outline: 2px solid currentColor; outline-offset: .1rem; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .journey-artifact:hover .tile-mark { transform: scale(1.045); }
+  .journey-artifact:hover .journey-artifact-open { text-decoration-thickness: 2px; }
+}
+[lang="ar"] .journey-artifact-caption .journey-artifact-kind, [lang="ar"] .journey-artifact-open { letter-spacing: 0; text-transform: none; font-size: .82rem; }
+.journey-viewer { inline-size: min(92vw, 62rem); max-inline-size: none; max-block-size: 94vh; max-block-size: 94dvh; padding: 0; border: 0; border-radius: .4rem; background: #ffffff; color: #1c1d20; overflow: auto; }
+.journey-viewer::backdrop { background: #111319c4; }
+.journey-viewer figure { display: grid; margin: 0; }
+.journey-viewer img { display: block; inline-size: 100%; block-size: auto; max-block-size: calc(94dvh - 7rem); object-fit: contain; }
+.journey-viewer figcaption { padding: 1rem 1.25rem 0; font-size: .95rem; }
+.journey-viewer form { display: flex; justify-content: flex-end; padding: .75rem 1.25rem 1.1rem; }
+.journey-viewer button { min-block-size: 44px; padding: .5rem 1.2rem; border: 1px solid currentColor; border-radius: 99rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey-viewer[open] { animation: viewer-in .23s var(--ease) both; }
+  .journey-viewer[open]::backdrop { animation: viewer-dim .23s ease both; }
+  @keyframes viewer-in { from { opacity: 0; scale: .97; } }
+  @keyframes viewer-dim { from { opacity: 0; } }
+}
+
+/* The chapter index. Still view shows only the button that brings the motion back. */
+.journey-nav { max-width: var(--frame); margin-inline: auto; padding: 1rem var(--gutter); }
+.journey-nav ol, .journey-nav p a, .journey-progress { display: none; }
+.journey-nav button { padding: .55rem 1rem; border: 1px solid currentColor; border-radius: 99rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+
+/* While the script decides between the moving and the still view, the chapters keep their place
+   unseen instead of painting in one layout and jumping to the other (a layout shift on load).
+   Without scripting nothing waits, and if the script never runs they appear after 2.5s anyway. */
+@media (scripting: enabled) {
+  .journey:not(.is-decided) > .journey-chapters { visibility: hidden; animation: journey-wait 0s 2.5s forwards; }
+}
+@keyframes journey-wait { to { visibility: visible; } }
+
+/* ---- Moving view ---- */
+.journey.is-live { display: grid; background: var(--journey-bg); color: var(--journey-ink); }
+.is-live > * { grid-area: 1 / 1; min-inline-size: 0; }
+.is-live > .journey-stage { display: block; position: sticky; inset-block-start: 0; align-self: start; block-size: 100vh; block-size: 100svh; overflow: clip; }
+.journey-stage canvas { display: block; inline-size: 100%; block-size: 100%; }
+/* The organizations' own marks, laid over the canvas where the fragments line up; the script sizes and fades them. */
+.journey-reveals { position: absolute; inset: 0; pointer-events: none; direction: ltr; }
+.journey-reveal { position: absolute; left: 0; top: 0; max-inline-size: none; opacity: 0; }
+.journey-reveal-na { color: #1c1d20; line-height: 1; white-space: nowrap; }
+/* the site's frame in twelve columns; the script reads the right half (left in Arabic) to place each mark */
+.is-live > .journey-stage .journey-frame { display: grid; position: absolute; inset: 0; grid-template-columns: repeat(12, minmax(0, 1fr)); max-width: var(--frame); margin-inline: auto; padding-inline: var(--gutter); visibility: hidden; pointer-events: none; }
+.journey-visual { grid-column: 7 / -1; }
+.is-live > .journey-chapters { position: relative; z-index: 1; inline-size: 100%; }
+.is-live .journey-scene { display: none; }
+/* One screen of scroll for each chapter: reaching it starts the scene playing to it. */
+.is-live .journey-lead { display: block; block-size: 45vh; block-size: 45svh; }
+.is-live .journey-end { display: block; block-size: 100vh; block-size: 100svh; }
+.is-live .journey-chapter { display: block; min-block-size: 100vh; min-block-size: 100svh; margin-block-end: 0; padding: 0; border: 0; }
+.is-live .journey-chapter:last-of-type { margin-block-end: 0; }
+/* the text holds still beside the scene for as long as its chapter does */
+.is-live .journey-copy { position: sticky; inset-block-start: 17vh; inset-block-start: var(--journey-top, 17svh); inline-size: calc(100% * 5 / 12); max-inline-size: 34rem; opacity: var(--journey-text, 1); }
+
+.is-live > .journey-nav { position: sticky; inset-block-end: 0; z-index: 3; align-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1.5rem; inline-size: 100%; max-width: none; padding-block: .85rem; background: var(--journey-bg); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
+.is-live .journey-nav ol { display: flex; flex-wrap: wrap; gap: .2rem clamp(.9rem, 2.4vw, 2.4rem); margin: 0; padding: 0; list-style: none; }
+.is-live .journey-nav p { display: flex; align-items: center; gap: 1.2rem; }
+.is-live .journey-nav p a { display: inline; }
+.is-live .journey-nav a { display: inline-block; padding-block: .5rem; text-decoration: none; opacity: .64; }
+.is-live .journey-nav a:is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
+.is-live .journey-nav a[aria-current] { font-weight: 700; }
+.is-live .journey-nav button { padding: .4rem .85rem; font-size: inherit; opacity: .8; }
+.is-live .journey-progress { display: block; position: absolute; inset: 0 0 auto; block-size: 2px; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 100% no-repeat; opacity: .9; transform: scaleX(var(--journey-p, 0)); transform-origin: 0 0; }
+[dir="rtl"] .is-live .journey-progress { transform-origin: 100% 0; }
+/* keyboard focus and in-page links never come to rest under the bar */
+html:has(.journey.is-live) { scroll-padding-block-end: calc(4rem + env(safe-area-inset-bottom)); }
+.is-live > .journey-nav::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 2px; background: currentColor; opacity: .16; }
+
+/* Phones: each chapter opens with a band for the scene (.journey-scene). The band holds
+   to the top of the screen for a short run (--run) while the mark forms, then leaves with
+   the page exactly as the text arrives under it, so the scene never covers the text.
+   The script moves the one canvas into the band of the chapter being read. The other bands
+   are empty and take the page's own colour: no chapter shows a mark, or a block of its
+   colour, under another chapter's text. */
+@media (max-width: 899.98px) {
+  .journey { --slot: clamp(9rem, 29svh, 16rem); --run: max(16svh, 8.5rem); }
+  .is-live > .journey-stage { display: none; }
+  .is-live .journey-scene { display: block; block-size: calc(var(--slot) + var(--run)); margin-inline: calc(var(--gutter) * -1); }
+  .is-live .journey-slot { position: sticky; inset-block-start: 0; z-index: 1; block-size: var(--slot); overflow: clip; }
+  .is-live .journey-slot .journey-plate { display: none; }
+  .is-live .journey-slot > .journey-stage { display: block; position: absolute; inset: 0; z-index: 1; background: var(--journey-bg); }
+  .is-live .journey-lead, .is-live .journey-end { display: block; block-size: auto; }
+  /* the close: a larger band, so "NA." forms with room around it before Projects come up */
+  .is-live .journey-end { --slot: clamp(11rem, 40svh, 21rem); padding-block-end: 18vh; padding-block-end: 18svh; }
+  .is-live .journey-chapter { min-block-size: 0; padding-block-end: 2.5rem; }
+  .is-live .journey-copy { position: static; inline-size: auto; max-inline-size: none; padding-block-start: 1.1rem; }
+  /* one row of fixed height: the current chapter's name shows beside its number where it fits */
+  .is-live > .journey-nav { flex-wrap: nowrap; gap: 0 .5rem; block-size: calc(2.75rem + env(safe-area-inset-bottom)); padding-block: 0 env(safe-area-inset-bottom); padding-inline: .8rem; font-size: .66rem; letter-spacing: .02em; }
+  .is-live .journey-nav ol { flex-wrap: nowrap; gap: .1rem; }
+  .is-live .journey-nav a { display: inline-flex; align-items: center; gap: .3em; min-block-size: 2.75rem; min-inline-size: 1.75rem; padding-block: 0; padding-inline: .2rem; white-space: nowrap; }
+  /* the skip link is a row-high target with its label centred, not hung from the top of the bar */
+  .is-live .journey-nav p a { display: inline-flex; }
+  .is-live .journey-nav p { gap: .35rem; white-space: nowrap; }
+  .is-live .journey-nav a:not([aria-current]) .journey-nav-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .is-live .journey-nav button { padding: .35rem .6rem; }
+  .journey-artifact { grid-template-columns: min(9rem, 38%) minmax(0, 1fr); }
+}
+@media (max-width: 899.98px) and (orientation: landscape) { .journey { --slot: clamp(8rem, 44svh, 13rem); --run: 8svh; } }
+.journey-skip-short { display: none; }
+@media (max-width: 379.98px) {
+  .is-live .journey-skip-short { display: inline; }
+  .is-live :is(.journey-nav a .journey-nav-name, .journey-skip-full) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* Arabic: no capitals or letter spacing, heavier and more open headings. */
+[lang="ar"] :is(.journey-kind, .journey-period, .journey-nav, .journey-nav button) { text-transform: none; }
+[lang="ar"] :is(.journey-kind, .journey-period) { font-size: .9rem; }
+[lang="ar"] .journey-copy h2 { font-size: clamp(1.9rem, 3.8vw, 3.6rem); font-weight: 600; line-height: 1.4; }
+[lang="ar"] .journey-copy ul { line-height: 1.85; }
+[lang="ar"] .is-live > .journey-nav { font-size: .9rem; }
+@media (max-width: 899.98px) { [lang="ar"] .is-live > .journey-nav { font-size: .76rem; } }

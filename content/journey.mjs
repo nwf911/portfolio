@@ -1,0 +1,110 @@
+// The journey on /experience: four organizations, oldest first, each with its own
+// visual world. Roles, dates and duties come from experience.mjs and the Tuwaiq
+// certificate from qualifications.mjs; nothing here adds a claim of its own.
+// Shapes and scene colours are in public/js/journey/motifs.js.
+
+export const journey = {
+  lede: { en: 'Different environments. An evolving perspective.', ar: 'بيئات مختلفة، ومنظور يتطور باستمرار.' },
+  label: { en: 'Experience journey', ar: 'رحلة الخبرات' },
+  skip: { en: 'Skip to projects', ar: 'انتقل إلى المشاريع' },
+  skipShort: { en: 'Projects', ar: 'المشاريع' }, // shown instead on the narrowest phones; the full label stays for screen readers
+  still: { en: 'Still view', ar: 'عرض ثابت' },
+  moving: { en: 'Moving view', ar: 'عرض متحرك' },
+  // What each chapter is, so training and project work are never read as employment.
+  kinds: {
+    employment: { en: 'Employment', ar: 'خبرة عملية' },
+    project: { en: 'Project experience', ar: 'خبرة في مشروع' },
+    training: { en: 'Professional development', ar: 'تطوير مهني' },
+  },
+  // Each chapter's `artifacts` are evidence shown with it: `credential` is an `id` from
+  // qualifications.mjs, so the image and title are not repeated here. Only items whose link
+  // to the chapter is confirmed belong in a chapter; the Jira, IBM and Cisco credentials are
+  // not tied to any of these organizations and stay on /certificates until the owner says so.
+  artifactsLabel: { en: 'Supporting evidence', ar: 'ما يثبت ذلك' },
+  artifactTypes: { certificate: { en: 'Certificate', ar: 'شهادة' } }, // the label above each item, by its `type`
+  viewArtifact: { en: 'View', ar: 'عرض' },
+  close: { en: 'Close', ar: 'إغلاق' },
+  chapters: [
+    {
+      key: 'moe', kind: 'employment', artifacts: [],
+      name: { en: 'Ministry of Education', ar: 'وزارة التعليم' },
+      short: { en: 'MOE', ar: 'التعليم' },
+      theme: { en: 'The Foundation', ar: 'الأساس' },
+      picture: { en: 'Ministry of Education logo', ar: 'شعار وزارة التعليم' },
+    },
+    {
+      key: 'sdaia', kind: 'project', artifacts: [],
+      name: { en: 'SDAIA', ar: 'سدايا' },
+      short: { en: 'SDAIA', ar: 'سدايا' },
+      theme: { en: 'Intelligence in Formation', ar: 'ذكاء في طور التشكّل' },
+      picture: { en: 'SDAIA logo', ar: 'شعار سدايا' },
+    },
+    {
+      // the chapter's facts are this credential's; its certificate is the proof shown with it
+      key: 'tuwaiq', kind: 'training', credential: 'tuwaiq-agile-scrum-master',
+      artifacts: [{ id: 'tuwaiq-scrum-certificate', type: 'certificate', credential: 'tuwaiq-agile-scrum-master', approvedForDisplay: true }],
+      name: { en: 'Tuwaiq Academy', ar: 'أكاديمية طويق' },
+      short: { en: 'Tuwaiq', ar: 'طويق' },
+      theme: { en: 'The Digital Mountain', ar: 'الجبل الرقمي' },
+      picture: { en: 'Tuwaiq Academy symbol', ar: 'رمز أكاديمية طويق' },
+    },
+    {
+      key: 'ammn', kind: 'employment', artifacts: [],
+      name: { en: 'AMMN', ar: 'أمّن' },
+      short: { en: 'AMMN', ar: 'أمّن' },
+      theme: { en: 'The Connected Ecosystem', ar: 'منظومة مترابطة' },
+      picture: { en: 'AMMN logo', ar: 'شعار أمّن' },
+    },
+  ],
+};
+
+// Asset manifest: the mark each chapter resolves into, and how sure we are of it.
+// Every file is the organization's own, saved byte for byte from the address in `source`
+// and never redrawn, recoloured, cropped or mirrored. In `logo`:
+//   emblem  the part of the file the scene's fragments line up on, as [left, top, right,
+//           bottom] fractions of the image (the wordmark appears only with the file itself)
+//   align   how the fragments find their places: 'blobs' takes each separate shape of the
+//           emblem as one fragment; 'mosaic' lays a grid of fragments over its filled area
+//   shape   the outline the fragments take as they line up
+//   fit     how large the mark is drawn, by eye, since the four differ in shape and in how
+//           much of their box they fill (MOE 14%, SDAIA 29%, Tuwaiq 33%, AMMN 27%). On wide
+//           screens the values bring the painted area of the four close together (about 15-19k
+//           px2 at 1440x900), with the solid Tuwaiq symbol a little lighter and the sparse MOE
+//           dots a little larger, because they read heavier and lighter than their area; the
+//           script also centres each mark on its ink, not its box (see placeOf in journey.js):
+//           `wide` its width as a share of the scene column beside the text, `phone` as a
+//           share of the phone's scene band, `tall` the most it may take of the screen's
+//           height, `most` a cap in CSS pixels for a raster that must not be blown up (Tuwaiq: its
+//           native 296 px; only a 296 x 207 file exists, see `status`)
+// `sha256` is the first 16 hex digits of the file's checksum. Permission to show each mark
+// on a personal portfolio has not been confirmed by its owner; see `status`.
+export const brandProfiles = {
+  moe: {
+    logo: { src: '/images/logos/moe.svg', width: 54, height: 42, emblem: [0, 0, 1, 0.47], align: 'blobs', shape: 'disc', fit: { wide: 0.62, phone: 0.56, tall: 0.46 } },
+    format: 'SVG', variant: 'White lockup (emblem, Arabic and English name), for dark backgrounds',
+    source: 'https://www.moe.gov.sa/assets/logos/moe-logo-white.svg', retrieved: '2026-12-10', sha256: '8c7ee68b094d3b76',
+    status: 'Official file from the ministry website. The identity guide (clear space, colour rules) could not be opened, so the dark teal behind it is a scene colour, not an official one.',
+    references: ['https://www.moe.gov.sa/ar/mediacenter/PhotoLibrary/Documents/Visual-identity.pdf', 'https://www.moe.gov.sa/ar/updates-and-media/updates/hw-5478'],
+  },
+  sdaia: {
+    logo: { src: '/images/logos/sdaia.svg', width: 173, height: 60, emblem: [0, 0, 0.34, 1], align: 'mosaic', shape: 'triangle', fit: { wide: 0.66, phone: 0.84, tall: 0.26 } },
+    format: 'SVG', variant: 'Corporate lockup with white wordmark, for dark backgrounds',
+    source: 'https://sdaia.gov.sa/SDAIAAssets/assets/images/imgs/sdaia2.svg', retrieved: '2026-12-10', sha256: '6d1aaa90ebf7e5d0',
+    status: 'Official file from the authority website (the corporate mark, not an event logo). No brand manual seen; the navy behind it is a scene colour.',
+    references: ['https://sdaia.gov.sa/', 'https://upmgsa.com/work/sdaia-brand-identity'],
+  },
+  tuwaiq: {
+    logo: { src: '/images/logos/tuwaiq-symbol.webp', width: 296, height: 207, emblem: [0, 0, 1, 1], align: 'mosaic', shape: 'block', fit: { wide: 0.39, phone: 0.44, tall: 0.3, most: 296 } },
+    format: 'WebP raster, 296 x 207', variant: 'Purple symbol without wordmark, for light backgrounds',
+    source: 'https://tuwaiq.edu.sa/img/logo-v2/logo.webp', retrieved: '2026-12-10', sha256: 'd59c3714341c2cbe',
+    status: 'Official file from the academy website (checksum re-verified 2026-12-10), but a raster: a vector master is still needed, so it is never drawn wider than its native 296 px. /img/logo-v2/logo.svg does not exist; /img/logo.svg only wraps a 3037 x 1311 PNG of the full lockup whose symbol carries an extra inscription, so it is not used without the owner\'s approval. No white variant was found, so this chapter sits on a pale background instead of purple.',
+    references: ['https://www.genebranding.com/tuwaiq/'],
+  },
+  ammn: {
+    logo: { src: '/images/logos/ammn-lockup.svg', width: 115, height: 48, emblem: [0.55, 0, 1, 1], align: 'mosaic', shape: 'block', fit: { wide: 0.62, phone: 0.78, tall: 0.27 } },
+    format: 'SVG', variant: 'Lockup: English and Arabic wordmarks with the blue and green emblem, for light backgrounds',
+    source: 'https://ammn.com.sa/assets/home/nav-logo.svg', retrieved: '2026-12-10', sha256: 'f7649772438f2369',
+    status: 'Official file from the AMMN website. Internal brand rules not seen; the pale mint behind it is a scene colour.',
+    references: ['https://ammn.com.sa/'],
+  },
+};

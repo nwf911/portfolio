@@ -11,11 +11,10 @@ export const githubProfile = 'https://github.com/Nf24-AI';
 
 // Order here is the order in the header and the menu.
 export const navigation = [
-  { path: '/about', label: { en: 'About', ar: 'عني' } },
-  { path: '/work', label: { en: 'Work', ar: 'الأعمال' } },
-  { path: '/experience', label: { en: 'Experience', ar: 'الخبرات' } },
-  { path: '/certificates', label: { en: 'Certificates', ar: 'الشهادات' } },
-  { path: '/courses', label: { en: 'Courses', ar: 'الدورات' } },
+  { path: '/about', label: { en: 'About', ar: 'نبذة عني' } },
+  // /experience also lists the projects; /certificates also lists the courses
+  { path: '/experience', label: { en: 'Experience & Projects', ar: 'الخبرات والمشاريع' } },
+  { path: '/certificates', label: { en: 'Certificates & Courses', ar: 'الشهادات والدورات' } },
   { path: '/contact', label: { en: 'Contact', ar: 'التواصل' } },
 ];
 

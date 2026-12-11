@@ -15,45 +15,53 @@ export const registration = {
   title: { en: 'Computer Science Specialist', ar: 'أخصائي علوم حاسب' },
 };
 
-// Cards on /certificates. `image` is optional (a text cover is drawn instead);
-// `verify` is an optional public link to the credential.
+// Cards on /certificates. `id` is how other pages refer to a credential (the experience
+// journey's chapter artifacts); keep it stable. `image` is optional (a text cover is drawn
+// instead) and `size` is its width and height in pixels, so it can be shown at its own
+// proportions; `verify` is an optional public link to the credential.
 export const credentials = [
   {
+    id: 'jira-learning-path',
     name: 'Get the most out of Jira',
     issuer: 'Atlassian',
     detail: { en: 'Learning path completed November 18, 2026 · Learning summary', ar: 'إتمام المسار في 18 نوفمبر 2026 · ملخص التعلّم' },
-    image: '/images/credentials/jira.webp',
+    image: '/images/credentials/jira.webp', size: [694, 760],
   },
   {
+    id: 'professional-membership',
     name: { en: 'Professional membership', ar: 'العضوية المهنية' },
     issuer: registration.body,
     detail: registration.title,
   },
   {
+    id: 'tuwaiq-agile-scrum-master',
     name: 'Agile Scrum Master',
     issuer: { en: 'Tuwaiq Academy', ar: 'أكاديمية طويق' },
     detail: { en: 'Certificate of attendance · February 8–12, 2026', ar: 'شهادة حضور · 8–12 فبراير 2026' },
-    image: '/images/credentials/tuwaiq.webp',
+    image: '/images/credentials/tuwaiq.webp', size: [900, 623],
   },
   {
+    id: 'ibm-technical-support',
     name: { en: 'Technical Support Basics', ar: 'أساسيات الدعم الفني' },
     issuer: 'IBM · Coursera',
     detail: { en: 'Issued December 2024', ar: 'صدرت في ديسمبر 2024' },
-    image: '/images/credentials/ibm-support.webp',
+    image: '/images/credentials/ibm-support.webp', size: [484, 374],
     verify: 'https://www.coursera.org/account/accomplishments/verify/RDH2HA1OXY8R',
   },
   {
+    id: 'cisco-cybersecurity',
     name: { en: 'Introduction to Cybersecurity', ar: 'مقدمة في الأمن السيبراني' },
     issuer: { en: 'Cisco Networking Academy', ar: 'أكاديمية سيسكو للشبكات' },
     detail: { en: 'Issued December 2024', ar: 'صدرت في ديسمبر 2024' },
-    image: '/images/credentials/cisco.webp',
+    image: '/images/credentials/cisco.webp', size: [600, 600],
     verify: 'https://www.credly.com/badges/5a7a39a2-5c74-4c88-b3b0-9a21ac58a988',
   },
   {
+    id: 'ibm-data-fundamentals',
     name: { en: 'Data Fundamentals', ar: 'أساسيات البيانات' },
     issuer: { en: 'IBM SkillsBuild · Student Ambassador Program', ar: 'IBM SkillsBuild · برنامج سفراء الطلاب' },
     detail: { en: 'Issued November 2024', ar: 'صدرت في نوفمبر 2024' },
-    image: '/images/credentials/ibm-data.webp',
+    image: '/images/credentials/ibm-data.webp', size: [600, 600],
     verify: 'https://www.credly.com/badges/cde355bd-5100-4659-b873-31e57a35bfcb',
   },
 ];

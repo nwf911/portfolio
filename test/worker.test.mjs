@@ -11,7 +11,7 @@ for (const [path, expected] of [
   ['/about', 'About Nawaf'],
   ['/work', 'Selected work'],
   ['/work/wordloop', 'WordLoop'],
-  ['/work/atlas', 'Atlas Virtual Company'],
+  ['/work/athar', 'Athar'],
   ['/contact', 'Let’s talk'],
 ]) {
   test(path + ' serves an accessible staging document', async () => {
@@ -39,7 +39,7 @@ test('assets have suitable content types and can be fetched', () => {
 });
 
 test('every local file a page links to exists', async () => {
-  const pages = ['/', '/about', '/work', '/experience', '/education', '/certificates', '/courses', '/contact', '/work/wordloop', '/work/khatwa'];
+  const pages = ['/', '/about', '/work', '/experience', '/education', '/certificates', '/courses', '/contact', '/work/wordloop', '/work/athar'];
   for (const page of pages.flatMap(path => [path, '/ar' + (path === '/' ? '' : path)])) {
     const html = await fetch(page).text();
     for (const [, file] of html.matchAll(/(?:src|href)="(\/[^"#?]+\.[a-z0-9]+)"/g)) {
@@ -124,10 +124,10 @@ test('retired hero photos are no longer served', () => {
 
 test('profile sections and the corresponding Arabic pages are served', async () => {
   for (const [route, english, arabic] of [
-    ['/experience', 'Professional experience', 'الخبرة المهنية'],
+    ['/experience', 'Experience & Projects', 'الخبرات والمشاريع'],
     ['/education', 'Qualifications', 'المؤهلات'],
     ['/courses', 'Courses', 'الدورات'],
-    ['/work/atlas', 'Atlas Virtual Company', 'أطلس للشركات الافتراضية'],
+    ['/work/athar', 'Athar', 'أثر'],
   ]) {
     const en = fetch(route);
     const ar = fetch('/ar' + route);
@@ -235,9 +235,9 @@ test('certificates and courses are reachable from both language menus', async ()
     assert.equal((html.match(/class="credential-card"/g) || []).length, 6);
     const menu = html.match(/<dialog[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m => m[1]),
-      [prefix || '/', ...['/about', '/work', '/experience', '/certificates', '/courses', '/contact'].map(route => prefix + route)]);
+      [prefix || '/', ...['/about', '/experience', '/certificates', '/contact'].map(route => prefix + route)]);
   }
-  assert.equal(fetch('/images/logos/ammn.webp').headers.get('content-type'), 'image/webp');
+  assert.equal(fetch('/images/logos/ammn-lockup.svg').headers.get('content-type'), 'image/svg+xml');
 });
 
 test('the gallery includes the verified LinkedIn entries and public issuer links', async () => {
@@ -246,9 +246,86 @@ test('the gallery includes the verified LinkedIn entries and public issuer links
     assert.equal((page.match(/class="credential-verify"/g) || []).length, 3);
     assert.equal((page.match(/class="tile-mark credential-image"/g) || []).length, 5);
     assert.match(page, /Saudi Council of Engineers|الهيئة السعودية للمهندسين/);
-    assert.doesNotMatch(page, /IT GEEK/);
+    // the gallery holds the verified entries only; the course list under it has the rest
+    assert.doesNotMatch(page.match(/credential-grid[\s\S]*?<\/section>/)[0], /IT GEEK/);
+    assert.match(page, /id="courses"/);
   }
   for (const name of ['jira', 'tuwaiq', 'ibm-support', 'cisco', 'ibm-data']) {
     assert.equal(fetch('/images/credentials/' + name + '.webp').headers.get('content-type'), 'image/webp');
   }
+});
+
+test('the experience journey is readable markup with four chapters in both languages', async () => {
+  for (const prefix of ['', '/ar']) {
+    const html = await fetch(prefix + '/experience').text();
+    const section = html.match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+    assert.deepEqual([...section.matchAll(/<article class="journey-chapter" id="journey-(\w+)"/g)].map(m => m[1]),
+      ['moe', 'sdaia', 'tuwaiq', 'ammn']);
+    assert.equal((section.match(/<h2/g) || []).length, 4);
+    assert.equal((section.match(/<svg class="journey-plate"/g) || []).length, 4); // the still mark of each chapter
+    assert.match(section, /<canvas[^>]*aria-hidden="true"/);
+    // every chapter ends on the organization's own file, in the still picture and over the moving scene
+    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-symbol.webp', 'ammn-lockup.svg']) {
+      assert.match(section, new RegExp(`<image href="/images/logos/${file}"`));
+      assert.match(section, new RegExp(`<img class="journey-reveal"[^>]*src="/images/logos/${file}"`));
+      assert.equal(fetch('/images/logos/' + file).status, 200);
+    }
+    assert.match(section, /href="#projects"/);
+    assert.doesNotMatch(section, /\sstyle="/); // the CSP allows no inline styles
+    assert.match(html, /id="projects"/);
+    assert.match(html, /\/css\/journey\.css\?v=\d+/);
+    assert.match(html, /<script type="module" src="\/js\/journey\/journey\.js\?v=\d+"/);
+  }
+  assert.match(await fetch('/experience').text(), /Sawtak project · SDAIA[\s\S]*Agile Scrum Master/);
+  assert.doesNotMatch(await fetch('/').text(), /journey\.(css|js)/);
+  for (const file of ['/js/journey/journey.js', '/js/journey/motifs.js', '/css/journey.css']) assert.equal(fetch(file).status, 200);
+});
+
+test('journey chapters have focusable headings, a band each and only approved evidence', async () => {
+  for (const prefix of ['', '/ar']) {
+    const html = await fetch(prefix + '/experience').text();
+    const section = html.match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+    assert.equal((section.match(/<h2[^>]*tabindex="-1"/g) || []).length, 4); // the chapter nav moves focus here
+    assert.equal((section.match(/<div class="journey-slot">/g) || []).length, 6); // intro, four chapters, close
+    // the one artifact shown is Tuwaiq's certificate; nothing unconfirmed is attached to a chapter
+    const artifacts = [...section.matchAll(/<a class="journey-artifact" href="([^"]+)"[^>]*data-pointer-preview[^>]*data-artifact/g)].map(m => m[1]);
+    assert.deepEqual(artifacts, ['/images/credentials/tuwaiq.webp']);
+    assert.match(section.match(/<article class="journey-chapter" id="journey-tuwaiq"[\s\S]*?<\/article>/)[0], /journey-artifact/);
+    assert.match(html, /<dialog class="journey-viewer" aria-labelledby="journey-viewer-title">/);
+    assert.match(html, /<form method="dialog"><button/);
+    // the certificate keeps its own proportions and the classes the site's pointer preview uses
+    const artifact = section.match(/<a class="journey-artifact"[\s\S]*?<\/a>/)[0];
+    assert.match(artifact, /<span class="project-art credential-art"[^>]*><img class="tile-mark credential-image" src="\/images\/credentials\/tuwaiq\.webp" width="900" height="623"/);
+    assert.match(artifact, /class="journey-artifact-kind">(Certificate|شهادة)</);
+  }
+});
+
+test('one brand, one stage: each organization file appears once in the moving scene', async () => {
+  for (const prefix of ['', '/ar']) {
+    const section = (await fetch(prefix + '/experience').text()).match(/<section class="journey"[\s\S]*?<\/section>/)[0];
+    // no static copy of a mark in the phone bands: only the stage, moved between bands, shows one
+    assert.doesNotMatch(section, /journey-slot-mark/);
+    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-symbol.webp', 'ammn-lockup.svg']) {
+      assert.equal((section.match(new RegExp(`<img[^>]*src="/images/logos/${file}"`, 'g')) || []).length, 1, file);
+    }
+    // the overlays are kept out of the site's scroll-reveal observer, which would offset them
+    assert.doesNotMatch(section.match(/<div class="journey-reveals"[\s\S]*?<\/div>/)[0], /data-reveal/);
+    assert.equal((section.match(/data-mark="(moe|sdaia|tuwaiq|ammn|na)"/g) || []).length, 5);
+  }
+});
+
+test('each journey picture uses every fragment once, so one set can pass through all of them', async () => {
+  const { order, grid, compose } = await import('../public/js/journey/motifs.js');
+  for (const compact of [false, true]) {
+    const size = grid(compact);
+    for (const name of order) assert.equal(compose(name, size).length, size.cols * size.rows, name);
+  }
+});
+
+test('logo files keep their own styles and still cannot run scripts', () => {
+  const policy = fetch('/images/logos/sdaia.svg').headers.get('Content-Security-Policy');
+  assert.match(policy, /default-src 'none'/);
+  assert.match(policy, /style-src 'unsafe-inline'/);
+  assert.doesNotMatch(policy, /script-src/);
+  assert.doesNotMatch(fetch('/experience').headers.get('Content-Security-Policy'), /unsafe-inline/);
 });

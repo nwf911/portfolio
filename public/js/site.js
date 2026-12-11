@@ -1,3 +1,11 @@
+// A refresh starts the page from its first screen, not from where it was left.
+if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && !location.hash) {
+  // The browser puts the old position back around the load event, so go up again after it.
+  const toTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+  toTop();
+  window.addEventListener('load', () => { toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 120); }, { once: true });
+}
+
 const canAnimatePointer = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 
 for (const link of document.querySelectorAll('.action, .footer-cta > a')) {
