@@ -1,22 +1,19 @@
 // Profile pages: /experience (with the projects), /education, /certificates (with the
 // courses) and /courses.
 import { journey } from '../content/journey.mjs';
-import { journeySection } from './journey.mjs';
+import { journeyCover, journeySection } from './journey.mjs';
 import { education, registration, credentials, jiraCourses } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
-import { courseSection, primaryLink, profileHeading, profileItems, projectList } from './parts.mjs';
+import { courseSection, primaryLink, profileHeading, profileItems } from './parts.mjs';
+import { projectTrack } from './project-track.mjs';
 
 export function experiencePage(lang) {
-  const { t, l } = lang;
+  const { l } = lang;
   return {
     title: l(copy.experience.pageTitle),
     description: l(copy.experience.lede),
     journey: true, // layout.mjs adds the journey's stylesheet and script
-    body: profileHeading(lang, { title: copy.experience.pageTitle, lede: journey.lede }) + journeySection(lang) + `
-    <section class="wrap work-section" id="projects" aria-labelledby="projects-heading">
-      <div class="section-head"><h2 id="projects-heading">${t('Projects', 'المشاريع')}</h2></div>
-      ${projectList(lang, 'h3')}
-    </section>`,
+    body: journeyCover(lang, { title: copy.experience.pageTitle, lede: journey.lede }) + journeySection(lang) + projectTrack(lang),
   };
 }
 

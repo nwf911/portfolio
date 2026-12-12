@@ -265,7 +265,7 @@ test('the experience journey is readable markup with four chapters in both langu
     assert.equal((section.match(/<svg class="journey-plate"/g) || []).length, 4); // the still mark of each chapter
     assert.match(section, /<canvas[^>]*aria-hidden="true"/);
     // every chapter ends on the organization's own file, in the still picture and over the moving scene
-    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-symbol.webp', 'ammn-lockup.svg']) {
+    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-lockup.webp', 'ammn-lockup.svg']) {
       assert.match(section, new RegExp(`<image href="/images/logos/${file}"`));
       assert.match(section, new RegExp(`<img class="journey-reveal"[^>]*src="/images/logos/${file}"`));
       assert.equal(fetch('/images/logos/' + file).status, 200);
@@ -286,7 +286,7 @@ test('journey chapters have focusable headings, a band each and only approved ev
     const html = await fetch(prefix + '/experience').text();
     const section = html.match(/<section class="journey"[\s\S]*?<\/section>/)[0];
     assert.equal((section.match(/<h2[^>]*tabindex="-1"/g) || []).length, 4); // the chapter nav moves focus here
-    assert.equal((section.match(/<div class="journey-slot">/g) || []).length, 6); // intro, four chapters, close
+    assert.equal((section.match(/<div class="journey-slot">/g) || []).length, 5); // intro and four chapters: the journey ends on AMMN
     // the one artifact shown is Tuwaiq's certificate; nothing unconfirmed is attached to a chapter
     const artifacts = [...section.matchAll(/<a class="journey-artifact" href="([^"]+)"[^>]*data-pointer-preview[^>]*data-artifact/g)].map(m => m[1]);
     assert.deepEqual(artifacts, ['/images/credentials/tuwaiq.webp']);
@@ -300,17 +300,31 @@ test('journey chapters have focusable headings, a band each and only approved ev
   }
 });
 
+test('Selected work on /experience: every project links to its page and has a resting point after the first', async () => {
+  for (const prefix of ['', '/ar']) {
+    const html = await fetch(prefix + '/experience').text();
+    const section = html.match(/<section id="projects" class="project-track"[\s\S]*?<\/section>/)[0];
+    const slugs = [...section.matchAll(/<article class="track-project" id="project-([\w-]+)"/g)].map(m => m[1]);
+    assert.ok(slugs.length >= 2);
+    for (const slug of slugs) assert.match(section, new RegExp(`class="track-explore" href="${prefix}/work/${slug}"`));
+    assert.equal((section.match(/<span class="track-stop" aria-hidden="true"><\/span>/g) || []).length, slugs.length - 1);
+    assert.match(html, /\/css\/project-track\.css\?v=\d+/);
+    assert.match(html, /\/js\/project-track\.js\?v=\d+/);
+  }
+});
+
 test('one brand, one stage: each organization file appears once in the moving scene', async () => {
   for (const prefix of ['', '/ar']) {
     const section = (await fetch(prefix + '/experience').text()).match(/<section class="journey"[\s\S]*?<\/section>/)[0];
     // no static copy of a mark in the phone bands: only the stage, moved between bands, shows one
     assert.doesNotMatch(section, /journey-slot-mark/);
-    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-symbol.webp', 'ammn-lockup.svg']) {
+    for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-lockup.webp', 'ammn-lockup.svg']) {
       assert.equal((section.match(new RegExp(`<img[^>]*src="/images/logos/${file}"`, 'g')) || []).length, 1, file);
     }
     // the overlays are kept out of the site's scroll-reveal observer, which would offset them
     assert.doesNotMatch(section.match(/<div class="journey-reveals"[\s\S]*?<\/div>/)[0], /data-reveal/);
-    assert.equal((section.match(/data-mark="(moe|sdaia|tuwaiq|ammn|na)"/g) || []).length, 5);
+    assert.equal((section.match(/data-mark="(moe|sdaia|tuwaiq|ammn)"/g) || []).length, 4);
+    assert.doesNotMatch(section, /journey-end|data-mark="na"/);
   }
 });
 

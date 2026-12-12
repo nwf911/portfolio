@@ -8,15 +8,15 @@
 // organization's own mark (see brandProfiles in content/journey.mjs and journey.js).
 // Colours are scene colours chosen for this page; they are not certified brand colours.
 
-export const order = ['intro', 'moe', 'sdaia', 'tuwaiq', 'ammn', 'na'];
+// The journey ends on AMMN: the page goes straight on to Projects.
+export const order = ['intro', 'moe', 'sdaia', 'tuwaiq', 'ammn'];
 
 export const worlds = {
-  intro: { bg: '#ffffff', shape: 'disc', colors: ['#07a869', '#3d7eb9', '#0da9a6', '#15445a'] },
+  intro: { bg: '#1c1d20', shape: 'disc', colors: ['#07a869', '#3d7eb9', '#0da9a6', '#7fb6e6'] }, // the page's dark ground
   moe: { bg: '#15445a', shape: 'disc', colors: ['#3fc79a', '#7fb6e6', '#39c6c2', '#ffffff'] }, // dark, for the white mark
-  sdaia: { bg: '#0f173b', shape: 'triangle', colors: ['#3a55a8', '#7c66c4', '#25ad8c', '#f28b38'] },
-  tuwaiq: { bg: '#f4f1fd', shape: 'block', colors: ['#4931af', '#8a68e6', '#7adbd1'] }, // pale, for the purple mark
-  ammn: { bg: '#eef6f6', shape: 'disc', colors: ['#2453be', '#20d83c', '#56b8ab', '#ffffff'], line: '#56b8ab', lineStrong: '#2453be' },
-  na: { bg: '#ffffff', shape: 'block', ink: '#1c1d20', accent: '#455ce9' },
+  sdaia: { bg: '#273470', shape: 'triangle', colors: ['#3a55a8', '#7c66c4', '#25ad8c', '#f28b38'] },
+  tuwaiq: { bg: '#ebe5fc', shape: 'block', colors: ['#4931af', '#8a68e6', '#7adbd1'] }, // a pale tint of the symbol's purple, for the purple mark
+  ammn: { bg: '#e8effc', shape: 'disc', colors: ['#2453be', '#20d83c', '#56b8ab', '#ffffff'], line: '#56b8ab', lineStrong: '#2453be' },
 };
 
 // Fewer fragments on small screens.
@@ -33,11 +33,6 @@ export function seeded(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-const glyphs = {
-  N: ['X...X', 'XX..X', 'X.X.X', 'X.X.X', 'X..XX', 'X...X', 'X...X'],
-  A: ['.XXX.', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
-};
 
 // How many blocks each column of the Tuwaiq mountain gets: two peaks, stepped, adding up to `total`.
 function mountain(cols, total) {
@@ -120,17 +115,7 @@ export function compose(name, { cols, rows }) {
     });
   }
 
-  // 'na': the letters N and A in dots and a blue full stop; every other fragment folds into the stop.
-  const step = 0.125;
-  const cells = [];
-  [glyphs.N, glyphs.A].forEach((glyph, letter) => glyph.forEach((line, r) => [...line].forEach((mark, c) => {
-    if (mark === 'X') cells.push({ x: (letter * 6 + c - 6) * step, y: (3 - r) * step, r: step * 0.36, color: world.ink, on: true });
-  })));
-  const stop = { x: 5.25 * step, y: -3 * step, r: step * 0.46, color: world.accent };
-  const out = Array.from({ length: count }, () => ({ ...stop, r: step * 0.2, on: false }));
-  cells.forEach((cell, n) => { out[Math.floor(n * (count - 1) / cells.length)] = cell; });
-  out[count - 1] = { ...stop, on: true };
-  return out;
+  throw new Error(`No picture for "${name}"`);
 }
 
 // The lines of the AMMN network, as pairs of fragment numbers: along each row inside

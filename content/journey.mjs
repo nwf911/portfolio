@@ -6,6 +6,9 @@
 export const journey = {
   lede: { en: 'Different environments. An evolving perspective.', ar: 'بيئات مختلفة، ومنظور يتطور باستمرار.' },
   label: { en: 'Experience journey', ar: 'رحلة الخبرات' },
+  // the opening screen: the four organizations side by side, then the way into the first chapter
+  coverLabel: { en: 'The four chapters', ar: 'الفصول الأربعة' },
+  explore: { en: 'Explore the journey', ar: 'استكشف الرحلة' },
   skip: { en: 'Skip to projects', ar: 'انتقل إلى المشاريع' },
   skipShort: { en: 'Projects', ar: 'المشاريع' }, // shown instead on the narrowest phones; the full label stays for screen readers
   still: { en: 'Still view', ar: 'عرض ثابت' },
@@ -74,8 +77,7 @@ export const journey = {
 //           script also centres each mark on its ink, not its box (see placeOf in journey.js):
 //           `wide` its width as a share of the scene column beside the text, `phone` as a
 //           share of the phone's scene band, `tall` the most it may take of the screen's
-//           height, `most` a cap in CSS pixels for a raster that must not be blown up (Tuwaiq: its
-//           native 296 px; only a 296 x 207 file exists, see `status`)
+//           height, `most` an optional cap in CSS pixels for a raster that must not be blown up
 // `sha256` is the first 16 hex digits of the file's checksum. Permission to show each mark
 // on a personal portfolio has not been confirmed by its owner; see `status`.
 export const brandProfiles = {
@@ -94,11 +96,13 @@ export const brandProfiles = {
     references: ['https://sdaia.gov.sa/', 'https://upmgsa.com/work/sdaia-brand-identity'],
   },
   tuwaiq: {
-    logo: { src: '/images/logos/tuwaiq-symbol.webp', width: 296, height: 207, emblem: [0, 0, 1, 1], align: 'mosaic', shape: 'block', fit: { wide: 0.39, phone: 0.44, tall: 0.3, most: 296 } },
-    format: 'WebP raster, 296 x 207', variant: 'Purple symbol without wordmark, for light backgrounds',
-    source: 'https://tuwaiq.edu.sa/img/logo-v2/logo.webp', retrieved: '2026-12-10', sha256: 'd59c3714341c2cbe',
-    status: 'Official file from the academy website (checksum re-verified 2026-12-10), but a raster: a vector master is still needed, so it is never drawn wider than its native 296 px. /img/logo-v2/logo.svg does not exist; /img/logo.svg only wraps a 3037 x 1311 PNG of the full lockup whose symbol carries an extra inscription, so it is not used without the owner\'s approval. No white variant was found, so this chapter sits on a pale background instead of purple.',
-    references: ['https://www.genebranding.com/tuwaiq/'],
+    // the full lockup: Arabic and English wordmarks with the purple symbol; the fragments line up
+    // on the symbol only (its right 28%)
+    logo: { src: '/images/logos/tuwaiq-lockup.webp', width: 1400, height: 281, emblem: [0.723, 0.011, 0.998, 0.989], align: 'mosaic', shape: 'block', fit: { wide: 0.72, phone: 0.9, tall: 0.2 } },
+    format: 'WebP raster with transparency, 1400 x 281', variant: 'Lockup: Arabic and English wordmarks in near-black with the purple symbol, for light backgrounds',
+    source: 'Supplied by the site owner on 2026-12-12 (a 3038 x 1311 transparent PNG, sha256 0472c4b4e6619f55): only cropped to its ink and scaled down, colours untouched', retrieved: '2026-12-12', sha256: '1f138eb963435d06',
+    status: 'The owner chose this lockup for every place the Tuwaiq mark appears (2026-12-12). It replaces the symbol-only file from the academy website (/images/logos/tuwaiq-symbol.webp, kept in the repository). A vector master is still preferable.',
+    references: ['https://tuwaiq.edu.sa/', 'https://www.genebranding.com/tuwaiq/'],
   },
   ammn: {
     logo: { src: '/images/logos/ammn-lockup.svg', width: 115, height: 48, emblem: [0.55, 0, 1, 1], align: 'mosaic', shape: 'block', fit: { wide: 0.62, phone: 0.78, tall: 0.27 } },

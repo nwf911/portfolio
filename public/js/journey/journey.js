@@ -1,6 +1,6 @@
 // The moving view of the journey on /experience. One WebGL scene, one camera and one
 // set of fragments carry four organizations: discs (Ministry of Education) become
-// triangles (SDAIA), blocks (Tuwaiq) and connected nodes (AMMN), then the dots of "NA.".
+// triangles (SDAIA), blocks (Tuwaiq) and connected nodes (AMMN).
 //
 // Each chapter ends on the organization's own mark. The fragments first arrive as that
 // chapter's picture (motifs.js), then line up on places read from the logo file itself,
@@ -18,7 +18,7 @@
 // track (travel to the chapter, line up on its mark, show the mark); scrolling back plays
 // the same track backwards. Nothing is locked or snapped.
 // Shapes: motifs.js. Markup: templates/journey.mjs. Styles: styles/journey.css.
-import { order, worlds, grid, compose, links, seeded } from './motifs.js';
+import { order, worlds, grid, compose, links, seeded } from './motifs.js?v=25'; // versioned with journey.js, so a change to the pictures is never served stale
 
 const root = document.querySelector('[data-journey]');
 const canvas = root?.querySelector('canvas');
@@ -32,7 +32,7 @@ const DISTANCE = 6; // from a chapter's viewpoint to its picture
 const FIELD = 30 * Math.PI / 180; // the camera's vertical angle of view
 const STRIDE = 11; // how far apart the chapters stand
 // Which way each state's viewpoint faces, in degrees: the path turns between chapters.
-const facing = { intro: [30, 9], moe: [0, 0], sdaia: [-26, 5], tuwaiq: [22, -7], ammn: [-18, 4], na: [0, 0] };
+const facing = { intro: [30, 9], moe: [0, 0], sdaia: [-26, 5], tuwaiq: [22, -7], ammn: [-18, 4] };
 const forms = { disc: [1, 0, 0], triangle: [0, 1, 0], block: [0, 0, 1] };
 
 // ---- small maths ----
@@ -218,30 +218,15 @@ function setUp() {
 }
 
 // ---- reading the marks ----
-// Draw a logo file (or the site's own "NA." in its font) small and keep its pixels.
+// Draw a logo file small and keep its pixels.
 function read(name) {
   const element = reveals[name], board = document.createElement('canvas');
   const pen = board.getContext('2d', { willReadFrequently: true });
   try {
-    if (name === 'na') {
-      const style = getComputedStyle(element), dot = getComputedStyle(element.firstElementChild).color, tall = 150;
-      const font = `${style.fontWeight} ${tall}px ${style.fontFamily}`, spacing = `${parseFloat(style.letterSpacing) / parseFloat(style.fontSize) * tall || 0}px`;
-      const set = () => { pen.font = font; if ('letterSpacing' in pen) pen.letterSpacing = spacing; };
-      set();
-      const letters = pen.measureText('NA').width, all = pen.measureText('NA.');
-      board.width = Math.ceil(all.width); board.height = tall;
-      set(); // sizing the canvas clears its settings
-      // where a line of height 1 puts the baseline, so the canvas and the page element agree
-      const line = (tall - all.fontBoundingBoxAscent - all.fontBoundingBoxDescent) / 2 + all.fontBoundingBoxAscent;
-      pen.fillStyle = style.color; pen.fillText('NA', 0, line);
-      pen.fillStyle = dot; pen.fillText('.', letters, line);
-      marks[name] = { emblem: [0, 0, 1, 1], align: 'mosaic', shape: 'block', tall };
-    } else {
-      if (!element.naturalWidth) return;
-      board.width = 440; board.height = Math.round(440 * element.height / element.width);
-      pen.drawImage(element, 0, 0, board.width, board.height);
-      marks[name] = { emblem: element.dataset.emblem.split(',').map(Number), align: element.dataset.align, shape: element.dataset.shape };
-    }
+    if (!element.naturalWidth) return;
+    board.width = 440; board.height = Math.round(440 * element.height / element.width);
+    pen.drawImage(element, 0, 0, board.width, board.height);
+    marks[name] = { emblem: element.dataset.emblem.split(',').map(Number), align: element.dataset.align, shape: element.dataset.shape };
     const pixels = pen.getImageData(0, 0, board.width, board.height).data;
     // the ink's centre of mass, as a share of the box: where the eye places the mark's middle
     let sx = 0, sy = 0, ink = 0;
@@ -310,7 +295,7 @@ function cellsOf(mark, most) {
 // much of their box they fill, so each has its own size (`fit` in brandProfiles).
 const fits = root ? Object.fromEntries([...root.querySelectorAll('[data-mark]')].map(element => [element.dataset.mark, JSON.parse(element.dataset.fit || '{}')])) : {};
 function placeOf(name, n, across, down) {
-  const whole = name === 'intro' || name === 'na';
+  const whole = name === 'intro';
   const mark = marks[name], fit = fits[name] || {}, ratio = mark ? mark.width / mark.height : 2;
   if (compactScreen.matches) {
     // The floating menu button stands over a top corner of the band while it holds: the mark
@@ -370,8 +355,7 @@ function arrange() {
       const w = spot.mark, h = w * mark.height / mark.width, wide = w * perPixel / unitSize;
       const left = (spot.x - w / 2).toFixed(1) + 'px', top = (spot.y - h / 2).toFixed(1) + 'px';
       element.style.left = left; element.style.top = top;
-      if (name === 'na') element.style.fontSize = (h * 150 / mark.height).toFixed(2) + 'px';
-      else { element.style.width = w.toFixed(1) + 'px'; element.style.height = h.toFixed(1) + 'px'; }
+      element.style.width = w.toFixed(1) + 'px'; element.style.height = h.toFixed(1) + 'px';
       // each fragment's place on the emblem, at the depth it already has
       const cells = cellsOf(mark, count), per = wide / mark.width;
       const grow = mark.shape === 'triangle' ? 1.12 : 1 / 0.94; // so discs keep their radius and blocks meet edge to edge
@@ -414,7 +398,8 @@ const holds = (() => {
   return out;
 })();
 const rest = k => (k ? holds[k][0] + holds[k][2] * 1.25 : 0.3); // the intro rests with its dots just scattered into view
-const PACE = 0.74; // track units a second: about 2.2 s from one chapter at rest to the next
+// track units a second: about 1 s from one chapter at rest to the next (the page moves in slides)
+const PACE = 1.6, BRAKE = 5;
 
 // Where the chapters are on the page: `starts` are where each chapter (and the closing
 // stretch) begins, `stops` the page positions that put each chapter's text in its place.
@@ -431,10 +416,7 @@ function measure() {
     line = view * 0.55;
     for (const band of slots.slice(1)) {
       const scene = band.parentNode, run = scene.offsetHeight - band.offsetHeight;
-      // the close is the site's own mark, not an organization's: it is asked for as soon as its
-      // band comes into the lower part of the screen, so "NA." has formed before Projects scroll in
-      const early = band === slots[slots.length - 1] ? view * 0.15 : 0;
-      starts.push(top(scene) - early); stops.push(top(scene) + run - 1);
+      starts.push(top(scene)); stops.push(top(scene) + run - 1);
     }
     for (const chapter of chapters) chapter.style.removeProperty('--journey-top');
   } else {
@@ -448,13 +430,11 @@ function measure() {
       chapter.style.setProperty('--journey-top', hold + 'px');
       holdTops.push(hold); starts.push(top(chapter)); stops.push(top(chapter) - hold);
     }
-    const end = top(root.querySelector('.journey-end'));
-    starts.push(end); stops.push(end - view * 0.2);
   }
   range = [top(root) - view * 0.5, top(root) + root.offsetHeight - view];
 }
 
-// The state the page position y asks for: 0 before the first chapter, then one per chapter, then "NA.".
+// The state the page position y asks for: 0 before the first chapter, then one per chapter.
 const chosen = y => starts.reduce((n, start) => n + (start - y <= line ? 1 : 0), 0);
 
 // Which state the scene is in at page position y: [from, to, how far between them].
@@ -493,7 +473,7 @@ const copyOf = frame => ({ ...frame, at: frame.at.map(p => [...p]), half: frame.
 
 // The chapter the page asks for and the one the scene presents are kept apart: the scene may
 // still be leaving one organization while the reader has reached the next.
-//   requested       the state the page position asks for (0 intro, 1-4 chapters, 5 "NA.")
+//   requested       the state the page position asks for (0 intro, 1-4 chapters)
 //   presented       the state whose identity is on screen (the one held, or the nearer end of a stretch)
 //   from, to        the stretch being travelled (equal while a state holds)
 //   phase           arrival | formation | reveal | reading | departure | transit
@@ -645,11 +625,14 @@ function draw(y) {
   root.style.setProperty('--journey-bg', hex);
   root.style.setProperty('--journey-ink', light ? '#1c1d20' : '#ffffff');
   root.style.setProperty('--journey-p', journeyState.scrollProgress.toFixed(4));
-  const current = requested; // the chapter the page is on, whether or not the scene has caught up
+  // the chapter the page is on, whether or not the scene has caught up; none once the journey has
+  // left the screen (Projects and below), so the other language does not open on the last chapter
+  const past = root.getBoundingClientRect().bottom < innerHeight * 0.5;
+  const current = past ? -1 : requested;
   if (current !== shownChapter) {
     shownChapter = current;
     // the other language opens on the same chapter
-    const key = order[current], hash = current > 0 && current < order.length - 1 ? '#journey-' + key : '';
+    const key = order[current], hash = current > 0 ? '#journey-' + key : '';
     for (const link of languageLinks) link.href = link.href.split('#')[0] + hash;
   }
   navLinks.forEach((link, k) => (k + 1 === current ? link.setAttribute('aria-current', 'step') : link.removeAttribute('aria-current')));
@@ -682,8 +665,8 @@ function tick(time) {
   if (shown === null) { shown = want ? goal : 0; speed = 0; route = null; aimed = want; }
   if (want !== aimed) { retarget(want); aimed = want; }
   const dt = Math.min(0.05, lastTime ? (time - lastTime) / 1000 : 0.016), gap = goal - shown, far = Math.abs(gap);
-  const wanted = Math.sign(gap) * Math.min(PACE * Math.max(1, far / 1.7), Math.sqrt(2 * 2.2 * far) + 0.02);
-  speed += (wanted - speed) * Math.min(1, dt * 7);
+  const wanted = Math.sign(gap) * Math.min(PACE * Math.max(1, far / 1.7), Math.sqrt(2 * BRAKE * far) + 0.02);
+  speed += (wanted - speed) * Math.min(1, dt * 10);
   shown = far < 0.002 || (gap > 0) !== (goal - (shown + speed * dt) > 0) ? goal : shown + speed * dt;
   if (shown === goal) speed = 0;
   // a changed course ends once the scene is back on the track proper
@@ -758,8 +741,7 @@ function build() {
   try { ready = setUp(); } catch { ready = false; }
   if (!ready) { if (modeButton) modeButton.hidden = true; return still(); }
   for (const [name, element] of Object.entries(reveals)) {
-    if (name === 'na') document.fonts?.ready.then(() => { read(name); layout(); });
-    else if (element.complete) read(name);
+    if (element.complete) read(name);
     else element.addEventListener('load', () => { read(name); layout(); }, { once: true });
   }
   layout();
@@ -840,5 +822,25 @@ if (viewer && typeof viewer.showModal === 'function') {
   viewer.addEventListener('close', () => {
     if (Math.abs(scrollY - kept) > 1) jump(kept);
     opener?.focus({ preventScroll: true });
+  });
+}
+
+// The opening screen (journeyCover in templates/journey.mjs). Its slices open once, by CSS;
+// until they have settled (about 2 s) they take no taps, while "Explore the journey" works from
+// the start. Every link on it goes the way the chapter list goes: in the moving view to the
+// chapter's resting place, otherwise to the chapter itself.
+const cover = document.querySelector('[data-journey-cover]');
+if (cover) {
+  const scene = cover.querySelector('.journey-cover-scene');
+  if (scene && !reduceMotion.matches) {
+    scene.dataset.playing = '';
+    setTimeout(() => scene.removeAttribute('data-playing'), 1900);
+  }
+  cover.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#journey-"]');
+    const chapterLink = link && navLinks.find(item => '#journey-' + item.dataset.to === link.getAttribute('href'));
+    if (!chapterLink || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    chapterLink.click();
   });
 }

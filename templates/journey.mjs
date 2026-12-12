@@ -20,6 +20,28 @@ function plate(key, label) {
   </svg>`;
 }
 
+// The opening screen of /experience: the page heading, then the four organizations as cards,
+// each its official mark on its own colour with its number and name and each a link to its
+// chapter, over soft glows of their colours that rise out of the page's dark ground and fade into
+// it (no frame, no edge); then the way into the first chapter. Without scripts or with reduced
+// motion it is simply this final picture; otherwise the glows come up and the cards rise, once.
+export function journeyCover(lang, { title, lede }) {
+  const { l } = lang;
+  const cards = journey.chapters.map((chapter, index) => {
+    const { src, width, height } = brandProfiles[chapter.key].logo;
+    const art = `<img class="journey-cover-logo" src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
+    return `<li class="journey-cover-card" data-key="${chapter.key}"><a href="#journey-${chapter.key}" data-cover-to="${chapter.key}"><span class="journey-cover-art">${art}</span><span class="journey-cover-name"><span>0${index + 1}</span> ${l(chapter.name)}</span></a></li>`;
+  }).join('');
+  return `<section class="journey-cover" aria-labelledby="journey-cover-title" data-journey-cover>
+      <div class="wrap inside journey-cover-head"><h1 id="journey-cover-title">${l(title)}<span class="period">.</span></h1><p class="lede">${l(lede)}</p></div>
+      <div class="wrap journey-cover-stage">
+        <div class="journey-cover-glow" aria-hidden="true">${journey.chapters.map(({ key }) => `<span data-key="${key}"></span>`).join('')}</div>
+        <ol class="journey-cover-scene" aria-label="${l(journey.coverLabel)}">${cards}</ol>
+      </div>
+      <p class="wrap journey-cover-go"><a class="journey-explore" href="#journey-${journey.chapters[0].key}" data-journey-explore>${l(journey.explore)} <span aria-hidden="true">↓</span></a></p>
+    </section>`;
+}
+
 export function journeySection(lang) {
   const { t, l } = lang;
   const credential = id => credentials.find(item => item.id === id);
@@ -50,14 +72,14 @@ export function journeySection(lang) {
     const { role, employer, period, details } = facts(chapter);
     return `<article class="journey-chapter" id="journey-${chapter.key}" data-chapter="${chapter.key}" aria-labelledby="journey-${chapter.key}-name">
         <div class="journey-scene"><div class="journey-slot">${plate(chapter.key, l(chapter.picture))}</div></div>
-        <div class="journey-copy">
+        <div class="journey-copy"><div class="journey-glass">
           <p class="journey-kind"><span>0${index + 1}</span> / ${l(journey.kinds[chapter.kind])} · ${l(chapter.theme)}</p>
           <h2 id="journey-${chapter.key}-name" tabindex="-1">${l(chapter.name)}</h2>
           <p class="journey-role"><strong>${role}</strong><span>${employer}</span></p>
           <p class="journey-period">${period}</p>
           ${details.length ? `<ul>${details.map(item => `<li>${item}</li>`).join('')}</ul>` : ''}
           ${evidence(chapter)}
-        </div>
+        </div></div>
       </article>`;
   }).join('');
 
@@ -71,12 +93,11 @@ export function journeySection(lang) {
       <div class="journey-stage">
         <div class="journey-frame" aria-hidden="true"><div class="journey-visual"></div></div>
         <canvas aria-hidden="true"></canvas>
-        <div class="journey-reveals" aria-hidden="true">${reveals}<span class="journey-reveal journey-reveal-na brand" data-mark="na">NA<span>.</span></span></div>
+        <div class="journey-reveals" aria-hidden="true">${reveals}</div>
       </div>
       <div class="journey-chapters">
         <div class="journey-lead" aria-hidden="true"><div class="journey-scene"><div class="journey-slot"></div></div></div>
         ${chapters}
-        <div class="journey-end" aria-hidden="true"><div class="journey-scene"><div class="journey-slot"></div></div></div>
       </div>
       <nav class="journey-nav" aria-label="${l(journey.label)}">
         <ol>${journey.chapters.map((chapter, index) => `<li><a href="#journey-${chapter.key}" data-to="${chapter.key}"><span>0${index + 1}</span> <span class="journey-nav-name">${l(chapter.short)}</span></a></li>`).join('')}</ol>

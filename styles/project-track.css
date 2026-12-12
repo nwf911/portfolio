@@ -1,0 +1,199 @@
+.project-track {
+  --track-rule: color-mix(in srgb, currentColor 22%, transparent);
+  --track-muted: color-mix(in srgb, currentColor 79%, transparent);
+  --track-top: clamp(4.75rem, 13vh, 7rem);
+  --track-step: clamp(15rem, 45svh, 31rem);
+  background: var(--paper);
+  color: var(--ink);
+  padding-block: clamp(4.75rem, 8vw, 8.5rem) clamp(3rem, 7vw, 6rem);
+}
+.project-track [hidden] { display: none; }
+.track-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .45rem 2rem;
+  padding-block-end: clamp(.85rem, 2vw, 1.6rem);
+  border-block-end: 1px solid var(--track-rule);
+}
+.track-title { overflow: clip; }
+.track-title h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.7rem, 7vw, 6rem);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 1.04;
+  margin: 0;
+}
+html[lang="ar"] .track-title h2 { font-family: inherit; letter-spacing: normal; line-height: 1.25; }
+.track-modes, .track-controls { display: flex; align-items: center; gap: .8rem; }
+.track-modes-sidebar { display: none; }
+.project-track button {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: .5rem .05rem;
+  min-block-size: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+.track-modes button, .track-controls button, .track-explore { font-size: .83rem; }
+.track-modes button[aria-pressed="true"] { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .42em; }
+.track-modes button[aria-pressed="false"], .track-controls button[aria-disabled="true"] { color: var(--track-muted); }
+.track-controls button[aria-disabled="true"] { opacity: .68; cursor: default; }
+.track-layout { padding-block-start: clamp(1rem, 3vw, 2.4rem); }
+.track-stop { display: none; }
+.track-sidebar nav { display: block; }
+.track-sidebar ol { list-style: none; margin: 0; padding: 0; }
+.track-sidebar li { border-block-end: 1px solid var(--track-rule); }
+.track-sidebar a {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.2em 1fr;
+  min-block-size: 44px;
+  color: var(--track-muted);
+  text-decoration: none;
+}
+.track-sidebar a::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: -1px;
+  inline-size: 100%;
+  block-size: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .38s var(--ease);
+}
+[dir="rtl"] .track-sidebar a::after { transform-origin: right; }
+.track-sidebar a[aria-current] { color: var(--ink); font-weight: 700; }
+.track-sidebar a:is(:hover, [aria-current]) { text-decoration: none; }
+.track-sidebar a[aria-current]::after, .track-sidebar a:hover::after { transform: scaleX(1); }
+.track-sidebar bdi, .track-label, .track-count, .track-number, .track-cover-number { font-size: .75rem; font-variant-numeric: tabular-nums; }
+.track-sidebar a bdi { justify-self: start; }
+.track-label { display: flex; flex-wrap: wrap; gap: .4em; color: var(--track-muted); text-transform: uppercase; margin-block-end: .5rem; }
+.track-count { white-space: nowrap; }
+.track-controls { justify-content: space-between; }
+.track-stage { display: grid; gap: clamp(1rem, 4vw, 3rem); }
+.track-project { min-inline-size: 0; scroll-margin-block-start: 4.5rem; }
+.track-cover { position: relative; display: block; text-decoration: none; }
+.track-cover .project-art { aspect-ratio: 3 / 2; }
+.track-cover-number, .track-cover-action {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  color: inherit;
+}
+.track-cover-action { display: none; inset-inline: auto 1rem; font-size: .8rem; }
+.track-caption { border-block-end: 1px solid var(--track-rule); padding-block: .9rem; }
+.track-caption h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 3.25rem);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.05;
+  margin: 0;
+}
+html[lang="ar"] .track-caption h3 { font-family: inherit; letter-spacing: normal; line-height: 1.2; }
+.track-identity { display: flex; align-items: baseline; gap: .65rem; }
+.track-identity p, .track-summary { font-size: .9rem; line-height: 1.55; margin-block: .35rem 0; }
+.track-identity p { color: var(--track-muted); }
+.track-explore { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; text-underline-offset: .25em; white-space: nowrap; }
+[dir="rtl"] .track-explore span { transform: scaleX(-1); }
+.track-cover:focus-visible { outline-offset: -4px; }
+.project-track[data-mode="index"] .track-cover { display: none; }
+.project-track[data-mode="index"] .track-stage { gap: 0; }
+.project-track[data-mode="index"] .track-caption { padding-block: clamp(.8rem, 3vw, 2rem); }
+.project-track[data-mode="index"] .track-project:focus { outline-offset: 3px; }
+
+@media (min-width: 900px) {
+  .track-modes-header { display: none; }
+  .track-modes-sidebar { display: flex; border-block-start: 1px solid var(--track-rule); margin-block-start: .6rem; }
+  .track-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: clamp(1.5rem, 4vw, 4rem); }
+  .project-track[data-mode="index"] .track-sidebar { position: sticky; inset-block-start: var(--track-top); align-self: start; }
+  .track-summary { max-inline-size: 51ch; }
+  .track-caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; }
+  .track-summary { grid-row: 2; }
+  .track-explore { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+}
+
+@media (min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference) {
+  .project-track[data-mode="exhibition"] .track-runway::after { content: ""; display: block; block-size: calc(var(--track-step) * var(--track-intervals, 0)); }
+  .project-track[data-mode="exhibition"] .track-layout { position: sticky; inset-block-start: var(--track-top); }
+  /* The Experience page rests on slides (scroll snapping in journey.css). Each project after the
+     first gets its own resting point, exactly where project-track.js shows it whole, so scrolling,
+     Space and Page Up/Down stop on every project and the last one can be reached in full; the
+     first rests on the section's own top. */
+  /* one screen of scroll per project, like the journey's chapters: a Page Down or a swipe of the
+     touchpad moves one screen, so it stops on the next project instead of passing it */
+  .project-track { --track-step: 100vh; --track-step: 100svh; }
+  /* the section rests on its top through its heading: the section itself, taller than the screen,
+     would let the page come to rest anywhere inside it (journey.css makes it a resting area) */
+  html:has(.journey.is-live) #projects.project-track[data-mode="exhibition"] { scroll-snap-align: none; }
+  .project-track[data-mode="exhibition"] .track-header { scroll-snap-align: start; scroll-margin-block-start: clamp(4.75rem, 8vw, 8.5rem); }
+  .project-track[data-mode="exhibition"] .track-runway { position: relative; }
+  .project-track[data-mode="exhibition"] .track-stop { display: block; position: absolute; inset-inline-start: 0; inset-block-start: calc(var(--track-step) * var(--track-stop, 1)); inline-size: 1px; block-size: 1px; pointer-events: none; scroll-margin-block-start: var(--track-top); scroll-snap-align: start; }
+  .project-track[data-mode="exhibition"] .track-stage {
+    display: grid;
+    grid-template-areas: "track";
+    overflow: clip;
+    padding: 4px;
+    margin: -4px;
+  }
+  .project-track[data-mode="exhibition"] .track-project {
+    grid-area: track;
+    inline-size: 72%;
+    align-self: start;
+    justify-self: center;
+    translate: var(--track-offset, 0%);
+    visibility: var(--track-visibility, hidden);
+    z-index: var(--track-layer, 0);
+  }
+  .project-track[data-mode="exhibition"] .track-cover {
+    transform: scale(var(--track-scale, 1));
+    opacity: var(--track-emphasis, 1);
+    will-change: transform;
+  }
+  .project-track[data-mode="exhibition"] .track-cover .project-art { aspect-ratio: auto; block-size: clamp(15rem, 48svh, 36rem); }
+  .project-track[data-mode="exhibition"] .track-caption { visibility: hidden; }
+  .project-track[data-mode="exhibition"] .is-track-current .track-caption { visibility: visible; animation: track-caption-in .24s var(--ease) both; }
+  .project-track[data-mode="exhibition"] .track-project:not(.is-track-current) .track-cover:hover { opacity: 1; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .is-track-current .track-cover:hover .track-cover-action,
+  .is-track-current .track-cover:focus-visible .track-cover-action { display: block; }
+}
+
+@media (max-width: 899px) {
+  .track-layout { display: block; }
+  .track-sidebar { margin-block-end: .55rem; }
+  .project-track[data-mode="exhibition"] .track-sidebar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    background: var(--paper);
+    padding-inline-end: 4rem;
+  }
+  .project-track[data-mode="exhibition"] .track-sidebar nav { display: none; }
+  .track-stage { gap: 1.75rem; }
+  .track-modes { margin-inline-start: auto; }
+  .track-caption { padding-block: .65rem; }
+  .track-cover { transform: scale(var(--track-scale, 1)); transform-origin: center; }
+  .track-cover .project-art { aspect-ratio: 1.72; }
+  .track-cover-number { inset-block-start: .65rem; inset-inline-start: .75rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track-entered .track-title h2 { animation: track-title-in .74s var(--ease) both; }
+  .track-entered .track-sidebar li { animation: track-caption-in .55s var(--ease) backwards; animation-delay: calc(100ms + 75ms * var(--track-item, 0)); }
+  .track-entered .track-stage { animation: track-stage-in .95s var(--ease) both; }
+  .track-mode-changing .track-stage { animation: track-mode-in .36s var(--ease) both; }
+  @keyframes track-title-in { from { transform: translateY(105%); } }
+  @keyframes track-caption-in { from { opacity: .45; transform: translateY(.5rem); } }
+  @keyframes track-stage-in { from { transform: scale(.94); clip-path: inset(0 7%); } to { transform: scale(1); clip-path: inset(-4px); } }
+  @keyframes track-mode-in { from { opacity: .55; transform: scale(.985); } }
+}

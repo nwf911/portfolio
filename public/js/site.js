@@ -223,6 +223,10 @@ function projectArtwork(from, to) {
   const [, language = '', slug] = sourceProject || targetProject;
   const listing = (sourceProject ? target : source).replace(/\/$/, '') || '/';
   const home = language ? '/' + language.slice(0, -1) : '/';
+  if (listing === '/' + language + 'experience') {
+    return document.querySelector('#projects[data-mode="exhibition"] #project-' + CSS.escape(slug) + '.is-track-current [data-project-art]') ||
+      (sourceProject ? null : document.querySelector('.project-detail [data-project-art="' + CSS.escape(slug) + '"]'));
+  }
   if (listing !== home && listing !== '/' + language + 'work') return null;
   return document.querySelector('[data-project-art="' + CSS.escape(slug) + '"]');
 }
