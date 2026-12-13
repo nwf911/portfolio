@@ -434,6 +434,9 @@ html[data-handoff]::view-transition-new(journey-mark) { animation: journey-mark-
   .journey-cover-glow span { animation: journey-cover-glow 1.1s ease-out both; }
 }
 
+/* wide screens with a mouse: smooth-scroll.js (Lenis) keeps the slides itself, so the browser's
+   own snapping and smooth scrolling would only fight it */
+html.has-smooth-scroll { scroll-snap-type: none !important; scroll-behavior: auto !important; }
 /* snapping paused while the page jumps by itself (journey.js, holdSnap) */
 html[data-journey-jump] { scroll-snap-type: none !important; }
 
