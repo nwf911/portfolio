@@ -1,0 +1,46 @@
+/* Projects on the Experience page (templates/project-track.mjs). */
+.project-track {
+  --track-rule: color-mix(in srgb, currentColor 22%, transparent);
+  --track-muted: color-mix(in srgb, currentColor 79%, transparent);
+  background: var(--paper);
+  color: var(--ink);
+  padding-block: clamp(4.75rem, 8vw, 8.5rem) clamp(3rem, 7vw, 6rem);
+}
+.project-track [hidden] { display: none; }
+.project-track .icon { inline-size: 1em; block-size: 1em; flex: none; }
+.track-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .45rem 2rem;
+  padding-block-end: clamp(.85rem, 2vw, 1.6rem);
+  border-block-end: 1px solid var(--track-rule);
+}
+.track-title { overflow: clip; }
+/* the way back to the journey's last chapter: a quiet line above the heading */
+.track-back { display: inline-flex; align-items: center; gap: .5em; flex-basis: 100%; min-block-size: 44px; margin-block-end: .4rem; color: var(--track-muted); font-size: .83rem; text-decoration: none; }
+.track-back:is(:hover, :focus-visible) { color: var(--ink); }
+.track-back .icon { inline-size: 1.1em; block-size: 1.1em; }
+.track-title h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.7rem, 7vw, 6rem);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 1.04;
+  margin: 0;
+}
+html[lang="ar"] .track-title h2 { font-family: inherit; letter-spacing: normal; line-height: 1.25; }
+
+/* the projects themselves: the squeeze carousel (src/components/ui/carousel-squeeze.tsx and .css),
+   rendered here by Astro and woken when it comes into view */
+.track-carousel { padding-block-start: clamp(1rem, 3vw, 2.4rem); }
+
+/* From the journey (journey.js, bridge): the last chapter's colour runs on into the top of this
+   section and the page's own rises over it (--work-in, 0 to 1, from the page position).
+   Only the ground moves: the heading, the projects and their controls are readable and take
+   clicks from the first line that shows. Moving view only (.is-bridged). */
+.project-track.is-bridged { --work-edge: calc((1 - var(--work-in, 1)) * min(9vw, 5rem)); position: relative; isolation: isolate; background: var(--work-from, var(--paper)); }
+/* the page's own colour comes up as one sheet over the last world's: inset and rounded while it
+   rises, square and edge to edge once it arrives (no colour is mixed, so no grey midpoint) */
+.project-track.is-bridged::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--work-edge) * .5); border-start-start-radius: var(--work-edge); border-start-end-radius: var(--work-edge); background: var(--paper); pointer-events: none; }

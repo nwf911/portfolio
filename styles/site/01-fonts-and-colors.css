@@ -8,10 +8,11 @@
 
 /* Arabic font, served from public/fonts/: IBM Plex Sans Arabic (IBM, OFL.txt) in three
    real weights: 400 for text, 500 for interactive titles, 600 for headings. It draws
-   Arabic letters only (unicode-range); Latin words and numbers use the English fonts. */
-@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-500.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-600.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+   Arabic letters and their joiners only (unicode-range; the Proofread effect puts a
+   joiner beside each letter, and Safari drops to the system font without it); Latin words and numbers use the English fonts. */
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-400.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+200C-200D, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-500.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+200C-200D, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/plex-arabic-600.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+200C-200D, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
 
 :root {
   color-scheme: light;

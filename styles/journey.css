@@ -1,0 +1,446 @@
+/* The journey on /experience (templates/journey.mjs, public/js/journey/journey.js).
+   Two presentations of the same markup:
+   - still (the default: no script, reduced motion, no WebGL, or the visitor's choice):
+     each chapter is its picture beside its text, one after another;
+   - moving (.is-live, set by the script): one scene plays from chapter to chapter.
+     Wide screens: the scene fills the screen behind the text, its pictures in the right
+     half of a 12-column frame (.journey-frame, measured by the script) and the text in
+     the left five columns. Phones: the scene is a band of its own above each chapter's
+     text (.journey-slot), never over it.
+   The script sets --journey-bg and --journey-ink to the colour of the scene and a text
+   colour that reads on it. */
+
+/* The Experience page is dark: the site's own near-black (--dark, #1c1d20) is its ground, with
+   light text, so the organizations' colours carry the page. This file loads on that page only;
+   the scene's intro matches the ground in motifs.js. The footer sits a step deeper so it
+   still reads as its own part, and the accent is lifted so links and the full stop stay legible. */
+:root { --paper: #1c1d20; --ink: #eceef2; --muted: #a7abb3; --line: #34363c; --accent: #8593f5; color-scheme: dark; }
+.footer, .footer::before { background: #131417; }
+.footer, .footer a { color: #eceef2; }
+.journey { --journey-bg: var(--paper); --journey-ink: var(--ink); }
+.journey-stage, .journey-lead, .journey-frame { display: none; }
+/* the script's measure of the screen height, in the unit the layout uses (journey.js, viewHeight) */
+.journey-probe { position: absolute; inset-block-start: 0; inline-size: 0; block-size: 100vh; block-size: 100svh; visibility: hidden; pointer-events: none; }
+.journey-chapters { max-width: var(--frame); margin-inline: auto; padding-inline: var(--gutter); }
+.journey-chapter { display: grid; gap: clamp(1.25rem, 3vw, 3rem); padding-block: clamp(2rem, 5vw, 4.5rem); border-block-start: 1px solid var(--line); }
+.journey-plate { display: block; inline-size: 100%; block-size: auto; }
+@media (min-width: 900px) {
+  .journey-chapter { grid-template-columns: 5fr 6fr; align-items: center; }
+  .journey-scene { order: 2; }
+}
+
+/* A chapter's text. Its colours all come from the one text colour. */
+.journey-kind { font-size: .72rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; opacity: .72; }
+.journey-copy h2 { margin-block-start: .55rem; font-size: clamp(2.3rem, 4.1vw, 4.4rem); line-height: .98; letter-spacing: -.045em; }
+:root:not([lang="ar"]) .journey-copy h2 { font-family: var(--font-display); font-weight: 500; }
+/* a chapter link moves focus to the heading for screen readers; the heading is not a control, so
+   no ring is drawn round it (it would cover the line above) */
+.journey-copy h2[tabindex="-1"]:focus { outline: none; }
+.journey-role { display: grid; gap: .2rem; margin-block-start: 1.25rem; font-size: clamp(1.05rem, 1.25vw, 1.25rem); line-height: 1.35; }
+.journey-role strong { font-weight: 600; }
+.journey-role span { opacity: .72; }
+.journey-period { margin-block-start: .5rem; font-size: .78rem; font-variant-numeric: tabular-nums; letter-spacing: .1em; text-transform: uppercase; opacity: .72; }
+/* the duties under a hairline, as the evidence below them is */
+.journey-copy ul { display: grid; gap: .5rem; max-inline-size: 34rem; margin-block-start: 1.15rem; padding: 1.1rem 0 0 1.15rem; border-block-start: 1px solid color-mix(in srgb, currentColor 18%, transparent); line-height: 1.55; }
+.journey-copy li::marker { color: color-mix(in srgb, currentColor 55%, transparent); }
+/* Evidence with a chapter: a document shown at its own proportions, under a hairline that
+   separates it from the role, with its label beside it. The thumbnail keeps the classes of a
+   card on /certificates, so the site's pointer preview follows the mouse over it (and shows
+   it as /certificates does); a click, tap or Enter opens the whole image in .journey-viewer.
+   The link reaches a little beyond the picture (padding taken back by a negative margin),
+   so the preview starts as the pointer comes near it without moving anything. */
+.journey-artifacts { display: grid; gap: 1.1rem; max-inline-size: 34rem; margin-block-start: 1.6rem; padding: 1.1rem 0 0; border-block-start: 1px solid; border-color: color-mix(in srgb, currentColor 22%, transparent); list-style: none; }
+.journey-artifact { display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); gap: 1.25rem; align-items: end; margin: -.55rem; padding: .55rem; border-radius: .6rem; color: inherit; text-decoration: none; transition: background-color .2s var(--ease, ease); }
+.journey-artifact:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 7%, transparent); }
+.journey-artifact .credential-art { display: block; inline-size: 100%; aspect-ratio: auto; padding: 0; background: #ffffff; border-radius: .2rem; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent), 0 .5rem 1.4rem #10121a1f; }
+.journey-artifact .credential-image { block-size: auto; }
+.journey-artifact-caption { display: grid; gap: .3rem; align-content: end; padding-block-end: .15rem; font-size: .9rem; line-height: 1.4; }
+.journey-artifact-caption .journey-artifact-kind { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; opacity: .72; }
+.journey-artifact-source { opacity: .82; }
+.journey-artifact-open { display: inline-flex; align-items: center; gap: .4em; margin-block-start: .55rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.journey-artifact-open .icon { inline-size: 1em; block-size: 1em; flex: none; }
+.journey-artifact:focus-visible { outline: 2px solid currentColor; outline-offset: .1rem; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .journey-artifact:hover .tile-mark { transform: scale(1.045); }
+  .journey-artifact:hover .journey-artifact-open { text-decoration-thickness: 2px; }
+  .journey-artifact:hover .journey-artifact-open .icon { translate: .12em -.12em; }
+  .journey-artifact-open .icon { transition: translate .2s var(--ease, ease); }
+}
+[lang="ar"] .journey-artifact-caption .journey-artifact-kind { letter-spacing: 0; text-transform: none; font-size: .82rem; }
+[dir="rtl"] .journey-artifact-open .icon { scale: -1 1; }
+.journey-viewer { inline-size: min(92vw, 62rem); max-inline-size: none; max-block-size: 94vh; max-block-size: 94dvh; padding: 0; border: 0; border-radius: .4rem; background: #ffffff; color: #1c1d20; overflow: auto; }
+.journey-viewer::backdrop { background: #111319c4; }
+.journey-viewer figure { display: grid; margin: 0; }
+.journey-viewer img { display: block; inline-size: 100%; max-inline-size: 900px; block-size: auto; max-block-size: calc(94dvh - 7rem); margin-inline: auto; object-fit: contain; cursor: zoom-in; }
+/* zoomed: the certificate at its own size, panned by scrolling (or dragging, on a touch screen) */
+.journey-viewer.is-zoomed figure { overflow: auto; max-block-size: calc(94dvh - 7rem); }
+.journey-viewer.is-zoomed img { inline-size: 900px; max-inline-size: none; max-block-size: none; cursor: zoom-out; }
+.journey-viewer figcaption { padding: 1rem 1.25rem 0; font-size: .95rem; }
+.journey-viewer form { display: flex; justify-content: flex-end; gap: .6rem; padding: .75rem 1.25rem 1.1rem; }
+.journey-viewer button { display: inline-flex; align-items: center; gap: .45em; min-block-size: 44px; padding: .5rem 1.1rem; border: 1px solid currentColor; border-radius: 99rem; }
+.journey-viewer button .icon { inline-size: 1.1em; block-size: 1.1em; }
+.journey-viewer .viewer-zoom-out, .journey-viewer.is-zoomed .viewer-zoom-in { display: none; }
+.journey-viewer.is-zoomed .viewer-zoom-out { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey-viewer[open] { animation: viewer-in .23s var(--ease) both; }
+  .journey-viewer[open]::backdrop { animation: viewer-dim .23s ease both; }
+  @keyframes viewer-in { from { opacity: 0; scale: .97; } }
+  @keyframes viewer-dim { from { opacity: 0; } }
+}
+
+/* The journey's bar, at the foot of the screen for the whole journey in the scene's own colour:
+   the four chapters (the current one ringed: it is the station indicator), Projects (filled, the
+   way on), the view (pause: still view; play: moving view) and a small menu with the less
+   frequent ways (back to the introduction, the other language). Nothing in it changes width as
+   the chapter changes, so no item ever moves. The still view shows only the view button. */
+.journey-nav { max-width: var(--frame); margin-inline: auto; padding: 1rem var(--gutter); }
+.journey-nav :is(.journey-stations, .journey-projects, .journey-more-toggle, .journey-progress) { display: none; }
+.journey-nav .icon { inline-size: 1rem; block-size: 1rem; flex: none; }
+.journey-mode { display: inline-flex; align-items: center; gap: .5em; min-block-size: 2.5rem; padding: .4rem 1rem; border: 1px solid currentColor; border-radius: 99rem; background: transparent; color: inherit; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.journey-mode[hidden] { display: none; }
+.journey-mode:is(:hover, :focus-visible) { background: var(--journey-ink, currentColor); color: var(--journey-bg, var(--paper)); }
+[data-view="moving"] .journey-mode-play, [data-view="still"] .journey-mode-pause, .journey-mode:not([data-view]) .journey-mode-play { display: none; }
+/* the small menu: a panel of the site's own menu (dark, hairline edge), standing over the bar's end */
+.journey-more { position: fixed; inset: auto; inset-block-end: calc(3.75rem + env(safe-area-inset-bottom)); inset-inline-end: max(var(--gutter), env(safe-area-inset-right)); min-inline-size: 15rem; margin: 0; padding: .45rem; border: 1px solid #ffffff24; border-radius: 1rem; background: #1c1d20; color: #ffffff; box-shadow: 0 1.4rem 2.8rem -1.2rem rgb(0 0 0 / .7); }
+.journey-more ul { display: grid; gap: .1rem; margin: 0; padding: 0; list-style: none; }
+.journey-more a { display: flex; align-items: center; gap: .75rem; min-block-size: 2.85rem; padding-inline: .85rem; border-radius: .65rem; color: inherit; font-size: .95rem; text-decoration: none; }
+.journey-more a:is(:hover, :focus-visible) { background: #ffffff14; }
+.journey-more .icon { inline-size: 1.05rem; block-size: 1.05rem; opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey-more:popover-open { animation: journey-more-in .22s var(--ease, ease) both; }
+  @keyframes journey-more-in { from { opacity: 0; translate: 0 .5rem; } }
+}
+
+/* While the script decides between the moving and the still view, the chapters keep their place
+   unseen instead of painting in one layout and jumping to the other (a layout shift on load).
+   Without scripting nothing waits, and if the script never runs they appear after 2.5s anyway. */
+@media (scripting: enabled) {
+  .journey:not(.is-decided) > .journey-chapters { visibility: hidden; animation: journey-wait 0s 2.5s forwards; }
+}
+@keyframes journey-wait { to { visibility: visible; } }
+
+/* ---- Moving view ---- */
+.journey.is-live { display: grid; background: var(--journey-bg); color: var(--journey-ink); }
+.is-live > * { grid-area: 1 / 1; min-inline-size: 0; }
+.is-live > .journey-stage { display: block; position: sticky; inset-block-start: 0; align-self: start; block-size: 100vh; block-size: 100svh; overflow: clip; }
+.journey-stage canvas { display: block; inline-size: 100%; block-size: 100%; }
+/* The organizations' own marks, laid over the canvas where the fragments line up; the script sizes and fades them. */
+.journey-reveals { position: absolute; inset: 0; pointer-events: none; direction: ltr; }
+.journey-reveal { position: absolute; left: 0; top: 0; max-inline-size: none; opacity: 0; }
+/* the site's frame in twelve columns; the script reads the right half (left in Arabic) to place each mark */
+.is-live > .journey-stage .journey-frame { display: grid; position: absolute; inset: 0; grid-template-columns: repeat(12, minmax(0, 1fr)); max-width: var(--frame); margin-inline: auto; padding-inline: var(--gutter); visibility: hidden; pointer-events: none; }
+.journey-visual { grid-column: 7 / -1; }
+.is-live > .journey-chapters { position: relative; z-index: 1; inline-size: 100%; }
+.is-live .journey-scene { display: none; }
+/* One screen of scroll for each chapter: reaching it starts the scene playing to it. */
+.is-live .journey-lead { display: block; block-size: 45vh; block-size: 45svh; }
+.is-live .journey-chapter { display: block; min-block-size: 100vh; min-block-size: 100svh; margin-block-end: 0; padding: 0; border: 0; }
+.is-live .journey-chapter:last-of-type { margin-block-end: 0; }
+/* the text holds still beside the scene for as long as its chapter does */
+.is-live .journey-copy { position: sticky; inset-block-start: 17vh; inset-block-start: var(--journey-top, 17svh); inline-size: calc(100% * 5 / 12); max-inline-size: 34rem; opacity: var(--journey-text, 1); }
+/* the pane settles the last few pixels as its text comes in (and lifts away as it goes), so it
+   reads as arriving with its world rather than blinking; text on its way out takes no clicks */
+.is-live .journey-glass { translate: 0 calc((1 - var(--journey-text, 1)) * .75rem); }
+.is-live .journey-chapter[data-unseen] .journey-copy { pointer-events: none; }
+/* space the script adds above the first line where it wraps less than in other chapters, so
+   every heading stands at the same height */
+.is-live .journey-kind { margin-block-start: var(--journey-lift, 0px); }
+
+.is-live > .journey-nav { position: sticky; inset-block-end: 0; z-index: 3; align-self: end; display: flex; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; inline-size: 100%; max-width: none; padding-block: .6rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--journey-bg); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+.is-live .journey-nav :is(.journey-stations, .journey-projects, .journey-more-toggle, .journey-progress) { display: flex; }
+.is-live .journey-stations { gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.is-live .journey-stations a { display: inline-flex; align-items: center; justify-content: center; gap: .6em; min-block-size: 2.5rem; padding-inline: .85rem; border-radius: 99rem; color: inherit; text-decoration: none; opacity: .66; transition: opacity .2s var(--ease, ease), box-shadow .2s var(--ease, ease); }
+.is-live .journey-stations a:is(:hover, :focus-visible) { opacity: 1; }
+.is-live .journey-stations a[aria-current] { opacity: 1; box-shadow: inset 0 0 0 1.5px currentColor; } /* no weight change: the bar must not shift */
+.journey-nav-number { font-variant-numeric: tabular-nums; }
+.is-live .journey-actions { display: flex; align-items: center; gap: .5rem; }
+.is-live .journey-projects { align-items: center; gap: .55em; min-block-size: 2.5rem; padding-inline: 1.1rem .95rem; border-radius: 99rem; background: var(--journey-ink); color: var(--journey-bg); font-weight: 600; text-decoration: none; transition: opacity .2s var(--ease, ease); }
+.is-live .journey-projects:is(:hover, :focus-visible) { opacity: .86; }
+[dir="rtl"] .journey-projects .icon { scale: -1 1; }
+.is-live .journey-mode { padding-inline: .9rem 1rem; border-color: color-mix(in srgb, currentColor 40%, transparent); font-size: inherit; }
+.is-live .journey-more-toggle { display: inline-grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; padding: 0; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.is-live .journey-more-toggle:is(:hover, :focus-visible), .is-live .journey-more-toggle:has(+ :popover-open) { background: var(--journey-ink); border-color: var(--journey-ink); color: var(--journey-bg); }
+.is-live :is(.journey-stations a, .journey-projects, .journey-mode, .journey-more-toggle):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.is-live .journey-progress { display: block; position: absolute; inset: 0 0 auto; block-size: 2px; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 100% no-repeat; opacity: .9; transform: scaleX(var(--journey-p, 0)); transform-origin: 0 0; }
+[dir="rtl"] .is-live .journey-progress { transform-origin: 100% 0; }
+/* (chapters come to rest above the bar: the script leaves its height free, see measure()) */
+.is-live > .journey-nav::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 2px; background: currentColor; opacity: .16; }
+
+/* Phones: each chapter opens with a band for the scene (.journey-scene). The band holds
+   to the top of the screen for a short run (--run) while the mark forms, then leaves with
+   the page exactly as the text arrives under it, so the scene never covers the text.
+   The script moves the one canvas into the band of the chapter being read. The other bands
+   are empty and take the page's own colour: no chapter shows a mark, or a block of its
+   colour, under another chapter's text. */
+@media (max-width: 899.98px) {
+  .journey { --slot: clamp(9rem, 29svh, 16rem); --run: max(16svh, 8.5rem); }
+  .is-live > .journey-stage { display: none; }
+  .is-live .journey-scene { display: block; block-size: calc(var(--slot) + var(--run)); margin-inline: calc(var(--gutter) * -1); }
+  .is-live .journey-slot { position: sticky; inset-block-start: 0; z-index: 1; block-size: var(--slot); overflow: clip; }
+  .is-live .journey-slot .journey-plate { display: none; }
+  .is-live .journey-slot > .journey-stage { display: block; position: absolute; inset: 0; z-index: 1; background: var(--journey-bg); }
+  .is-live .journey-lead { display: block; block-size: auto; }
+  .is-live .journey-chapter { min-block-size: 0; padding-block-end: 2.5rem; }
+  .is-live .journey-copy { position: static; inline-size: auto; max-inline-size: none; padding-block-start: 1.1rem; }
+  /* one row of fixed height: the chapters as numbers (the current one ringed), Projects, the view
+     and the menu as icons */
+  .is-live > .journey-nav { flex-wrap: nowrap; gap: 0 .4rem; block-size: calc(3.25rem + env(safe-area-inset-bottom)); padding-block: 0 env(safe-area-inset-bottom); padding-inline: max(.6rem, env(safe-area-inset-left)) max(.6rem, env(safe-area-inset-right)); font-size: .72rem; letter-spacing: .04em; }
+  .is-live .journey-stations { gap: 0; }
+  .is-live .journey-stations a { min-inline-size: 2.4rem; block-size: 2.4rem; min-block-size: 0; padding-inline: 0; }
+  .is-live .journey-actions { gap: .35rem; }
+  .is-live .journey-nav :is(.journey-nav-name, .journey-mode-label) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .is-live .journey-projects { block-size: 2.4rem; min-block-size: 0; padding-inline: .9rem .75rem; white-space: nowrap; }
+  .is-live :is(.journey-mode, .journey-more-toggle) { inline-size: 2.4rem; block-size: 2.4rem; min-block-size: 0; padding: 0; justify-content: center; }
+  .journey-more { inset-block-end: calc(3.6rem + env(safe-area-inset-bottom)); }
+  .journey-artifact { grid-template-columns: min(13rem, 58%) minmax(0, 1fr); gap: .9rem; }
+}
+@media (max-width: 899.98px) and (max-height: 720px) { .journey { --slot: clamp(7.5rem, 24svh, 16rem); } }
+/* the shortest phones (iPhone SE and smaller): a lower band and closer lines, so most chapters
+   still fit their slide; a longer one runs on and scrolls, its band leaving the screen as it does */
+@media (max-width: 899.98px) and (max-height: 620px) {
+  .journey { --slot: 6.75rem; }
+  .is-live .journey-copy { padding-block-start: .7rem; }
+  .journey-glass { padding: .9rem .95rem 1rem; }
+  .journey-copy h2 { font-size: 1.8rem; }
+  [lang="ar"] .journey-copy h2 { font-size: 1.65rem; line-height: 1.3; }
+  .journey-kind { font-size: .7rem; }
+  .journey-copy ul { font-size: .9rem; gap: .25rem; margin-block-start: .7rem; }
+  .journey-period { margin-block-start: .35rem; }
+}
+@media (max-width: 899.98px) and (orientation: landscape) { .journey { --slot: clamp(8rem, 44svh, 13rem); --run: 8svh; } }
+/* Phones: the band takes the screen's spare height (the script sets --slot), so the text keeps a
+   comfortable size and spacing; the longest chapter (AMMN) scrolls inside its slide */
+@media (max-width: 899.98px) {
+  .journey-copy h2 { font-size: clamp(2rem, 8.6vw, 2.6rem); }
+  .journey-copy ul { gap: .45rem; margin-block-start: 1rem; padding-block-start: .95rem; font-size: 1rem; line-height: 1.5; }
+  [lang="ar"] .journey-copy ul { line-height: 1.75; }
+  .journey-role { margin-block-start: .9rem; }
+}
+
+/* Phones, moving view: the journey reads as slides. The browser's own scroll snapping rests the
+   page on one chapter at a time, at the chapter's rest position (its band held at the top, its
+   text right under it), and each chapter fills the screen above the bar. A swipe stops at every
+   chapter; a chapter longer than the screen scrolls inside its slide. The page top,
+   Projects and the footer are slides too, so nothing is out of reach. */
+@media (max-width: 899.98px) {
+  /* proximity, not mandatory: iOS Safari re-snaps a mandatory page to where it was when its
+     toolbar moves after a scroll the page made (WebKit bug 245722), pulling a tap's destination
+     back; a page that rests near a chapter still settles on it, and one between two stays put */
+  html:has(.journey.is-live) { scroll-snap-type: y proximity; }
+  /* from the last chapter's rest on, free reading: Projects is not pulled back (journey.js, tail) */
+  html[data-journey-tail]:has(.journey.is-live) { scroll-snap-type: y proximity; }
+  html:has(.journey.is-live) :is(.masthead, #projects) { scroll-snap-align: start; }
+  html:has(.journey.is-live) .footer { scroll-snap-align: end; }
+  .is-live .journey-chapter { --bar: calc(3.25rem + env(safe-area-inset-bottom)); padding-block-end: 0; }
+  /* the journey runs on under the bar, so at the last chapter the bar still meets the screen's foot */
+  .is-live > .journey-chapters { padding-block-end: calc(3.25rem + env(safe-area-inset-bottom)); }
+  /* the foot of a slide is the bar's height and a little more, so a long text scrolls clear of it */
+  /* the text is page content on its own organization's colour, edge to edge: readable and
+     tappable wherever the page is, never over another organization's colour (journey.js: steady) */
+  .is-live .journey-copy { --journey-bg: var(--chapter-bg); --journey-ink: var(--chapter-ink); background: var(--journey-bg); color: var(--journey-ink); box-shadow: 0 0 0 100vmax var(--journey-bg); clip-path: inset(0 -100vmax); }
+  .is-live .journey-glass { translate: none; }
+  .is-live .journey-copy { min-block-size: calc(100vh - var(--slot) - var(--bar)); min-block-size: calc(100svh - var(--slot) - var(--bar)); padding-block-end: calc(var(--bar) + .75rem); scroll-margin-block-start: var(--slot); scroll-snap-align: start; }
+}
+
+/* Wider screens, moving view: slides too. The page rests on its top (the cover), on each
+   chapter where its text holds (the script's --journey-top), on Projects and the
+   footer. Each snap area is exactly one screen tall (the margin moved from its foot to its
+   head): a taller one would let the page drift freely inside it instead of stepping. */
+@media (min-width: 900px) {
+  html:has(.journey.is-live) { scroll-snap-type: y mandatory; }
+  html:has(.journey.is-live) :is(.masthead, #projects) { scroll-snap-align: start; }
+  html:has(.journey.is-live) .footer { scroll-snap-align: end; }
+  .is-live .journey-chapter { scroll-snap-align: start; scroll-margin-block: var(--journey-top, 0px) calc(var(--journey-top, 0px) * -1); }
+}
+/* the narrowest phones: Projects as its arrow alone (its name stays for screen readers) */
+@media (max-width: 379.98px) {
+  .is-live .journey-projects span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .is-live .journey-projects { inline-size: 2.4rem; padding: 0; justify-content: center; }
+}
+
+/* Arabic: no capitals or letter spacing, heavier and more open headings. */
+[lang="ar"] :is(.journey-kind, .journey-period, .journey-nav, .journey-mode) { text-transform: none; letter-spacing: 0; }
+[lang="ar"] :is(.journey-kind, .journey-period) { font-size: .9rem; }
+[lang="ar"] .journey-copy h2 { font-size: clamp(2rem, 3.6vw, 3.6rem); font-weight: 600; line-height: 1.35; }
+[lang="ar"] .journey-copy ul { line-height: 1.85; }
+[lang="ar"] .journey-copy ul { padding-inline: 1.15rem 0; }
+[lang="ar"] .is-live > .journey-nav { font-size: .9rem; }
+@media (max-width: 899.98px) { [lang="ar"] .is-live > .journey-nav { font-size: .76rem; } }
+
+
+/* ---- The opening screen (templates/journey.mjs, journeyCover) ----
+   The heading, the four organizations as cards over soft glows of their colours, and the way
+   into the first chapter, together one screen under the site header. There is no frame: the
+   glows rise out of the page's dark ground and fade back into it, with a fine grain so they read
+   as light rather than print. Each card is its official mark on its own colour (the chapter's
+   ground in motifs.js, so every mark keeps its colours and reads clearly) and the link to its
+   chapter. */
+.journey-cover { display: flex; flex-direction: column; gap: clamp(.9rem, 2.6vh, 1.75rem); min-block-size: calc(100vh - 4.4rem); min-block-size: calc(100svh - 4.4rem); padding-block: clamp(1.25rem, 4vh, 3rem) clamp(1rem, 3vh, 2rem); overflow-x: clip; }
+.journey-cover .journey-cover-head { inline-size: 100%; padding-block: 0; }
+:root .journey-cover .journey-cover-head h1 { max-width: none; margin-block: 0 .35rem; font-size: clamp(2.3rem, 5vw, 5rem); }
+.journey-cover .lede { font-size: clamp(1rem, 1.5vw, 1.35rem); max-width: 48ch; color: var(--muted); }
+.journey-cover-stage { position: relative; display: grid; flex: 1; place-items: center; inline-size: 100%; }
+/* the cards and the glows share one grid, so each glow stands behind its own card at any width */
+.journey-cover-scene, .journey-cover-glow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.9rem, 2vw, 1.75rem); inline-size: min(100%, 76rem); }
+.journey-cover-scene { position: relative; z-index: 1; margin: 0; padding: 0; list-style: none; }
+.journey-cover-glow { position: absolute; inset-block: 0; margin-inline: auto; inset-inline: 0; align-items: center; pointer-events: none; }
+.journey-cover-glow::after { content: ""; position: absolute; inset: -35% -25%; background: url("/images/grain.svg"); opacity: .07; mix-blend-mode: overlay; mask-image: radial-gradient(closest-side, #000 40%, transparent); }
+.journey-cover-glow span { display: block; block-size: 140%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), color-mix(in srgb, var(--glow) 45%, transparent) 45%, transparent); filter: blur(44px); scale: 2 1.25; opacity: .5; transition: opacity .45s var(--ease, ease); }
+.journey-cover-glow [data-key="moe"] { --glow: #0da9a6; }
+.journey-cover-glow [data-key="sdaia"] { --glow: #4e5fc4; }
+.journey-cover-glow [data-key="tuwaiq"] { --glow: #8a68e6; }
+.journey-cover-glow [data-key="ammn"] { --glow: #2863e4; }
+.journey-cover:has([data-cover-to="moe"]:is(:hover, :focus-visible)) .journey-cover-glow [data-key="moe"],
+.journey-cover:has([data-cover-to="sdaia"]:is(:hover, :focus-visible)) .journey-cover-glow [data-key="sdaia"],
+.journey-cover:has([data-cover-to="tuwaiq"]:is(:hover, :focus-visible)) .journey-cover-glow [data-key="tuwaiq"],
+.journey-cover:has([data-cover-to="ammn"]:is(:hover, :focus-visible)) .journey-cover-glow [data-key="ammn"] { opacity: 1; }
+/* each card: its mark on its own colour, its number and name at the foot, the whole card the link */
+/* Glass: each card is a pane of its organization's colour that lets the glow behind it through,
+   frosted. The white marks (MOE, SDAIA) sit on clearer, deeper glass; the full-colour marks
+   (Tuwaiq, AMMN) need a light ground to read, so theirs is milky and nearly opaque. A light edge
+   and a sheen from the top corner make the pane read as glass. */
+.journey-cover-card { position: relative; aspect-ratio: 4 / 5; max-block-size: 52svh; container-type: inline-size; border-radius: 1.1rem; -webkit-backdrop-filter: blur(24px) saturate(1.45); backdrop-filter: blur(24px) saturate(1.45); box-shadow: 0 1.4rem 2.6rem -1.5rem rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .45), inset 0 0 0 1px rgb(255 255 255 / .24), inset 0 -1px 0 rgb(255 255 255 / .08); transition: translate .35s var(--ease, ease), box-shadow .35s var(--ease, ease); }
+.journey-cover-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(155deg, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 38%); pointer-events: none; }
+.journey-cover-card[data-key="moe"] { background: linear-gradient(160deg, rgb(26 80 104 / .42), rgb(21 68 90 / .34) 55%, rgb(18 58 78 / .5)); color: #ffffff; }
+.journey-cover-card[data-key="sdaia"] { background: linear-gradient(160deg, rgb(47 61 128 / .42), rgb(39 52 112 / .34) 55%, rgb(33 44 96 / .5)); color: #ffffff; }
+.journey-cover-card[data-key="tuwaiq"] { background: linear-gradient(160deg, rgb(241 236 254 / .82), rgb(235 229 252 / .74) 60%, rgb(225 217 248 / .8)); color: #2b1f6b; }
+.journey-cover-card[data-key="ammn"] { background: linear-gradient(160deg, rgb(239 244 254 / .82), rgb(232 239 252 / .74) 60%, rgb(221 230 248 / .8)); color: #1c1d20; }
+.journey-cover-card:is([data-key="tuwaiq"], [data-key="ammn"])::before { background: linear-gradient(155deg, rgb(255 255 255 / .75), rgb(255 255 255 / .1) 32%, rgb(255 255 255 / 0) 48%); }
+.journey-cover-card a { position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: center; block-size: 100%; padding: 1.2rem 1rem 1.1rem; border-radius: inherit; color: inherit; text-decoration: none; }
+.journey-cover-art { display: grid; place-items: center; transition: scale .35s var(--ease, ease); }
+.journey-cover-logo { display: block; inline-size: 66cqi; block-size: auto; max-block-size: 52cqi; object-fit: contain; }
+.journey-cover-card[data-key="moe"] .journey-cover-logo { inline-size: 50cqi; }
+/* Tuwaiq's lockup is long and low (5 : 1): it takes nearly the card's width */
+.journey-cover-card[data-key="tuwaiq"] .journey-cover-logo { inline-size: 80cqi; }
+.journey-cover-name { font-size: clamp(.7rem, 4.6cqi, .92rem); font-weight: 600; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
+.journey-cover-name span { opacity: .8; margin-inline-end: .25em; }
+.journey-cover-card:has(a:hover) { translate: 0 -.35rem; box-shadow: 0 2rem 3.4rem -1.4rem rgb(0 0 0 / .8), inset 0 1px 0 rgb(255 255 255 / .36), inset 0 0 0 1px rgb(255 255 255 / .24); }
+.journey-cover-card a:hover .journey-cover-art { scale: 1.04; }
+.journey-cover-card a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.journey-cover-go { margin-block: 0; text-align: center; }
+.journey-explore { display: inline-flex; align-items: center; gap: .5em; min-block-size: 2.75rem; padding: .55rem 1.4rem; border: 1px solid rgb(255 255 255 / .4); border-radius: 99rem; background: rgb(255 255 255 / .1); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35); font-weight: 600; text-decoration: none; }
+.journey-explore:is(:hover, :focus-visible) { background: var(--ink, #1c1d20); color: var(--paper, #ffffff); }
+[lang="ar"] .journey-cover-name { letter-spacing: 0; text-transform: none; }
+@media (max-width: 899.98px) {
+  .journey-cover-scene, .journey-cover-glow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .journey-cover-card { aspect-ratio: 1 / 1.02; max-block-size: none; border-radius: .9rem; }
+  .journey-cover-card a { padding: .9rem .6rem .8rem; }
+  .journey-cover-glow span { block-size: 120%; scale: 1.7 1.35; filter: blur(32px); }
+}
+/* Once, on arrival: the glows come up, then the cards rise one after another; everything has
+   settled in under two seconds. With reduced motion it is the final picture at once.
+   journey.js keeps the cards from taking taps until they have settled (data-playing). */
+@media (prefers-reduced-motion: no-preference) {
+  /* the glows come up, then keep drifting in a slow loop, each on its own path and time, so
+     they never move in step */
+  .journey-cover-glow span { animation: journey-cover-glow 1.1s ease-out both, journey-cover-drift 17s ease-in-out 1.1s infinite alternate; will-change: translate; }
+  .journey-cover-glow span:nth-child(2) { animation-delay: .12s, 1.2s; animation-duration: 1.1s, 21s; animation-direction: normal, alternate-reverse; }
+  .journey-cover-glow span:nth-child(3) { animation-delay: .24s, 1.3s; animation-duration: 1.1s, 19s; }
+  .journey-cover-glow span:nth-child(4) { animation-delay: .36s, 1.4s; animation-duration: 1.1s, 23s; animation-direction: normal, alternate-reverse; }
+  .journey-cover-card { animation: journey-cover-rise .9s cubic-bezier(.22, .8, .24, 1) .3s both; }
+  .journey-cover-card:nth-child(2) { animation-delay: .45s; }
+  .journey-cover-card:nth-child(3) { animation-delay: .6s; }
+  .journey-cover-card:nth-child(4) { animation-delay: .75s; }
+  .journey-explore span { animation: journey-cover-nudge 1.8s ease-in-out 2s 3; }
+}
+@keyframes journey-cover-glow { from { opacity: 0; } }
+@keyframes journey-cover-drift { 0% { translate: 0 0; } 30% { translate: 9% -7%; } 65% { translate: -8% 6%; } 100% { translate: 5% 8%; } }
+@keyframes journey-cover-rise { from { opacity: 0; translate: 0 1.75rem; } }
+@keyframes journey-cover-nudge { 50% { translate: 0 .25rem; } }
+@media (hover: hover) and (pointer: fine) {
+  .journey-cover-scene[data-playing] a { pointer-events: none; }
+}
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .journey-cover-scene .journey-cover-card { animation: journey-cover-glow .24s ease-out both; }
+  .journey-cover-card:has(a:hover) { translate: none; }
+  .journey-cover-card a:hover .journey-cover-art { scale: 1; }
+}
+/* The hand-off from a card to its chapter (journey.js, handOff), a View Transition: the page as it
+   was stays still underneath (no cross-fade) while the chapter is revealed through a mask growing
+   from the card (the script animates it); the one mark both share flies over it to its place.
+   The flight and the mask take the same time and curve. */
+html[data-handoff] .route-curtain { view-transition-name: none; }
+html[data-handoff]::view-transition-old(root), html[data-handoff]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-handoff]::view-transition-group(journey-mark) { animation-duration: .64s; animation-timing-function: cubic-bezier(.22, .8, .24, 1); }
+html[data-handoff]::view-transition-old(journey-mark) { animation: journey-mark-out .64s cubic-bezier(.22, .8, .24, 1) both; }
+html[data-handoff]::view-transition-new(journey-mark) { animation: journey-mark-in .64s cubic-bezier(.22, .8, .24, 1) both; }
+@keyframes journey-mark-out { to { opacity: 0; } }
+@keyframes journey-mark-in { from { opacity: 0; } }
+
+/* ---- Glass for the chapters ----
+   Each chapter's text sits on a pane of glass (.journey-glass) with a glow of the organization's
+   colour behind it, partly outside the pane, so the frosting shows where the glow passes under
+   its edge. In the moving view the scene also passes behind it. On the dark grounds (MOE, SDAIA,
+   the still view) the pane is a deep, clear glass tinted with the ground, so light text keeps its
+   contrast over the glow; on the light grounds (Tuwaiq, AMMN) it is milky glass. */
+.journey-copy { position: relative; isolation: isolate; }
+/* the glows reach past the text's edge; they never widen the page or spill into Projects */
+.journey-chapters { overflow: clip; }
+.journey-copy::before { content: ""; position: absolute; z-index: -1; inset-block-start: -18%; inset-inline-end: -20%; inline-size: 56%; block-size: 56%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow, #455ce9), transparent); filter: blur(52px); opacity: .3; pointer-events: none; }
+[data-chapter="moe"] { --glow: #0da9a6; --glow-2: #07a869; }
+[data-chapter="sdaia"] { --glow: #4e5fc4; --glow-2: #7fb6e6; }
+[data-chapter="tuwaiq"] { --glow: #8a68e6; --glow-2: #7adbd1; }
+[data-chapter="ammn"] { --glow: #2863e4; --glow-2: #7fb6e6; }
+/* a quiet pane: the ground a step deeper, a hairline edge, a light frost; no sheen */
+.journey-glass { position: relative; padding: clamp(1.3rem, 2.4vw, 2.3rem); border-radius: 1rem; background: color-mix(in srgb, var(--journey-bg) 84%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 1.4rem 2.6rem -2rem rgb(0 0 0 / .45); }
+.is-live :is([data-chapter="tuwaiq"], [data-chapter="ammn"]) .journey-glass { background: color-mix(in srgb, #ffffff 58%, var(--journey-bg)); box-shadow: inset 0 0 0 1px rgb(40 36 110 / .1), 0 1.4rem 2.6rem -2rem rgb(30 24 80 / .28); }
+/* the quieter lines of a chapter are a step stronger on glass, so they keep 4.5 : 1 even where
+   the brightest glow (MOE's teal) passes under them */
+.journey-glass :is(.journey-kind, .journey-role span, .journey-period, .journey-artifact-caption span, .journey-artifact-caption .journey-artifact-kind) { opacity: .9; }
+@media (max-width: 899.98px) {
+  .journey-glass { padding: 1.15rem 1.1rem 1.1rem; border-radius: 1rem; }
+  /* the text block fills the screen on phones, so the glows take a fixed size near the pane's top */
+  .journey-copy::before { inset-block-start: -1rem; inline-size: 60%; block-size: 12rem; filter: blur(34px); }
+}
+/* Without frosting (no support, or the visitor asks for less transparency) every pane is solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .journey-glass { background: var(--journey-bg); }
+  .journey-cover-card[data-key="moe"] { background: linear-gradient(160deg, #1a5068, #15445a 60%, #123a4e); }
+  .journey-cover-card[data-key="sdaia"] { background: linear-gradient(160deg, #2f3d80, #273470 60%, #212c60); }
+  .journey-cover-card[data-key="tuwaiq"] { background: linear-gradient(160deg, #f1ecfe, #ebe5fc 60%, #e1d9f8); }
+  .journey-cover-card[data-key="ammn"] { background: linear-gradient(160deg, #eff4fe, #e8effc 60%, #dde6f8); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .journey-glass, .is-live :is([data-chapter="tuwaiq"], [data-chapter="ammn"]) .journey-glass { background: var(--journey-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .journey-copy::before { display: none; }
+  .journey-cover-card[data-key="moe"] { background: linear-gradient(160deg, #1a5068, #15445a 60%, #123a4e); }
+  .journey-cover-card[data-key="sdaia"] { background: linear-gradient(160deg, #2f3d80, #273470 60%, #212c60); }
+  .journey-cover-card[data-key="tuwaiq"] { background: linear-gradient(160deg, #f1ecfe, #ebe5fc 60%, #e1d9f8); }
+  .journey-cover-card[data-key="ammn"] { background: linear-gradient(160deg, #eff4fe, #e8effc 60%, #dde6f8); }
+}
+
+/* This page reaches under a notch or rounded corner (viewport-fit=cover, templates/layout.mjs):
+   its edges keep clear of them. Last in the file, so it wins over the plain gutters above. */
+:is(.masthead, .wrap, .journey-chapters) { padding-left: max(var(--gutter), env(safe-area-inset-left)); padding-right: max(var(--gutter), env(safe-area-inset-right)); }
+
+/* Phones and touch screens: no moving blur. A blurred glow drifting forever under four glass
+   cards made the phone repaint the whole cover every frame (WebKit at 402 px: about 720 ms a
+   frame, a tap on a card answered after 4.5 s; without them 15 ms and 0.23 s). The glow is a
+   soft gradient on its own, standing still once it has come in; the cards, the button and the
+   text panes keep their colour without the blur behind it. */
+@media (hover: none), (max-width: 899.98px) {
+  /* the blur drawn into the gradient itself: many soft steps, wider, so it reads as the blurred
+     light it was, at no cost */
+  .journey-cover-glow span { filter: none; will-change: auto; scale: 2.4 1.5; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 58%, transparent), color-mix(in srgb, var(--glow) 42%, transparent) 22%, color-mix(in srgb, var(--glow) 24%, transparent) 45%, color-mix(in srgb, var(--glow) 10%, transparent) 68%, color-mix(in srgb, var(--glow) 3%, transparent) 86%, transparent); }
+  .journey-cover-card, .journey-explore, .journey-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* frosted without the blur: each pane a little denser, so the light behind tints it evenly
+     instead of showing through in patches */
+  .journey-cover-card[data-key="moe"] { background: linear-gradient(160deg, rgb(30 88 112 / .74), rgb(23 72 94 / .68) 55%, rgb(18 58 78 / .78)); }
+  .journey-cover-card[data-key="sdaia"] { background: linear-gradient(160deg, rgb(54 68 138 / .74), rgb(42 55 118 / .68) 55%, rgb(33 44 96 / .78)); }
+  .journey-cover-card[data-key="tuwaiq"] { background: linear-gradient(160deg, rgb(243 239 254 / .95), rgb(236 230 252 / .92) 60%, rgb(226 218 248 / .94)); }
+  .journey-cover-card[data-key="ammn"] { background: linear-gradient(160deg, rgb(241 245 254 / .95), rgb(233 240 252 / .92) 60%, rgb(222 231 248 / .94)); }
+}
+@media (hover: none) and (prefers-reduced-motion: no-preference), (max-width: 899.98px) and (prefers-reduced-motion: no-preference) {
+  .journey-cover-glow span { animation: journey-cover-glow 1.1s ease-out both; }
+}
+
+/* wide screens with a mouse: smooth-scroll.js (Lenis) keeps the slides itself, so the browser's
+   own snapping and smooth scrolling would only fight it */
+html.has-smooth-scroll { scroll-snap-type: none !important; scroll-behavior: auto !important; }
+/* snapping paused while the page jumps by itself (journey.js, holdSnap) */
+html[data-journey-jump] { scroll-snap-type: none !important; }
+
+/* The bar stays out of sight, as asked (2026-12-12): the slides, the cards and Projects' own
+   links do its work. It appears only when the keyboard reaches it (Tab), so it stays usable. */
+.is-live > .journey-nav:not(:focus-within) { opacity: 0; pointer-events: none; }
+.is-live > .journey-nav:not(:focus-within) * { pointer-events: none; }

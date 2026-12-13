@@ -14,10 +14,18 @@ export function workPage(lang) {
 // Returns { '/work/<slug>': page, ... }.
 export function projectPages(lang) {
   const { t, l, link } = lang;
-  return Object.fromEntries(localizedProjects(lang).map(p => ['/work/' + p.slug, {
+  const projects = localizedProjects(lang);
+  const slugs = new Set();
+  for (const { slug } of projects) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slugs.has(slug)) {
+      throw new Error(`Invalid or duplicate project slug: ${slug}`);
+    }
+    slugs.add(slug);
+  }
+  return Object.fromEntries(projects.map(p => ['/work/' + p.slug, {
     title: p.name,
     description: p.summary,
-    body: `<section class="wrap inside"><a class="kicker" href="${link('/work')}">${l(copy.work.title)}</a><h1>${p.name}<span class="period">.</span></h1><p class="lede">${p.summary}</p></section>
+    body: `<section class="wrap inside"><a class="kicker" href="${link('/experience')}#projects">${l(copy.work.title)}</a><h1>${p.name}<span class="period">.</span></h1><p class="lede">${p.summary}</p></section>
       <div class="wrap project-detail"><div class="project-art ${p.slug}" data-project-art="${p.slug}" aria-hidden="true">${projectVisual(p)}</div></div>
       <section class="wrap facts" aria-label="${t('Project overview', 'نظرة على المشروع')}">
         <div><h2>${p.role ? t('My role', 'دوري') : t('The problem', 'المشكلة')}</h2><p>${p.role || p.problem}</p></div>

@@ -1,0 +1,21 @@
+/* Tailwind for the React components (src/components/ui). Only its theme and utilities: no
+   preflight, so the site's own styles (styles/) stay exactly as they are. The shadcn colour names
+   point at the site's identity (styles/site/01-fonts-and-colors.css), so a component dropped in
+   from shadcn or 21st.dev speaks the site's colours. */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "../components";
+
+@theme inline {
+  --color-background: var(--paper, #ffffff);
+  --color-foreground: var(--ink, #1c1d20);
+  --color-muted: #f2f2f3;
+  --color-muted-foreground: var(--muted, #545557);
+  --color-primary: var(--accent, #334bd3);
+  --color-primary-foreground: #ffffff;
+  --color-border: var(--line, #d2d2d2);
+  --color-ring: var(--accent, #334bd3);
+  --font-sans: var(--font-display, "Host Grotesk", Arial, sans-serif);
+}

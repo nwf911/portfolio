@@ -1,0 +1,56 @@
+.logo-marquee {
+  --marquee-gap: clamp(64px, 6vw, 100px);
+  --marquee-logo-height: 57px;
+  --marquee-row-height: 96px;
+  --marquee-fade: clamp(18px, 6vw, 84px);
+  min-inline-size: 0;
+  scroll-snap-align: end;
+}
+.logo-marquee-header { display: flex; flex-wrap: wrap; gap: 0 1rem; justify-content: space-between; align-items: center; min-block-size: 44px; }
+.logo-marquee-header h2 { margin: 0; font-size: .9rem; font-weight: 600; }
+.logo-marquee-header button { min-block-size: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: .8rem; text-decoration: underline; text-underline-offset: .23em; cursor: pointer; }
+.logo-marquee-window { overflow-x: auto; }
+.logo-marquee-window:focus-visible { outline-offset: -3px; }
+.logo-marquee-track { display: flex; inline-size: max-content; min-inline-size: 100%; }
+.logo-marquee-group {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--marquee-gap);
+  list-style: none;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  min-block-size: var(--marquee-row-height);
+}
+.logo-marquee-item { flex: none; }
+.logo-marquee-item img {
+  display: block;
+  block-size: var(--marquee-logo-height);
+  inline-size: auto;
+  max-inline-size: 12rem;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: .84;
+  transition: filter .24s ease, opacity .24s ease, transform .24s var(--ease);
+}
+.logo-marquee-item[data-weight="wide"] img { block-size: calc(var(--marquee-logo-height) * .72); }
+.logo-marquee-item[data-weight="flat"] img { block-size: calc(var(--marquee-logo-height) * .52); }
+.logo-marquee[data-moving] .logo-marquee-window {
+  overflow: clip;
+  mask-image: linear-gradient(to right, transparent, #000 var(--marquee-fade), #000 calc(100% - var(--marquee-fade)), transparent);
+}
+.logo-marquee[data-moving] .logo-marquee-group { margin: 0; padding: 0 var(--marquee-gap) 0 0; }
+@media (hover: hover) and (pointer: fine) {
+  .logo-marquee-item:hover img { filter: none; opacity: 1; transform: scale(1.08); }
+}
+@media (max-width: 1023px) {
+  .logo-marquee { --marquee-logo-height: 46px; --marquee-row-height: 76px; --marquee-gap: 58px; }
+}
+@media (max-width: 600px) {
+  .logo-marquee { --marquee-logo-height: 38px; --marquee-row-height: 56px; --marquee-gap: 38px; }
+  .logo-marquee-item img { max-inline-size: 8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-marquee-item img { transition: none; }
+  .logo-marquee-item:hover img { transform: none; }
+}

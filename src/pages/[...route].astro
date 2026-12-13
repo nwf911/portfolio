@@ -1,0 +1,33 @@
+---
+// Every page of the site, as the templates render it (templates/index.mjs). Astro only adds what
+// a page asks of it; with nothing asked, the output is the template's own, byte for byte.
+// A template asks for a React component with a marker where it should stand:
+//   <!--island:NAME PROPS-->   (PROPS: the component's props as URI-encoded JSON)
+// and Astro renders that component there, in the page's HTML, hydrated once it comes into view.
+import { layout, pages } from '../../templates/index.mjs';
+import { SqueezeCarousel } from '@/components/ui/carousel-squeeze';
+import islandsCss from '@/styles/islands.css?url';
+
+export function getStaticPaths() {
+  return Object.keys(pages).map(path => ({ params: { route: path === '/' ? undefined : path.slice(1) }, props: { path } }));
+}
+const { path } = Astro.props;
+let html = layout(pages[path], path);
+const marker = /<!--island:([a-z-]+) ([^ ]*?)-->/g;
+// the page's head is the template's, so the components' stylesheet goes in by hand
+if (marker.test(html)) html = html.replace('</head>', `  <link rel="stylesheet" href="${islandsCss}">\n</head>`);
+marker.lastIndex = 0;
+const parts = [];
+let last = 0;
+for (const match of html.matchAll(marker)) {
+  parts.push({ html: html.slice(last, match.index) });
+  parts.push({ island: match[1], props: JSON.parse(decodeURIComponent(match[2])) });
+  last = match.index + match[0].length;
+}
+parts.push({ html: html.slice(last) });
+const islands = { 'projects-carousel': SqueezeCarousel };
+for (const part of parts) if (part.island && !islands[part.island]) throw new Error(`${path}: no component for island "${part.island}"`);
+---
+{parts.map(part => part.island === 'projects-carousel'
+  ? <SqueezeCarousel client:visible {...part.props} />
+  : <Fragment set:html={part.html} />)}

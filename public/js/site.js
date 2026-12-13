@@ -1,3 +1,11 @@
+// A refresh starts the page from its first screen, not from where it was left.
+if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && !location.hash) {
+  // The browser puts the old position back around the load event, so go up again after it.
+  const toTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+  toTop();
+  window.addEventListener('load', () => { toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 120); }, { once: true });
+}
+
 const canAnimatePointer = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 
 for (const link of document.querySelectorAll('.action, .footer-cta > a')) {
@@ -167,6 +175,9 @@ function sectionTop(section) {
 for (const link of document.querySelectorAll('.language-link')) {
   link.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const destination = new URL(link.href);
+    // Chapter links carry their own anchor.
+    const ownsPosition = Boolean(destination.hash);
     const marker = Math.min(100, innerHeight * .22);
     const anchor = scrollY + marker;
     const index = readingSections.findIndex(section => sectionTop(section) + section.offsetHeight > anchor);
@@ -175,7 +186,7 @@ for (const link of document.querySelectorAll('.language-link')) {
     const progress = section?.offsetHeight ? offset / section.offsetHeight : 0;
     try {
       sessionStorage.setItem(readingKey, JSON.stringify({
-        path: new URL(link.href).pathname, index, offset, progress, top: scrollY < marker,
+        path: destination.pathname, index, offset, progress, top: scrollY < marker, ownsPosition,
       }));
     } catch {
       // Language links still work if session storage is unavailable.
@@ -188,10 +199,10 @@ function restoreReadingPosition() {
     const pending = sessionStorage.getItem(readingKey);
     if (!pending) return false;
     sessionStorage.removeItem(readingKey);
-    const {path, index, offset, progress, top} = JSON.parse(pending);
+    const {path, index, offset, progress, top, ownsPosition} = JSON.parse(pending);
     if (pageNavigation?.type !== 'navigate' || path !== location.pathname || !document.referrer.startsWith(location.origin + '/')) return false;
     const section = readingSections[index];
-    if (!top && section) {
+    if (!top && !ownsPosition && !location.hash && section) {
       const marker = Math.min(100, innerHeight * .22);
       const localOffset = offset <= marker ? offset : section.offsetHeight * progress;
       window.scrollTo({top: sectionTop(section) + localOffset - marker, behavior: 'instant'});
@@ -215,6 +226,10 @@ function projectArtwork(from, to) {
   const [, language = '', slug] = sourceProject || targetProject;
   const listing = (sourceProject ? target : source).replace(/\/$/, '') || '/';
   const home = language ? '/' + language.slice(0, -1) : '/';
+  if (listing === '/' + language + 'experience') {
+    return document.querySelector('#projects .sq-panel[aria-selected="true"] [data-project-art="' + CSS.escape(slug) + '"]') ||
+      (sourceProject ? null : document.querySelector('.project-detail [data-project-art="' + CSS.escape(slug) + '"]'));
+  }
   if (listing !== home && listing !== '/' + language + 'work') return null;
   return document.querySelector('[data-project-art="' + CSS.escape(slug) + '"]');
 }

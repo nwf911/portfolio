@@ -1,12 +1,12 @@
 // Projects, in the order they appear on the Work page.
 // Each project gets a page at /work/<slug>. Use `role` for concepts you specified,
 // or `problem` for built products. `link` and `technologies` are optional.
-// The preview artwork for WordLoop and Atlas is in src/pages.mjs (projectVisuals).
+// The preview artwork for WordLoop is in templates/parts.mjs (projectVisuals).
 
 export const projects = [
   {
-    slug: 'khatwa',
-    name: { en: 'Khatwa', ar: 'خطوة' },
+    slug: 'athar',
+    name: { en: 'Athar', ar: 'أثر' },
     category: { en: 'Product concept · Guided learning', ar: 'تصوّر منتج · منصة تعلّم موجّه' },
     summary: {
       en: 'A bilingual platform concept for applying project management and business analysis through guided tasks.',
@@ -56,24 +56,5 @@ export const projects = [
     },
     technologies: 'Next.js, Supabase, FSRS',
     link: 'https://github.com/Nf24-AI/wordloop',
-  },
-  {
-    slug: 'atlas',
-    name: { en: 'Atlas Virtual Company', ar: 'أطلس للشركات الافتراضية' },
-    category: { en: 'Prototype · Spatial collaboration', ar: 'نموذج أولي · تعاون في بيئة افتراضية' },
-    summary: {
-      en: 'An interactive prototype of a virtual office you can explore in a browser.',
-      ar: 'نموذج تفاعلي لمكتب افتراضي يمكن استكشافه في المتصفح.',
-    },
-    problem: {
-      en: 'A conversation list alone gives collaborators little sense of a shared workplace.',
-      ar: 'قائمة المحادثات وحدها تعطي الفريق إحساسًا محدودًا بمكان عمل مشترك.',
-    },
-    approach: {
-      en: 'Atlas explores an office map with rooms, movement, and a sense of place. The prototype uses collision boundaries and touch zoom to make the space navigable.',
-      ar: 'يستكشف أطلس فكرة مكتب افتراضي بخريطة وغرف يمكن التنقل بينها. يتضمن النموذج حدودًا للحركة وتكبيرًا باللمس.',
-    },
-    technologies: { en: 'Browser-based 2D interface', ar: 'واجهة ثنائية الأبعاد تعمل في المتصفح' },
-    link: 'https://github.com/Nf24-AI/Atlas-company-',
   },
 ];

@@ -31,22 +31,22 @@ export const disciplines = {
   items: [
     {
       title: { en: 'Product Ownership', ar: 'إدارة المنتجات' },
-      subtitle: { en: 'Connecting vision with execution.' },
+      subtitle: { en: 'Connecting vision with execution.', ar: null },
       description: { en: 'Understanding needs, shaping priorities, and connecting business objectives with meaningful product decisions.', ar: 'فهم احتياجات المستخدم، وتحديد الأولويات، وربط قرارات المنتج بأهداف الأعمال.' },
     },
     {
       title: { en: 'Project Management & Scrum', ar: 'إدارة المشاريع' },
-      subtitle: { en: 'Bringing structure to ideas.' },
+      subtitle: { en: 'Bringing structure to ideas.', ar: null },
       description: { en: 'Connecting planning, collaboration, execution, and continuous improvement through iterative ways of working.', ar: `تنظيم التنفيذ، وتنسيق الفرق، والعمل وفق منهجيات ${en('Agile')} و${en('Scrum')}.` },
     },
     {
       title: { en: 'Computer Science & IT', ar: 'علوم الحاسب وتقنية المعلومات' },
-      subtitle: { en: 'The technical foundation.' },
+      subtitle: { en: 'The technical foundation.', ar: null },
       description: { en: 'Understanding systems, integrations, and the technology behind digital products.', ar: 'فهم الأنظمة والتكاملات والبنية التقنية للمنتجات الرقمية.' },
     },
     {
       title: { en: 'Artificial Intelligence', ar: 'الذكاء الاصطناعي' },
-      subtitle: { en: 'Exploring intelligent possibilities.' },
+      subtitle: { en: 'Exploring intelligent possibilities.', ar: null },
       description: { en: 'Exploring intelligent systems, emerging technologies, and practical applications of artificial intelligence.', ar: 'استكشاف النماذج الذكية وإمكاناتها وتطبيقاتها العملية.' },
     },
   ],

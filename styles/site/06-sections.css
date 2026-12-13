@@ -119,6 +119,8 @@
   text-decoration: none;
   transition: background-color .22s var(--ease), color .22s var(--ease);
 }
+.intro-more-arrow { inline-size: .8em; block-size: .8em; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+[dir="rtl"] .intro-more-arrow { scale: -1 1; }
 .intro-more:is(:hover, :focus-visible) { background: var(--paper); color: var(--dark); }
 .intro-more:focus-visible { outline-color: var(--paper); }
 
@@ -180,6 +182,22 @@
 .is-scrub > .intro-pin { position: sticky; top: 0; display: grid; align-content: center; min-height: 100vh; min-height: 100svh; padding-block: 4.75rem 1rem; /* clear of the menu button */ }
 /* the pinned intro fills the screen by itself, so the band needs no padding */
 .intro:has(.is-scrub) { padding-block: 0; }
+
+/* Phones: the two columns stay, but only the drawing and the paragraph share them.
+   The opening line runs the full width above and the facts the full width below, so
+   everything can be a readable size and the screen is filled instead of half empty. */
+@media (max-width: 799.98px) {
+  .intro h2 { font-size: clamp(1.75rem, 8.8vw, 2.5rem); }
+  .intro-columns { grid-template-columns: 1fr 1.1fr; gap: clamp(.75rem, 2.2svh, 1.25rem) .75rem; align-items: end; padding-block-start: clamp(1rem, 2.6svh, 1.75rem); }
+  .intro-side { display: contents; }
+  .intro .intro-text { grid-column: 1 / -1; grid-row: 1; font-size: clamp(1.2rem, 5.6vw, 1.5rem); }
+  .intro-scene { grid-column: 1; grid-row: 2; }
+  .intro .intro-body { grid-column: 2; grid-row: 2; align-self: center; margin-block-start: 0; font-size: clamp(.9375rem, 4.1vw, 1rem); }
+  .intro .intro-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; margin-block-start: 0; padding-block-start: clamp(.75rem, 2.2svh, 1.25rem); color: rgb(255 255 255 / 76%); font-size: .72rem; }
+  [dir="rtl"] .intro .intro-facts { font-size: .875rem; }
+  [dir="rtl"] .intro-kicker { font-size: .875rem; }
+  .is-scrub > .intro-pin { padding-block-end: .75rem; }
+}
 
 /* Separate the home sections after the intro. */
 .intro ~ .work-section {
