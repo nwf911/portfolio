@@ -56,7 +56,7 @@ export function layout(page, path) {
 <html lang="${t('en','ar')}" dir="${t('ltr','rtl')}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1${page.journey ? ', viewport-fit=cover' : ''}">
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="${page.description}">
   <meta property="og:title" content="${page.title} | ${name}">
@@ -77,8 +77,8 @@ export function layout(page, path) {
   <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
   <script src="/js/site.js?v=4" defer></script>${about ? '<script src="/js/about.js?v=4" defer></script>' : ''}${page.journey ? `
-  <link rel="stylesheet" href="/css/journey.css?v=44">
-  <script type="module" src="/js/journey/journey.js?v=27"></script>
+  <link rel="stylesheet" href="/css/journey.css?v=45">
+  <script type="module" src="/js/journey/journey.js?v=29"></script>
   <link rel="stylesheet" href="/css/project-track.css?v=3">
   <script type="module" src="/js/project-track.js?v=2"></script>` : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
   <link rel="stylesheet" href="/css/proofread.css">

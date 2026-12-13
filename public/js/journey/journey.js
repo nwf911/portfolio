@@ -15,8 +15,12 @@
 //
 // Scrolling is the browser's own and only chooses the chapter: the one whose text has come
 // up the screen. The scene then plays to that chapter by itself, in time, along one fixed
-// track (travel to the chapter, line up on its mark, show the mark); scrolling back plays
-// the same track backwards. Nothing is locked or snapped.
+// track (travel to the chapter, line up on its mark, show the mark). Nothing is locked.
+//
+// One clock: the scene's position on that track (`shown`) is the only thing that decides what
+// is on screen. The page colour, each organization's mark and each chapter's text (on every
+// screen size) are all read from it in draw(), so they can never disagree with each other:
+// a chapter's text shows only on its own colour, and only next to its own mark.
 // Shapes: motifs.js. Markup: templates/journey.mjs. Styles: styles/journey.css.
 import { order, worlds, grid, compose, links, seeded } from './motifs.js?v=25'; // versioned with journey.js, so a change to the pictures is never served stale
 
@@ -232,7 +236,9 @@ function read(name) {
     let sx = 0, sy = 0, ink = 0;
     for (let y = 0; y < board.height; y++) for (let x = 0; x < board.width; x++) { const a = pixels[(y * board.width + x) * 4 + 3]; sx += a * x; sy += a * y; ink += a; }
     const centroid = ink ? [(sx / ink + 0.5) / board.width, (sy / ink + 0.5) / board.height] : [0.5, 0.5];
-    Object.assign(marks[name], { width: board.width, height: board.height, pixels, centroid, cells: {} });
+    // how much of its box the file inks (0 to 1): marks are sized by ink, not by box (measureMarks)
+    const cover = Math.max(0.02, ink / 255 / (board.width * board.height));
+    Object.assign(marks[name], { width: board.width, height: board.height, pixels, centroid, cover, cells: {} });
   } catch { delete marks[name]; } // a browser that will not draw or read the file: the chapter keeps its picture
 }
 
@@ -291,30 +297,67 @@ function cellsOf(mark, most) {
 // { x, y } the centre, { w, h } the picture's box, `mark` the width of the logo file.
 // Wide screens: in the scene column of the 12-column frame (.journey-visual), level with
 // the middle of the chapter's own text, so the mark and the text read as one spread.
-// Phones: the middle of the band the canvas is in. The marks differ in shape and in how
-// much of their box they fill, so each has its own size (`fit` in brandProfiles).
+// Phones: the middle of the band the canvas is in.
+// Size: the four marks differ in shape and in how much of their box they ink (MOE's dots about
+// 14%, Tuwaiq's lockup about a third), so equal boxes read as unequal weights. Every mark is
+// drawn with the same area of ink, the largest that all four can take in the room this screen
+// gives them (`fit.tall` and `fit.most` in brandProfiles cap a mark's height and a raster's width).
 const fits = root ? Object.fromEntries([...root.querySelectorAll('[data-mark]')].map(element => [element.dataset.mark, JSON.parse(element.dataset.fit || '{}')])) : {};
-function placeOf(name, n, across, down) {
-  const whole = name === 'intro';
-  const mark = marks[name], fit = fits[name] || {}, ratio = mark ? mark.width / mark.height : 2;
+const button = () => Math.min(76, Math.max(54, innerWidth * 0.06)); // the floating menu button (site.css)
+// the widest each mark may be on this screen: { width, below, beside } (phones: under the menu
+// button, or between its margins; wide screens: beside the text)
+function room(name, across, down) {
+  const mark = marks[name], fit = fits[name] || {}, ratio = mark.width / mark.height;
   if (compactScreen.matches) {
     // The floating menu button stands over a top corner of the band while it holds: the mark
     // keeps clear of it, either below it or between the two side margins it leaves, whichever
     // lets the mark be larger.
-    const cap = whole ? across * 0.6 : Math.min(across * (fit.phone || 0.6), fit.most || Infinity);
-    const button = Math.min(76, Math.max(54, innerWidth * 0.06)), top = 17.6 + button; // its top inset is max(1.1rem, safe area)
+    const top = 17.6 + button(); // its top inset is max(1.1rem, safe area)
     const gutter = parseFloat(getComputedStyle(root.querySelector('.journey-chapters')).paddingInlineStart) || 18;
-    const below = Math.min(cap, (down - top - 14) * 0.9 * ratio), beside = Math.min(cap, across - 2 * (gutter + button + 10), down * (whole ? 0.62 : 0.72) * ratio);
-    const w = Math.max(below, beside), y = w === below && below > beside ? (top + down) / 2 : down / 2;
-    return { x: across / 2, y, w: across * 0.92, h: down * 0.86, mark: w };
+    const cap = Math.min(across - 2 * gutter, fit.most || Infinity);
+    const below = Math.min(cap, (down - top - 14) * 0.9 * ratio), beside = Math.min(cap, across - 2 * (gutter + button() + 10), down * 0.72 * ratio);
+    return { width: Math.max(below, beside), below, beside };
   }
-  if (whole) return { x: across / 2, y: down / 2, w: Math.min(across * 0.6, down * 1.2), h: down * 0.6, mark: Math.min(across * 0.4, down * 0.36 * ratio) };
+  const column = root.querySelector('.journey-visual').getBoundingClientRect().width;
+  const width = Math.min(column * 0.86, down * (fit.tall || 0.36) * ratio, fit.most || Infinity);
+  return { width, below: -1, beside: width };
+}
+let sizes = {};
+function measureMarks(across, down) {
+  sizes = {};
+  const names = order.filter(name => marks[name]);
+  if (!names.length) return;
+  const rooms = Object.fromEntries(names.map(name => [name, room(name, across, down)]));
+  const inkAt = (name, w) => marks[name].cover * w * w * marks[name].height / marks[name].width;
+  // what this screen would like (about a fifth of the scene column across, squared; a third of a
+  // phone's band) and what the most cramped mark allows
+  const wish = compactScreen.matches ? (across * 0.3) ** 2 : (root.querySelector('.journey-visual').getBoundingClientRect().width * 0.2) ** 2;
+  const area = Math.min(wish, ...names.map(name => inkAt(name, rooms[name].width)));
+  const widths = Object.fromEntries(names.map(name => [name, Math.sqrt(area * marks[name].width / marks[name].height / marks[name].cover)]));
+  // on phones every mark takes the same level in its band: centred between the menu button's
+  // margins if all fit there, else under the button if all fit there, else each where it fits
+  const allFit = side => names.every(name => widths[name] <= rooms[name][side] + 0.5);
+  const level = !compactScreen.matches || allFit('beside') ? 'beside' : allFit('below') ? 'below' : null;
+  for (const name of names) sizes[name] = { w: widths[name], below: (level || (widths[name] <= rooms[name].beside + 0.5 ? 'beside' : 'below')) === 'below' };
+}
+function placeOf(name, n, across, down) {
+  const whole = name === 'intro';
+  const mark = marks[name], ratio = mark ? mark.width / mark.height : 2;
+  if (whole) {
+    if (compactScreen.matches) return { x: across / 2, y: down / 2, w: across * 0.92, h: down * 0.86 };
+    return { x: across / 2, y: down / 2, w: Math.min(across * 0.6, down * 1.2), h: down * 0.6, mark: Math.min(across * 0.4, down * 0.36 * ratio) };
+  }
+  const sized = sizes[name] || { w: compactScreen.matches ? across * 0.6 : 300, below: false };
+  if (compactScreen.matches) {
+    const top = 17.6 + button();
+    return { x: across / 2, y: sized.below ? (top + down) / 2 : down / 2, w: across * 0.92, h: down * 0.86, mark: sized.w };
+  }
   const box = root.querySelector('.journey-visual').getBoundingClientRect(), at = stage.getBoundingClientRect();
-  const left = box.left - at.left, width = box.width;
-  const w = Math.min(width * (fit.wide || 0.6), down * (fit.tall || 0.36) * ratio, fit.most || Infinity), h = w / ratio;
-  // the middle of the text from its heading down to its last line on screen
-  const copy = chapters[n - 1].querySelector('.journey-copy'), heading = copy.querySelector('h2');
-  const top = holdTops[n - 1] ?? down * 0.17, bottom = Math.min(top + copy.offsetHeight, down - bar - 16);
+  const left = box.left - at.left, width = box.width, w = sized.w, h = w / ratio;
+  // one level for every chapter: the middle of the text area, from the shared heading line down
+  // to the longest text's last line on screen, so marks and headings hold still between chapters
+  const heading = chapters[n - 1].querySelector('h2');
+  const top = anchor || down * 0.17, bottom = Math.min(top + tallest, down - bar - 16);
   // optical centring: a lockup whose ink sits to one side (SDAIA's emblem, AMMN's shield) moves
   // half of that offset back, so its visual middle, not its box, sits on the column's axis and
   // level with the text. The fragments and the file share this box, so the hand-over stays exact.
@@ -332,6 +375,7 @@ function arrange() {
   const reach = DISTANCE * Math.tan(FIELD / 2); // half the height the camera sees at a picture
   const across = stage.clientWidth, down = stage.clientHeight;
   const perPixel = reach * 2 / down; // picture-plane units per CSS pixel, at the picture
+  measureMarks(across, down);
   states = order.map((name, n) => {
     const pose = poses[n], world = worlds[name];
     const spot = placeOf(name, n, across, down);
@@ -398,17 +442,35 @@ const holds = (() => {
   return out;
 })();
 const rest = k => (k ? holds[k][0] + holds[k][2] * 1.25 : 0.3); // the intro rests with its dots just scattered into view
-// track units a second: about 1 s from one chapter at rest to the next (the page moves in slides)
-const PACE = 1.6, BRAKE = 5;
+// track units a second: a little under 1 s from one chapter at rest to the next (the page moves in slides)
+const PACE = 1.8, BRAKE = 5;
+// Where on a stretch (0 to 1, the way the scene is going) the text leaving has cleared, the
+// colour has turned and the text arriving is in: see draw().
+const CUES = [0.1, 0.36, 0.52];
 
 // Where the chapters are on the page: `starts` are where each chapter (and the closing
 // stretch) begins, `stops` the page positions that put each chapter's text in its place.
-let starts = [], stops = [], line = 0, range = [0, 1], holdTops = [], bar = 0;
+let starts = [], stops = [], line = 0, range = [0, 1], anchor = 0, tallest = 0, bar = 0;
+// The height the layout is built on: the small viewport (100svh, the screen with the browser's
+// bars shown), the same unit the styles use, so a phone's address bar sliding in and out (which
+// changes innerHeight but not svh) moves nothing.
+const probe = root && Object.assign(document.createElement('div'), { className: 'journey-probe', ariaHidden: 'true' });
+if (probe) root.append(probe);
+const viewHeight = () => probe?.offsetHeight || innerHeight;
 function measure() {
-  const view = innerHeight, top = element => element.getBoundingClientRect().top + scrollY;
+  const view = viewHeight(), top = element => element.getBoundingClientRect().top + scrollY;
   const compact = compactScreen.matches;
   bar = root.querySelector('.journey-nav').offsetHeight;
-  starts = []; stops = []; holdTops = [];
+  starts = []; stops = []; anchor = 0; tallest = 0;
+  // the line above a heading (number, kind, theme) wraps in some chapters and not others: space
+  // above it makes up the difference, so every chapter's heading stands at the same height
+  const lifts = chapters.map(chapter => {
+    // from the pane's own top (a pane on its way in or out is shifted a little: see journey.css)
+    const glass = chapter.querySelector('.journey-glass'), own = parseFloat(chapter.style.getPropertyValue('--journey-lift')) || 0;
+    return glass.querySelector('h2').getBoundingClientRect().top - glass.getBoundingClientRect().top - own;
+  });
+  const highest = Math.max(...lifts);
+  chapters.forEach((chapter, k) => chapter.style.setProperty('--journey-lift', (highest - lifts[k]).toFixed(1) + 'px'));
   if (compact) {
     // a chapter is chosen as its band comes up the screen; at rest the band holds to the
     // top and the text starts right under it
@@ -421,14 +483,17 @@ function measure() {
     for (const chapter of chapters) chapter.style.removeProperty('--journey-top');
   } else {
     line = view * 0.6; // a chapter is chosen once its top has come this far up the screen
+    // Every chapter's text holds at one line, so headings never shift between chapters: a little
+    // above the middle of the free height (optical centre), never higher than 12% of the screen,
+    // and as high as the longest text needs to end clear of the bar (shorter ones simply end
+    // sooner). A text too long for the screen still starts there and runs on below.
+    tallest = Math.max(...chapters.map(chapter => chapter.querySelector('.journey-copy').offsetHeight));
+    const free = view - bar - tallest;
+    anchor = Math.max(view * 0.06, Math.min(Math.max(view * 0.12, free * 0.42), free - 16));
+    root.style.setProperty('--journey-anchor', anchor + 'px'); // the room under the last chapter at rest (journey.css)
     for (const chapter of chapters) {
-      // the text rests a little above the middle of the free height (optical centre), never
-      // higher than 12% of the screen, and a long text on a short screen holds higher still so
-      // its last line stays clear of the bar below
-      const copy = chapter.querySelector('.journey-copy'), free = view - bar - copy.offsetHeight;
-      const hold = Math.min(Math.max(view * 0.12, free * 0.42), free - 16);
-      chapter.style.setProperty('--journey-top', hold + 'px');
-      holdTops.push(hold); starts.push(top(chapter)); stops.push(top(chapter) - hold);
+      chapter.style.setProperty('--journey-top', anchor + 'px');
+      starts.push(top(chapter)); stops.push(top(chapter) - anchor);
     }
   }
   range = [top(root) - view * 0.5, top(root) + root.offsetHeight - view];
@@ -493,7 +558,12 @@ function draw(y) {
   const slide = smooth(0.15, 0.85, travel);
   const shiftA = snapA ? snapA.shift : a.shift, shiftB = snapB ? snapB.shift : b.shift;
   const shift = [shiftA[0] + (shiftB[0] - shiftA[0]) * slide, shiftA[1] + (shiftB[1] - shiftA[1]) * slide];
-  const groundLab = mix(snapA ? snapA.bg : a.bg, snapB ? snapB.bg : b.bg, smooth(0.3, 0.7, travel));
+  // One cue sheet for the stretch, read along the way the scene is going (a course changed
+  // backwards runs its stretch from the far end): the text leaving clears first, then the colour
+  // turns, then the text arriving comes in on its own colour. Nothing else times the page.
+  const reverse = !!snapB, along = reverse ? 1 - travel : travel;
+  const cueOut = 1 - smooth(0, CUES[0], along), cueTurn = smooth(CUES[0], CUES[1], along), cueIn = smooth(CUES[1], CUES[2], along);
+  const groundLab = mix(snapA ? snapA.bg : a.bg, snapB ? snapB.bg : b.bg, reverse ? 1 - cueTurn : cueTurn);
   const ground = rgb(groundLab);
   const appear = snapA ? 1 : from === 0 ? (to === 0 ? 0 : smooth(0, 0.3, travel)) : 1;
   // While a chapter holds: its picture lines up on the mark (settle), the mark itself comes
@@ -501,22 +571,27 @@ function draw(y) {
   const span = holds[from][1] - holds[from][0];
   const lead = holds[from][2], d = held && from > 0 ? clamp(y - holds[from][0], 0, span) / lead : 0;
   const settle = a.logo && held ? smooth(0, 0.7, d) : 0;
-  // how much of each organization's own file shows, and of each chapter's text (wide screens)
+  // how much of each organization's own file shows, and of each chapter's text (cues above)
   const marks = {}, text = {};
   const fade = (into, name, value) => { if (value > 0) into[name] = Math.max(into[name] || 0, value); };
   const away = smooth(0.02, 0.1, travel), back = smooth(0.9, 0.98, travel);
+  const textOut = reverse ? cueIn : cueOut, textIn = reverse ? cueOut : cueIn; // the near end's text, the far end's
   if (held) {
     if (a.logo) fade(marks, a.name, smooth(0.6, 0.97, d));
-    if (from > 0) fade(text, from, smooth(0.85, 1.15, d));
+    if (from > 0) fade(text, from, 1);
   } else {
-    if (snapA) { for (const name in snapA.marks) fade(marks, name, snapA.marks[name] * (1 - away)); for (const k in snapA.text) fade(text, k, snapA.text[k] * (1 - smooth(0, 0.12, travel))); }
-    else { if (a.logo) fade(marks, a.name, 1 - away); if (from > 0) fade(text, from, 1 - smooth(0, 0.12, travel)); }
-    if (snapB) { for (const name in snapB.marks) fade(marks, name, snapB.marks[name] * back); for (const k in snapB.text) fade(text, k, snapB.text[k] * smooth(0.88, 1, travel)); }
+    if (snapA) { for (const name in snapA.marks) fade(marks, name, snapA.marks[name] * (1 - away)); for (const k in snapA.text) fade(text, k, snapA.text[k] * textOut); }
+    else { if (a.logo) fade(marks, a.name, 1 - away); if (from > 0) fade(text, from, textOut); }
+    if (snapB) { for (const name in snapB.marks) fade(marks, name, snapB.marks[name] * back); for (const k in snapB.text) fade(text, k, snapB.text[k] * textIn); }
+    else if (to > 0) fade(text, to, textIn);
   }
-  // beside the scene, a chapter's text waits for its mark; under it (phones) it simply arrives later
+  // the same values on every screen: beside the scene (wide) or under it (phones)
   chapters.forEach((chapter, k) => {
-    const value = compactScreen.matches ? '' : (text[k + 1] || 0).toFixed(3);
-    if (wording[k] !== value) { wording[k] = value; if (value) chapter.style.setProperty('--journey-text', value); else chapter.style.removeProperty('--journey-text'); }
+    const value = (text[k + 1] || 0).toFixed(3);
+    if (wording[k] !== value) {
+      wording[k] = value; chapter.style.setProperty('--journey-text', value);
+      chapter.toggleAttribute('data-unseen', value < 0.5); // text on its way out takes no clicks
+    }
   });
   // one fragment now: where it starts from (its place on the mark once there is one) and how far along it is
   const leaving = held || !a.logo ? a.fragments : a.logo;
@@ -531,7 +606,7 @@ function draw(y) {
   // never shows the shape of the organization above it.
   const leavingName = snapA ? order[snapA.presented] : a.name;
   const foreign = compactScreen.matches && !held && order[hostIndex()] !== leavingName;
-  const [lo, hi] = foreign ? [0.14, 0.4] : [0.01, 0.09];
+  const [lo, hi] = foreign ? [0.3, 0.5] : [0.01, 0.09];
   const visibleOf = i => (held ? veil : travel < 0.5 ? alphaA(i) + (1 - alphaA(i)) * smooth(lo, hi, travel) : 1 + (alphaB(i) - 1) * back);
   const ends = i => {
     // the two ends of fragment i's path on this stretch: place, size, colour, outline, facing
@@ -640,13 +715,15 @@ function draw(y) {
 
 // A change of course. Playing the track through a chapter on the way to another would show
 // that organization's mark while the reader is elsewhere, so when the goal is not next to where
-// the scene is, or the scene is already on a changed course, the scene goes straight there:
+// the scene is, when it lies behind (playing a mark's arrival backwards would keep it on screen
+// over the previous chapter's colour), or when the scene is already on a changed course, it goes
+// straight there:
 // the stretch next to the goal is used with its far end replaced by what is on screen now
 // (`route`), so nothing jumps and no outdated chapter is played.
 let route = null, aimed = -1;
 function retarget(goalState) {
   const [from, to] = locate(shown);
-  const through = route || (from === to ? Math.abs(goalState - from) > 1 : goalState > to || goalState < from);
+  const through = route || (from === to ? goalState < from || goalState - from > 1 : goalState > to || goalState < from);
   if (!through || !last?.eye) { route = null; return; }
   const snap = copyOf(last);
   const forward = rest(goalState) > shown;
@@ -666,7 +743,7 @@ function tick(time) {
   if (want !== aimed) { retarget(want); aimed = want; }
   const dt = Math.min(0.05, lastTime ? (time - lastTime) / 1000 : 0.016), gap = goal - shown, far = Math.abs(gap);
   const wanted = Math.sign(gap) * Math.min(PACE * Math.max(1, far / 1.7), Math.sqrt(2 * BRAKE * far) + 0.02);
-  speed += (wanted - speed) * Math.min(1, dt * 10);
+  speed += (wanted - speed) * Math.min(1, dt * 16);
   shown = far < 0.002 || (gap > 0) !== (goal - (shown + speed * dt) > 0) ? goal : shown + speed * dt;
   if (shown === goal) speed = 0;
   // a changed course ends once the scene is back on the track proper
@@ -702,22 +779,31 @@ function layout() {
   schedule();
 }
 
+// The bar's view button names the view it switches to (its icon too: pause while moving, play while still).
+function labelMode(moving) {
+  if (!modeButton) return;
+  const label = moving ? modeButton.dataset.still : modeButton.dataset.moving;
+  modeButton.querySelector('.journey-mode-label').textContent = label;
+  modeButton.setAttribute('aria-label', label);
+  modeButton.dataset.view = moving ? 'moving' : 'still';
+}
+
 // Still view: the markup as it is, with each chapter's picture.
 function still() {
   live = false;
   root.classList.add('is-decided');
   dock();
   root.classList.remove('is-live');
-  for (const name of ['--journey-bg', '--journey-ink', '--journey-p']) root.style.removeProperty(name);
-  chapters.forEach((chapter, k) => { chapter.style.removeProperty('--journey-text'); wording[k] = ''; });
-  if (modeButton) modeButton.textContent = modeButton.dataset.moving;
+  for (const name of ['--journey-bg', '--journey-ink', '--journey-p', '--journey-anchor']) root.style.removeProperty(name);
+  chapters.forEach((chapter, k) => { for (const name of ['--journey-text', '--journey-lift']) chapter.style.removeProperty(name); chapter.removeAttribute('data-unseen'); wording[k] = ''; });
+  labelMode(false);
 }
 
 function move() {
   live = true;
   root.classList.add('is-decided');
   root.classList.add('is-live');
-  if (modeButton) modeButton.textContent = modeButton.dataset.still;
+  labelMode(true);
   shown = null;
   layout();
 }
@@ -790,6 +876,13 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   // the bar's height decides how much of a long text fits above it
   if ('ResizeObserver' in window) new ResizeObserver(layout).observe(root.querySelector('.journey-nav'));
 
+  // the bar's way back to the opening screen: the top of the page, with the address left plain
+  root.querySelector('.journey-nav-intro a')?.addEventListener('click', event => {
+    if (!live) return;
+    event.preventDefault();
+    scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    history.replaceState(history.state, '', location.pathname + location.search);
+  });
   // a chapter link goes to where that chapter holds
   navLinks.forEach((link, k) => link.addEventListener('click', event => {
     if (!live || stops[k] === undefined) return;
@@ -801,12 +894,22 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
 }
 
 // Evidence with a chapter (a certificate) opens whole in a dialog; without scripts the
-// link opens the image itself. Escape, the close button or a click outside closes it, and
-// the page stays where it was, with focus back on the link.
+// link opens the image itself. The dialog's caption carries the full title, issuer and date (the
+// card itself shows only what the chapter does not already say). The zoom button (or a tap on the
+// picture) shows it at its own size, to pan; Escape, the close button or a click outside closes
+// it, and the page stays where it was, with focus back on the link.
 const viewer = root?.querySelector('.journey-viewer');
 if (viewer && typeof viewer.showModal === 'function') {
-  const picture = viewer.querySelector('img'), caption = viewer.querySelector('figcaption');
+  const picture = viewer.querySelector('img'), caption = viewer.querySelector('figcaption'), zoom = viewer.querySelector('[data-viewer-zoom]');
   let opener = null, kept = 0;
+  const zoomTo = on => {
+    viewer.classList.toggle('is-zoomed', on);
+    if (!zoom) return;
+    zoom.setAttribute('aria-pressed', String(on));
+    zoom.textContent = on ? zoom.dataset.out : zoom.dataset.in;
+  };
+  zoom?.addEventListener('click', () => zoomTo(!viewer.classList.contains('is-zoomed')));
+  picture.addEventListener('click', () => zoomTo(!viewer.classList.contains('is-zoomed')));
   for (const link of root.querySelectorAll('[data-artifact]')) {
     link.addEventListener('click', event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -814,7 +917,8 @@ if (viewer && typeof viewer.showModal === 'function') {
       opener = link; kept = scrollY;
       picture.src = link.getAttribute('href');
       picture.alt = link.querySelector('strong').textContent;
-      caption.textContent = [...link.querySelectorAll('.journey-artifact-caption > :not(.journey-artifact-open)')].map(part => part.textContent).join(' · ');
+      caption.textContent = link.dataset.caption || link.querySelector('strong').textContent;
+      zoomTo(false);
       viewer.showModal();
     });
   }
@@ -826,21 +930,66 @@ if (viewer && typeof viewer.showModal === 'function') {
 }
 
 // The opening screen (journeyCover in templates/journey.mjs). Its slices open once, by CSS;
-// until they have settled (about 2 s) they take no taps, while "Explore the journey" works from
-// the start. Every link on it goes the way the chapter list goes: in the moving view to the
+// until the last one has settled they take no taps (its own animationend says when, so the
+// timing lives only in the stylesheet), while "Explore the journey" works from the start. Every link on it goes the way the chapter list goes: in the moving view to the
 // chapter's resting place, otherwise to the chapter itself.
 const cover = document.querySelector('[data-journey-cover]');
 if (cover) {
   const scene = cover.querySelector('.journey-cover-scene');
   if (scene && !reduceMotion.matches) {
     scene.dataset.playing = '';
-    setTimeout(() => scene.removeAttribute('data-playing'), 1900);
+    const settled = () => scene.removeAttribute('data-playing');
+    const cards = scene.querySelectorAll('.journey-cover-card'), lastCard = cards[cards.length - 1];
+    lastCard?.addEventListener('animationend', event => { if (event.target === lastCard) settled(); });
+    setTimeout(settled, 2600); // in case no animation runs at all
   }
   cover.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#journey-"]');
     const chapterLink = link && navLinks.find(item => '#journey-' + item.dataset.to === link.getAttribute('href'));
     if (!chapterLink || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    const card = link.closest('.journey-cover-card');
+    if (card && handOff(navLinks.indexOf(chapterLink), card)) return;
     chapterLink.click();
   });
+}
+
+// From a card on the opening screen into its chapter, as one picture (a shared-element, or FLIP,
+// hand-off): over the opening screen the card widens to fill it in its organization's colour while
+// its mark, the same file, travels to the place the chapter's mark holds at rest (known from the
+// scene's own layout, arrange). Once the colour covers the screen the page goes straight to the
+// chapter and the scene is put at rest there (the scene's own clock: nothing is played twice); the
+// layer then fades, leaving the identical picture with the text on it. Returns false where it does
+// not apply (still view, reduced motion, the scene or its marks not ready), and the plain link runs.
+let handing = null;
+function handOff(k, card) {
+  if (!live || !ready || reduceMotion.matches || stops[k] === undefined || handing || !('animate' in card)) return false;
+  const name = order[k + 1], logo = card.querySelector('.journey-cover-logo'), mark = reveals[name];
+  if (!logo || !mark || !mark.style.width) return false;
+  // where the mark stands at rest: its place on the stage, which holds the top of the screen there
+  const at = name => parseFloat(mark.style[name]);
+  const to = { left: at('left') + (compactScreen.matches ? 0 : stage.getBoundingClientRect().left), top: at('top'), width: at('width'), height: at('height') };
+  const box = card.getBoundingClientRect(), from = logo.getBoundingClientRect();
+  const layer = handing = document.createElement('div');
+  layer.className = 'journey-handoff'; layer.setAttribute('aria-hidden', 'true');
+  layer.style.setProperty('--handoff-bg', worlds[name].bg);
+  const flying = logo.cloneNode(); flying.removeAttribute('class');
+  for (const key in to) flying.style.setProperty(key, to[key] + 'px');
+  layer.append(flying);
+  const start = `inset(${box.top}px ${innerWidth - box.right}px ${innerHeight - box.bottom}px ${box.left}px round ${getComputedStyle(card).borderTopLeftRadius})`;
+  document.body.append(layer);
+  const done = () => { layer.remove(); handing = null; };
+  const timing = { duration: 560, easing: 'cubic-bezier(.22, .8, .24, 1)', fill: 'both' };
+  const grow = layer.animate([{ clipPath: start, opacity: 0.86 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }], timing);
+  flying.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: 'none' }], timing);
+  grow.finished.then(() => {
+    // the chapter, at rest, under the layer; then the layer goes
+    jump(stops[k] + 2);
+    shown = rest(k + 1); aimed = k + 1; route = null; speed = 0;
+    history.replaceState(history.state, '', '#' + chapters[k].id);
+    chapters[k].querySelector('h2').focus({ preventScroll: true });
+    schedule();
+    return new Promise(settle => requestAnimationFrame(() => requestAnimationFrame(settle)));
+  }).then(() => layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished).then(done, done);
+  return true;
 }
