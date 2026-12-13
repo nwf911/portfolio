@@ -8,7 +8,7 @@ function responseBody(record) {
 }
 
 const securityHeaders = {
-  'Content-Security-Policy': `default-src 'none'; script-src 'self' 'sha256-${welcomeScriptHash}'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`,
+  'Content-Security-Policy': `default-src 'none'; script-src 'self'${inlineScripts ? ' ' + inlineScripts : ''}; style-src 'self'${inlineStyles ? ' ' + inlineStyles : ''}; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',

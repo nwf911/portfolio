@@ -1,0 +1,147 @@
+/* Squeeze carousel (carousel-squeeze.tsx). Every size and motion is here: the site's Content
+   Security Policy takes stylesheets only, so the component sets data attributes, never styles.
+   Sizes read the width the carousel is given (container units), not the window's. */
+.sq {
+  --sq-gap: clamp(.5rem, 1.6cqi, 1rem);
+  --sq-radius: .5rem;
+  --sq-ms: 1000ms;
+  --sq-ease: cubic-bezier(0.16, 1, 0.3, 1); /* easeOutExpo, the original's curve */
+  --sq-open: 4.4;   /* the open panel's share against 1 for each of the others */
+  --sq-lean: 1.55;  /* a closed panel under the pointer */
+  --sq-fill: var(--ink, #1c1d20);
+  --sq-on-fill: var(--paper, #ffffff);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+}
+.sq-row, .sq-copy, .sq-controls { inline-size: 100%; }
+/* the height the row is drawn at, and the one block every picture is drawn at (16:9 of it) */
+.sq-row {
+  --sq-h: clamp(13rem, 34cqi, 26rem);
+  --sq-hero: calc(var(--sq-h) * 16 / 9);
+  display: flex;
+  gap: var(--sq-gap);
+  block-size: var(--sq-h);
+  touch-action: pan-y;
+}
+
+.sq-controls { display: flex; justify-content: flex-end; gap: .5rem; margin-block-end: 1rem; }
+.sq-arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sq-fill);
+  color: var(--sq-on-fill);
+  cursor: pointer;
+  transition: opacity .2s ease;
+}
+.sq-arrow:hover { opacity: .85; }
+.sq-arrow[data-back] svg, [dir="rtl"] .sq-arrow:not([data-back]) svg { scale: -1 1; }
+[dir="rtl"] .sq-arrow[data-back] svg { scale: 1 1; }
+
+.sq-panel {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--sq-radius);
+  background: #f2f2f3;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: flex-grow var(--sq-ms) var(--sq-ease);
+}
+.sq-panel[aria-selected="true"] { flex-grow: var(--sq-open); cursor: default; }
+.sq[data-hovering] .sq-panel[data-hovered]:not([aria-selected="true"]) { flex-grow: var(--sq-lean); }
+:is(.sq-arrow, .sq-panel, .sq-action):focus-visible { outline: 2px solid var(--accent, #334bd3); outline-offset: 3px; }
+
+/* one block, centred: a narrowing panel only shows less of it, the picture never rescales */
+.sq-picture {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: var(--sq-hero);
+  min-inline-size: 100%;
+  translate: -50% 0;
+  display: block;
+}
+[dir="rtl"] .sq-picture { translate: 50% 0; }
+img.sq-picture { block-size: 100%; max-inline-size: none; object-fit: cover; }
+.sq-picture > .project-art { block-size: 100%; aspect-ratio: auto; }
+.sq-picture .concept-title { font-size: clamp(2rem, 9cqi, 4.75rem); }
+
+/* the corner caption on the open panel, in the panel's own ink */
+.sq-overlay {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  padding: clamp(.75rem, 2.4cqi, 1.4rem);
+  font-size: .8rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+  color: #1c1d20; /* every project art is drawn on a light ground */
+  opacity: 0;
+  transition: opacity var(--sq-ms) var(--sq-ease);
+  pointer-events: none;
+}
+.sq-panel[aria-selected="true"] .sq-overlay { opacity: .72; }
+
+/* the copy under the panels: all stacked in one cell, the open one shown */
+.sq-copy { display: grid; margin-block-start: 1.5rem; }
+.sq-text {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--sq-ms) var(--sq-ease), visibility var(--sq-ms);
+}
+.sq-text[data-shown] { opacity: 1; visibility: visible; pointer-events: auto; }
+.sq-line { max-inline-size: 46rem; margin: 0; font-size: clamp(.95rem, 1.6cqi, 1.1rem); line-height: 1.6; text-wrap: balance; }
+.sq-title { color: var(--ink, #1c1d20); font-weight: 500; }
+.sq-description { color: var(--muted, #545557); }
+.sq-action {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: .55rem;
+  min-block-size: 2.75rem;
+  padding: .6rem 1.1rem;
+  border-radius: 99rem;
+  background: var(--sq-fill);
+  color: var(--sq-on-fill);
+  font-size: .9rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity .2s ease;
+}
+.sq-action:hover { opacity: .85; }
+.sq-chevron { transition: translate .2s ease; }
+.sq-action:hover .sq-chevron { translate: .15rem 0; }
+[dir="rtl"] .sq-chevron { scale: -1 1; }
+[dir="rtl"] .sq-action:hover .sq-chevron { translate: -.15rem 0; }
+
+@container (min-width: 40rem) {
+  .sq-text { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 2.5rem; }
+}
+/* narrow: the open panel takes nearly all of the row, the others stay as slim slats */
+@container (max-width: 36rem) {
+  .sq { --sq-open: 7; --sq-lean: 1; }
+  .sq-row { --sq-h: clamp(12rem, 62cqi, 18rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sq { --sq-ms: 0ms; }
+}

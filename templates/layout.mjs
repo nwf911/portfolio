@@ -81,8 +81,7 @@ export function layout(page, path) {
   <script src="/js/site.js" defer></script>${about ? '<script src="/js/about.js" defer></script>' : ''}${page.journey ? `
   <link rel="stylesheet" href="/css/journey.css">
   <script type="module" src="/js/journey/journey.js"></script>
-  <link rel="stylesheet" href="/css/project-track.css">
-  <script type="module" src="/js/project-track.js"></script>` : ''}${page.logoMarquee ? `
+  <link rel="stylesheet" href="/css/project-track.css">` : ''}${page.logoMarquee ? `
   <link rel="stylesheet" href="/css/logo-marquee.css">
   <script type="module" src="/js/logo-marquee.js"></script>
   <link rel="stylesheet" href="/css/credential-exhibition.css">

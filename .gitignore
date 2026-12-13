@@ -8,6 +8,7 @@ node_modules/
 coverage/
 npm-debug.log*
 dist/
+.astro/
 .wrangler/
 
 # Brand Worlds V6 browser evidence: local screenshots, recordings and state logs

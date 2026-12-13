@@ -176,9 +176,8 @@ for (const link of document.querySelectorAll('.language-link')) {
   link.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const destination = new URL(link.href);
-    const track = document.querySelector('.project-track[data-mode]')?.getBoundingClientRect();
-    // Chapter links carry their own anchor. Project Track restores a selected project.
-    const ownsPosition = destination.hash || (track && track.top < innerHeight * .5 && track.bottom > innerHeight * .25);
+    // Chapter links carry their own anchor.
+    const ownsPosition = Boolean(destination.hash);
     const marker = Math.min(100, innerHeight * .22);
     const anchor = scrollY + marker;
     const index = readingSections.findIndex(section => sectionTop(section) + section.offsetHeight > anchor);
@@ -228,7 +227,7 @@ function projectArtwork(from, to) {
   const listing = (sourceProject ? target : source).replace(/\/$/, '') || '/';
   const home = language ? '/' + language.slice(0, -1) : '/';
   if (listing === '/' + language + 'experience') {
-    return document.querySelector('#projects[data-mode="exhibition"] #project-' + CSS.escape(slug) + '.is-track-current [data-project-art]') ||
+    return document.querySelector('#projects .sq-panel[aria-selected="true"] [data-project-art="' + CSS.escape(slug) + '"]') ||
       (sourceProject ? null : document.querySelector('.project-detail [data-project-art="' + CSS.escape(slug) + '"]'));
   }
   if (listing !== home && listing !== '/' + language + 'work') return null;

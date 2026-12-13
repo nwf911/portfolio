@@ -300,16 +300,23 @@ test('journey chapters have focusable headings, a band each and only approved ev
   }
 });
 
-test('Selected work on /experience: every project links to its page and has a resting point after the first', async () => {
+test('Selected work on /experience: the carousel is in the page before any script, every project linked', async () => {
   for (const prefix of ['', '/ar']) {
     const html = await fetch(prefix + '/experience').text();
     const section = html.match(/<section id="projects" class="project-track"[\s\S]*?<\/section>/)[0];
-    const slugs = [...section.matchAll(/<article class="track-project" id="project-([\w-]+)"/g)].map(m => m[1]);
-    assert.ok(slugs.length >= 2);
-    for (const slug of slugs) assert.match(section, new RegExp(`class="track-explore" href="${prefix}/work/${slug}"`));
-    assert.equal((section.match(/<span class="track-stop" aria-hidden="true"><\/span>/g) || []).length, slugs.length - 1);
+    // rendered on the server: three panels, the first open, each with its project art and link
+    assert.equal((section.match(/role="tab"/g) || []).length, 3);
+    assert.equal((section.match(/aria-selected="true"/g) || []).length, 1);
+    for (const slug of ['athar', 'waf', 'wordloop']) {
+      assert.match(section, new RegExp(`data-project-art="${slug}"`));
+      assert.match(section, new RegExp(`class="sq-action" href="${prefix}/work/${slug}"`));
+    }
+    assert.match(section, new RegExp(`dir="${prefix ? 'rtl' : 'ltr'}"`));
+    assert.doesNotMatch(section, / style="/);
+    assert.match(html, /<astro-island[^>]* client="visible"/);
     assert.match(html, /\/css\/project-track\.css\?v=\d+/);
-    assert.match(html, /\/js\/project-track\.js\?v=\d+/);
+    assert.match(html, /<link rel="stylesheet" href="\/_astro\/islands\.[\w-]+\.css(\?v=\d+)?">/);
+    assert.doesNotMatch(html, /project-track\.js/);
   }
 });
 

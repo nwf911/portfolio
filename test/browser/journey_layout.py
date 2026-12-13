@@ -355,36 +355,36 @@ async def projects(browser, run):
         bar_off = await page.evaluate("(() => { const b = document.querySelector('.journey-nav').getBoundingClientRect(); return b.bottom <= 1 || b.top >= innerHeight - 1; })()")
         run.check(f'projects {lang}: AMMN then one step lands on Projects, the journey bar gone', abs(top) <= 2 and bar_off, f'top {top}, bar off {bar_off}')
         await run.shot(page, f'projects-{lang}-1600')
-        # index mode and back to exhibition
-        await page.evaluate("document.querySelector('[data-track-mode=index]').click()"); await page.wait_for_timeout(900)
-        mode = await page.evaluate("document.getElementById('projects').dataset.mode")
-        await page.evaluate("document.querySelector('[data-track-mode=exhibition]').click()"); await page.wait_for_timeout(900)
-        back = await page.evaluate("document.getElementById('projects').dataset.mode")
-        left = await page.evaluate(LEFTOVERS)
-        run.check(f'projects {lang}: index mode and back to exhibition, nothing of the switch left', mode == 'index' and back == 'exhibition' and left == [False, False, 0], f'{mode} then {back}, leftovers {left}')
-        # quick double switch: the second cuts the first short, no error
+        # the projects carousel (React island, src/components/ui/carousel-squeeze.tsx): woken in view
+        await page.wait_for_function("document.querySelectorAll('#projects .sq-panel').length === 3 && !document.querySelector('#projects astro-island[ssr]')", timeout=8000)
+        OPEN = "[...document.querySelectorAll('#projects .sq-panel')].findIndex(p => p.getAttribute('aria-selected') === 'true')"
+        WIDTHS = "[...document.querySelectorAll('#projects .sq-panel')].map(p => Math.round(p.getBoundingClientRect().width))"
+        first = await page.evaluate(f"[{OPEN}, {WIDTHS}]")
+        run.check(f'projects {lang}: the carousel wakes with the first project open and widest', first[0] == 0 and first[1][0] > 2 * max(first[1][1:]), f'got {first}')
+        # a closed panel opens on click, its copy and link shown, the others hidden from tab order
+        await page.click('#projects .sq-panel >> nth=1'); await page.wait_for_timeout(1300)
+        state = await page.evaluate(f"""[{OPEN}, {WIDTHS}, [...document.querySelectorAll('#projects .sq-text')].map(t => t.hasAttribute('data-shown')),
+          [...document.querySelectorAll('#projects .sq-action')].map(a => a.tabIndex)]""")
+        run.check(f'projects {lang}: a panel opens on click, with its copy and link', state[0] == 1 and state[1][1] > 2 * max(state[1][0], state[1][2]) and state[2] == [False, True, False] and state[3] == [-1, 0, -1], f'got {state}')
+        # the arrows step on, the arrow keys step back (mirrored in Arabic), no error
         before_errors = len(run.errors)
-        await page.evaluate("document.querySelector('[data-track-mode=index]').click(); document.querySelector('[data-track-mode=exhibition]').click()"); await page.wait_for_timeout(900)
-        mode = await page.evaluate("document.getElementById('projects').dataset.mode")
-        run.check(f'projects {lang}: two quick switches end on the last, no error', mode == 'exhibition' and len(run.errors) == before_errors, f'{mode}, errors {run.errors[before_errors:]}')
-        links = await page.evaluate("[...document.querySelectorAll('#projects .track-explore')].map(a => a.getAttribute('href'))")
+        await page.click('#projects .sq-arrow:not([data-back])'); await page.wait_for_timeout(400)
+        arrowed = await page.evaluate(OPEN)
+        await page.focus('#projects .sq-panel[aria-selected="true"]'); await page.keyboard.press('ArrowLeft' if lang == 'en' else 'ArrowRight'); await page.wait_for_timeout(400)
+        keyed = await page.evaluate(f"[{OPEN}, document.activeElement.getAttribute('aria-selected')]")
+        run.check(f'projects {lang}: the arrow steps on and the arrow keys step back', arrowed == 2 and keyed == [1, 'true'] and len(run.errors) == before_errors, f'arrow {arrowed}, key {keyed}, errors {run.errors[before_errors:]}')
+        links = await page.evaluate("[...document.querySelectorAll('#projects .sq-action')].map(a => a.getAttribute('href'))")
         statuses = []
         for href in links:
             response = await page.request.get(BASE + href)
             statuses.append(response.status)
-        run.check(f'projects {lang}: every project page answers ({len(links)} projects)', links and all(s == 200 for s in statuses), f'{list(zip(links, statuses))}')
+        run.check(f'projects {lang}: every project page answers ({len(links)} projects)', len(links) == 3 and all(s == 200 for s in statuses), f'{list(zip(links, statuses))}')
         # a project page and back: Projects again, the journey quiet
-        await page.evaluate("document.querySelector('#projects .track-explore').click()"); await page.wait_for_timeout(1800)
+        await page.click('#projects .sq-text[data-shown] .sq-action'); await page.wait_for_timeout(1800)
         url = page.url
         await page.go_back(); await page.wait_for_timeout(2200)
         state = await page.evaluate("[Math.round(document.getElementById('projects').getBoundingClientRect().top), location.pathname]")
-        run.check(f'projects {lang}: a project page and back returns to Projects', '/work/' in url and abs(state[0]) <= 40 and state[1].endswith('/experience'), f'went to {url}, back at {state}')
-        # the rail: a dot opens its project, the arrow keys move along
-        await page.evaluate("document.querySelector('[data-track-go=\"2\"]').click()"); await page.wait_for_timeout(1600)
-        rail = await page.evaluate("[...document.querySelectorAll('[data-track-go]')].findIndex(b => b.hasAttribute('aria-current'))")
-        await page.focus('[data-track-go="2"]'); await page.keyboard.press('ArrowLeft' if lang == 'en' else 'ArrowRight'); await page.wait_for_timeout(1600)
-        keyed = await page.evaluate("[...document.querySelectorAll('[data-track-go]')].findIndex(b => b.hasAttribute('aria-current'))")
-        run.check(f'projects {lang}: the rail opens a project and the arrow keys step back', rail == 2 and keyed == 1, f'rail {rail}, after the key {keyed}')
+        run.check(f'projects {lang}: a project page and back returns to Projects', '/work/waf' in url and abs(state[0]) <= 40 and state[1].endswith('/experience'), f'went to {url}, back at {state}')
         # Back to the journey: the last world again, at rest
         await page.click('#projects .track-back'); await page.wait_for_timeout(2600)
         state = await page.evaluate(STATE)

@@ -268,9 +268,10 @@ async def features(browser, run):
     run.check('AMMN then one step lands on Projects', abs(top) <= 2, f'Projects top {top}')
     links = await page.evaluate("[...document.querySelectorAll('.language-link')].map(a => new URL(a.href).hash)")
     run.check('language link has no chapter past the journey', all(h == '' for h in links), f'got {links}')
-    await page.evaluate("document.querySelector('[data-track-step=\"1\"]').click()"); await page.wait_for_timeout(1500)
-    active = await page.evaluate("[...document.querySelectorAll('.track-project')].findIndex(p => p.classList.contains('is-track-current'))")
-    run.check('Project Track Next moves to the second project', active == 1, f'active {active}')
+    await page.wait_for_function("!document.querySelector('#projects astro-island[ssr]')", timeout=8000)
+    await page.evaluate("document.querySelector('#projects .sq-arrow:not([data-back])').click()"); await page.wait_for_timeout(600)
+    active = await page.evaluate("[...document.querySelectorAll('#projects .sq-panel')].findIndex(p => p.getAttribute('aria-selected') === 'true')")
+    run.check('projects carousel Next moves to the second project', active == 1, f'active {active}')
     await context.close()
     # still view with reduced motion: every chapter readable, no motion state
     for width, height, is_phone in ((1600, 1000, False), (390, 844, True)):

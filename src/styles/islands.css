@@ -1,0 +1,4 @@
+/* The stylesheet for pages that carry a React component (src/pages/[...route].astro links it in
+   their head). Tailwind's theme and utilities, then each component's own styles. */
+@import "./tailwind.css";
+@import "../components/ui/carousel-squeeze.css";
