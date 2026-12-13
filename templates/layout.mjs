@@ -2,7 +2,7 @@
 import { person, githubProfile, navigation } from '../content/site.mjs';
 import { education } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
-import { language, languageLink } from './parts.mjs';
+import { escapeHtml, language, languageLink } from './parts.mjs';
 
 // Inline script on the home page that decides whether to play the welcome intro.
 // build.mjs adds its hash to the Content-Security-Policy, so it must stay byte-identical to what is served.
@@ -32,7 +32,9 @@ const welcome = ar => `
 export function layout(page, path) {
   const ar = path === '/ar' || path.startsWith('/ar/');
   const { t, l, link } = language(ar);
-  const name = l(person.name);
+  const name = escapeHtml(l(person.name));
+  const title = escapeHtml(page.title);
+  const description = escapeHtml(page.description);
   const basePath = (ar ? path.slice(3) : path) || '/';
   const about = basePath === '/about';
   const canonicalOrigin = process.env.PORTFOLIO_CANONICAL_ORIGIN || 'https://personal-portfolio-staging.nf24-wordloop.workers.dev';
@@ -58,29 +60,33 @@ export function layout(page, path) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1${page.journey ? ', viewport-fit=cover' : ''}">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="${page.description}">
-  <meta property="og:title" content="${page.title} | ${name}">
-  <meta property="og:description" content="${page.description}">
+  <meta name="description" content="${description}">
+  <meta property="og:title" content="${title} | ${name}">
+  <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="${home || about ? '#1c1d20' : '#ffffff'}">
-  <title>${page.title} | ${name}</title>
+  <title>${title} | ${name}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${home ? `<script>${welcomeInit}</script>` : ''}
   <link rel="preload" href="/fonts/${ar ? 'plex-arabic-400' : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/site.css?v=9">${about ? `
-  <link rel="stylesheet" href="/css/about.css?v=7">
+  <link rel="stylesheet" href="/css/site.css">${about ? `
+  <link rel="stylesheet" href="/css/about.css">
   <link rel="canonical" href="${ar ? aboutAr : aboutEn}">
   <link rel="alternate" hreflang="en" href="${aboutEn}">
   <link rel="alternate" hreflang="ar" href="${aboutAr}">
   <meta property="og:url" content="${ar ? aboutAr : aboutEn}">
   <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
-  <script src="/js/site.js?v=4" defer></script>${about ? '<script src="/js/about.js?v=4" defer></script>' : ''}${page.journey ? `
-  <link rel="stylesheet" href="/css/journey.css?v=45">
-  <script type="module" src="/js/journey/journey.js?v=29"></script>
-  <link rel="stylesheet" href="/css/project-track.css?v=3">
-  <script type="module" src="/js/project-track.js?v=2"></script>` : ''}${home ? '<script src="/js/home-scene.js?v=2" defer></script>' : ''}${home ? `
+  <script src="/js/site.js" defer></script>${about ? '<script src="/js/about.js" defer></script>' : ''}${page.journey ? `
+  <link rel="stylesheet" href="/css/journey.css">
+  <script type="module" src="/js/journey/journey.js"></script>
+  <link rel="stylesheet" href="/css/project-track.css">
+  <script type="module" src="/js/project-track.js"></script>` : ''}${page.logoMarquee ? `
+  <link rel="stylesheet" href="/css/logo-marquee.css">
+  <script type="module" src="/js/logo-marquee.js"></script>
+  <link rel="stylesheet" href="/css/credential-exhibition.css">
+  <script type="module" src="/js/credential-exhibition.js"></script>` : ''}${home ? '<script src="/js/home-scene.js" defer></script>' : ''}${home ? `
   <link rel="stylesheet" href="/css/proofread.css">
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/SplitText.min.js" defer></script>

@@ -7,6 +7,8 @@ the scene, the background, the organizations' marks and the chapter text stay in
   B  one identity   never the text of one chapter with the mark of another, nor two texts
   C  no stale mark  once the page asks for a chapter, other marks are gone within 250 ms
                     and other texts within 400 ms
+     (phones: the text is ordinary page content on its own colour, readable wherever the page
+     is, so B and C apply to the marks there; A still checks every text against what it stands on)
   D  short gap      the moment with neither text nor mark visible lasts at most 500 ms
   E  settles        it ends with the page, the scene, the text and the mark on the same chapter
   F  page           no script errors, no sideways scrolling
@@ -40,15 +42,19 @@ RECORDER = r"""() => {
     const compact = matchMedia('(max-width: 899.98px)').matches;
     // on phones the band holds the top of the screen: text under it is not seen
     const limit = compact ? (document.querySelector('.journey-slot')?.getBoundingClientRect().height || 0) : 0;
-    const text = {}, marks = {};
+    const hex = c => { const v = c.match(/[\d.]+/g) || []; return v.length >= 3 && (v.length < 4 || +v[3] > 0.5) ? '#' + v.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('') : null; };
+    const page = getComputedStyle(root).getPropertyValue('--journey-bg').trim();
+    // the colour a text actually stands on: its own block's paint where it has one (phones), else the page's
+    const text = {}, marks = {}, under = {};
     for (const chapter of document.querySelectorAll('.journey-chapter')) {
       const copy = chapter.querySelector('.journey-copy'), box = copy.getBoundingClientRect();
       const seen = box.bottom > limit + 40 && box.top < innerHeight - 40;
       text[chapter.dataset.chapter] = seen ? +getComputedStyle(copy).opacity : 0;
+      under[chapter.dataset.chapter] = hex(getComputedStyle(copy).backgroundColor) || page;
     }
     for (const mark of document.querySelectorAll('.journey-reveal')) marks[mark.dataset.mark] = +getComputedStyle(mark).opacity;
-    return { t: performance.now(), y: scrollY, req: +root.dataset.requested, pres: +root.dataset.presented,
-      phase: root.dataset.phase, bg: getComputedStyle(root).getPropertyValue('--journey-bg').trim(), text, marks,
+    return { t: performance.now(), y: scrollY, flow: compact, req: +root.dataset.requested, pres: +root.dataset.presented,
+      phase: root.dataset.phase, bg: page, under, text, marks,
       ox: document.documentElement.scrollWidth - innerWidth };
   };
   window.__journey = { probe, samples: [], on: false,
@@ -83,10 +89,12 @@ def analyse(samples, target, quiet=()):
     for s in samples:
         texts = [k for k, v in s['text'].items() if v > seen]
         marks = [k for k, v in s['marks'].items() if v > seen]
-        for k in texts + marks:  # A
-            if not near(s['bg'], WORLDS[k]):
-                problems.append(f"A {k} visible on {s['bg']} (its ground is {WORLDS[k]}) at +{s['t'] - samples[0]['t']:.0f} ms")
-        if len(set(texts)) > 1 or any(m not in texts for m in marks if texts):  # B
+        for k, ground in [(k, s['under'][k]) for k in texts] + [(k, s['bg']) for k in marks]:  # A
+            if not near(ground, WORLDS[k]):
+                problems.append(f"A {k} visible on {ground} (its ground is {WORLDS[k]}) at +{s['t'] - samples[0]['t']:.0f} ms")
+        if s.get('flow'):  # B, phones: one mark at a time
+            if len(set(marks)) > 1: problems.append(f"B marks {marks} at +{s['t'] - samples[0]['t']:.0f} ms")
+        elif len(set(texts)) > 1 or any(m not in texts for m in marks if texts):  # B
             problems.append(f"B text {texts} with marks {marks} at +{s['t'] - samples[0]['t']:.0f} ms")
         for k in quiet:
             if s['marks'].get(k, 0) > seen:
@@ -95,7 +103,7 @@ def analyse(samples, target, quiet=()):
             late = s['t'] - start
             for k in marks:
                 if k != target and late > 250: problems.append(f"C stale mark {k} {late:.0f} ms after the request")
-            for k in texts:
+            for k in ([] if s.get('flow') else texts):
                 if k != target and late > 400: problems.append(f"C stale text {k} {late:.0f} ms after the request")
             empty = not texts and not marks  # D
             if empty and not blank: blank, blank_from = True, s['t']
@@ -103,6 +111,8 @@ def analyse(samples, target, quiet=()):
         if s['ox'] > 0: problems.append(f"F page scrolls sideways by {s['ox']} px")
     if blank: longest = max(longest, samples[-1]['t'] - blank_from)
     if longest > 500: problems.append(f"D nothing readable for {longest:.0f} ms")
+    if not samples:
+        return {'ok': False, 'problems': ['No browser animation frames were captured']}
     end = samples[-1]  # E
     k = KEYS.index(target) + 1
     if not (end['req'] == k and end['pres'] == k and end['text'].get(target, 0) >= 0.99 and end['marks'].get(target, 0) >= 0.99):
@@ -133,6 +143,7 @@ class Run:
         positive), when the gesture itself decides where it lands (wheel, touch); None to skip."""
         before = await page.evaluate("+document.querySelector('[data-journey]').dataset.requested")
         await page.evaluate('window.__journey.start()')
+        await page.wait_for_function('() => window.__journey.samples.length > 0')
         began = time.monotonic()
         await act()
         for at in shots:
@@ -159,6 +170,8 @@ async def open_page(browser, run, path, width, height, phone, motion='no-prefere
     page.on('pageerror', lambda error: run.errors.append(f'{path} {width}: {error}'))
     await page.goto(BASE + path)
     await page.wait_for_timeout(2200)
+    if motion == 'no-preference':
+        await page.wait_for_function("() => document.querySelector('[data-journey]')?.hasAttribute('data-presented')")
     await page.evaluate(RECORDER)
     return context, page
 
@@ -269,17 +282,26 @@ async def features(browser, run):
         await context.close()
 
 
+GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
+
+
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--label', default='latest')
+    parser.add_argument('--gpu', action='store_true', help="render on this machine's GPU instead of SwiftShader (timings closer to a real browser)")
+    parser.add_argument('--base', default='', help='test a running site (e.g. staging) instead of starting the local worker')
     parser.add_argument('--quick', action='store_true', help='English desktop and Arabic phone only')
     args = parser.parse_args()
     run = Run(args.label, args.quick)
-    server = subprocess.Popen(['node', str(ROOT / 'tools' / 'serve-worker.mjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
+    global BASE
+    if args.base:
+        BASE = args.base.rstrip('/')
+    server = None if args.base else subprocess.Popen(['node', str(ROOT / 'tools' / 'serve-worker.mjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
     try:
-        server.stdout.readline()  # "serving on ..."
+        if server:
+            server.stdout.readline()  # "serving on ..."
         async with async_playwright() as p:
-            browser = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+            browser = await p.chromium.launch(args=GPU if args.gpu else ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
             await desktop(browser, run, 'en')
             await phone(browser, run, 'ar')
             if not args.quick:
@@ -288,7 +310,8 @@ async def main():
                 await features(browser, run)
             await browser.close()
     finally:
-        server.terminate()
+        if server:
+            server.terminate()
     run.check('no script errors', not run.errors, '; '.join(run.errors[:3]))
     failed = [r for r in run.results if not r['ok']]
     print(f"\n{len(run.results) - len(failed)} passed, {len(failed)} failed  (label: {args.label})")

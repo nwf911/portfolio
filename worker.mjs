@@ -1,8 +1,10 @@
-// Binary files are embedded as base64 by build.mjs (third field is true).
-for (const asset of Object.values(responses)) {
-  if (asset[2]) {
-    asset[1] = Uint8Array.from(atob(asset[1]), character => character.charCodeAt(0));
+// Decode only binaries requested by GET and discard the encoded copy for that route.
+function responseBody(record) {
+  if (record[2]) {
+    record[1] = Uint8Array.from(atob(record[1]), character => character.charCodeAt(0));
+    record[2] = false;
   }
+  return record[1];
 }
 
 const securityHeaders = {
@@ -24,12 +26,13 @@ export default {
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
     const found = Object.hasOwn(responses, pathname);
     // Let crawlers see the noindex directive while keeping the staging URL out of search.
-    const [type, body] = found ? responses[pathname] : pathname.startsWith('/ar/') ? arabicNotFound : notFound;
+    const record = found ? responses[pathname] : pathname.startsWith('/ar/') ? arabicNotFound : notFound;
+    const [type] = record;
     headers.set('Content-Type', type);
     // an organization's logo may carry its own <style>; an SVG shown as an image runs no scripts
     if (type === 'image/svg+xml') headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
     headers.set('Cache-Control', type.startsWith('text/html') ? 'no-store' : 'public, max-age=300');
-    const payload = request.method === 'HEAD' ? null : body;
+    const payload = request.method === 'HEAD' ? null : responseBody(record);
     return new Response(payload, { status: found ? 200 : 404, headers });
   },
 };

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import worker from '../dist/worker.mjs';
+import { pages } from '../templates/index.mjs';
 
 const fetch = (path, method = 'GET') => worker.fetch(new Request('https://example.test' + path, { method }));
 
@@ -39,10 +40,9 @@ test('assets have suitable content types and can be fetched', () => {
 });
 
 test('every local file a page links to exists', async () => {
-  const pages = ['/', '/about', '/work', '/experience', '/education', '/certificates', '/courses', '/contact', '/work/wordloop', '/work/athar'];
-  for (const page of pages.flatMap(path => [path, '/ar' + (path === '/' ? '' : path)])) {
+  for (const page of Object.keys(pages)) {
     const html = await fetch(page).text();
-    for (const [, file] of html.matchAll(/(?:src|href)="(\/[^"#?]+\.[a-z0-9]+)"/g)) {
+    for (const [, file] of html.matchAll(/(?:src|href)="(\/[^"#?]+\.[a-z0-9]+(?:\?[^"#]+)?)"/g)) {
       assert.equal(fetch(file).status, 200, `${page} links to missing ${file}`);
     }
   }
@@ -247,7 +247,7 @@ test('the gallery includes the verified LinkedIn entries and public issuer links
     assert.equal((page.match(/class="tile-mark credential-image"/g) || []).length, 5);
     assert.match(page, /Saudi Council of Engineers|الهيئة السعودية للمهندسين/);
     // the gallery holds the verified entries only; the course list under it has the rest
-    assert.doesNotMatch(page.match(/credential-grid[\s\S]*?<\/section>/)[0], /IT GEEK/);
+    assert.doesNotMatch(page.match(/credential-list[\s\S]*?<\/ol>/)[0], /IT GEEK/);
     assert.match(page, /id="courses"/);
   }
   for (const name of ['jira', 'tuwaiq', 'ibm-support', 'cisco', 'ibm-data']) {
@@ -267,7 +267,7 @@ test('the experience journey is readable markup with four chapters in both langu
     // every chapter ends on the organization's own file, in the still picture and over the moving scene
     for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-lockup.webp', 'ammn-lockup.svg']) {
       assert.match(section, new RegExp(`<image href="/images/logos/${file}"`));
-      assert.match(section, new RegExp(`<img class="journey-reveal"[^>]*src="/images/logos/${file}"`));
+      assert.match(section, new RegExp(`<img class="journey-reveal"[^>]*src="/images/logos/${file}\\?v=\\d+"`));
       assert.equal(fetch('/images/logos/' + file).status, 200);
     }
     assert.match(section, /href="#projects"/);
@@ -295,7 +295,7 @@ test('journey chapters have focusable headings, a band each and only approved ev
     assert.match(html, /<form method="dialog"><button/);
     // the certificate keeps its own proportions and the classes the site's pointer preview uses
     const artifact = section.match(/<a class="journey-artifact"[\s\S]*?<\/a>/)[0];
-    assert.match(artifact, /<span class="project-art credential-art"[^>]*><img class="tile-mark credential-image" src="\/images\/credentials\/tuwaiq\.webp" width="900" height="623"/);
+    assert.match(artifact, /<span class="project-art credential-art"[^>]*><img class="tile-mark credential-image" src="\/images\/credentials\/tuwaiq\.webp\?v=\d+" width="900" height="623"/);
     assert.match(artifact, /class="journey-artifact-kind">(Certificate|شهادة)</);
   }
 });
@@ -319,7 +319,7 @@ test('one brand, one stage: each organization file appears once in the moving sc
     // no static copy of a mark in the phone bands: only the stage, moved between bands, shows one
     assert.doesNotMatch(section, /journey-slot-mark/);
     for (const file of ['moe.svg', 'sdaia.svg', 'tuwaiq-lockup.webp', 'ammn-lockup.svg']) {
-      assert.equal((section.match(new RegExp(`<img[^>]*src="/images/logos/${file}"`, 'g')) || []).length, 1, file);
+      assert.equal((section.match(new RegExp(`<img[^>]*src="/images/logos/${file}\\?v=\\d+"`, 'g')) || []).length, 1, file);
     }
     // the overlays are kept out of the site's scroll-reveal observer, which would offset them
     assert.doesNotMatch(section.match(/<div class="journey-reveals"[\s\S]*?<\/div>/)[0], /data-reveal/);

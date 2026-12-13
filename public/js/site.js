@@ -175,6 +175,10 @@ function sectionTop(section) {
 for (const link of document.querySelectorAll('.language-link')) {
   link.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const destination = new URL(link.href);
+    const track = document.querySelector('.project-track[data-mode]')?.getBoundingClientRect();
+    // Chapter links carry their own anchor. Project Track restores a selected project.
+    const ownsPosition = destination.hash || (track && track.top < innerHeight * .5 && track.bottom > innerHeight * .25);
     const marker = Math.min(100, innerHeight * .22);
     const anchor = scrollY + marker;
     const index = readingSections.findIndex(section => sectionTop(section) + section.offsetHeight > anchor);
@@ -183,7 +187,7 @@ for (const link of document.querySelectorAll('.language-link')) {
     const progress = section?.offsetHeight ? offset / section.offsetHeight : 0;
     try {
       sessionStorage.setItem(readingKey, JSON.stringify({
-        path: new URL(link.href).pathname, index, offset, progress, top: scrollY < marker,
+        path: destination.pathname, index, offset, progress, top: scrollY < marker, ownsPosition,
       }));
     } catch {
       // Language links still work if session storage is unavailable.
@@ -196,10 +200,10 @@ function restoreReadingPosition() {
     const pending = sessionStorage.getItem(readingKey);
     if (!pending) return false;
     sessionStorage.removeItem(readingKey);
-    const {path, index, offset, progress, top} = JSON.parse(pending);
+    const {path, index, offset, progress, top, ownsPosition} = JSON.parse(pending);
     if (pageNavigation?.type !== 'navigate' || path !== location.pathname || !document.referrer.startsWith(location.origin + '/')) return false;
     const section = readingSections[index];
-    if (!top && section) {
+    if (!top && !ownsPosition && !location.hash && section) {
       const marker = Math.min(100, innerHeight * .22);
       const localOffset = offset <= marker ? offset : section.offsetHeight * progress;
       window.scrollTo({top: sectionTop(section) + localOffset - marker, behavior: 'instant'});

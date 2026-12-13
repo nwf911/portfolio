@@ -8,6 +8,8 @@
   padding-block: clamp(4.75rem, 8vw, 8.5rem) clamp(3rem, 7vw, 6rem);
 }
 .project-track [hidden] { display: none; }
+.project-track .icon { inline-size: 1em; block-size: 1em; flex: none; }
+[dir="rtl"] .project-track :is(.track-explore, .track-cover-action, .track-step) .icon { scale: -1 1; }
 .track-header {
   display: flex;
   justify-content: space-between;
@@ -18,6 +20,10 @@
   border-block-end: 1px solid var(--track-rule);
 }
 .track-title { overflow: clip; }
+/* the way back to the journey's last chapter: a quiet line above the heading */
+.track-back { display: inline-flex; align-items: center; gap: .5em; flex-basis: 100%; min-block-size: 44px; margin-block-end: .4rem; color: var(--track-muted); font-size: .83rem; text-decoration: none; }
+.track-back:is(:hover, :focus-visible) { color: var(--ink); }
+.track-back .icon { inline-size: 1.1em; block-size: 1.1em; }
 .track-title h2 {
   font-family: var(--font-display);
   font-size: clamp(2.7rem, 7vw, 6rem);
@@ -72,22 +78,31 @@ html[lang="ar"] .track-title h2 { font-family: inherit; letter-spacing: normal; 
 .track-sidebar a[aria-current] { color: var(--ink); font-weight: 700; }
 .track-sidebar a:is(:hover, [aria-current]) { text-decoration: none; }
 .track-sidebar a[aria-current]::after, .track-sidebar a:hover::after { transform: scaleX(1); }
-.track-sidebar bdi, .track-label, .track-count, .track-number, .track-cover-number { font-size: .75rem; font-variant-numeric: tabular-nums; }
+.track-sidebar bdi, .track-label, .track-number { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .track-sidebar a bdi { justify-self: start; }
 .track-label { display: flex; flex-wrap: wrap; gap: .4em; color: var(--track-muted); text-transform: uppercase; margin-block-end: .5rem; }
-.track-count { white-space: nowrap; }
-.track-controls { justify-content: space-between; }
+.track-show { display: grid; gap: 1.25rem; min-inline-size: 0; }
 .track-stage { display: grid; gap: clamp(1rem, 4vw, 3rem); }
+/* the rail under the track: a hairline with a stop for each project, filling as the scroll goes along
+   (--track-progress, set by the script); each stop goes to its project */
+.track-controls { gap: .75rem; }
+.track-step { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; }
+.project-track .track-step { padding: 0; border: 1px solid var(--track-rule); }
+.track-step:not([aria-disabled="true"]):is(:hover, :focus-visible) { border-color: currentColor; }
+.track-step .icon { inline-size: 1.15rem; block-size: 1.15rem; }
+.track-rail { position: relative; display: flex; flex: 1; justify-content: space-between; align-items: center; margin: 0; padding: 0; list-style: none; }
+.track-rail::before, .track-rail::after { content: ""; position: absolute; inset-inline: 11px; inset-block-start: 50%; block-size: 1px; background: var(--track-rule); }
+.track-rail::after { background: currentColor; transform: scaleX(var(--track-progress, 0)); transform-origin: left; }
+[dir="rtl"] .track-rail::after { transform-origin: right; }
+.track-rail li { position: relative; z-index: 1; }
+.project-track .track-rail button { display: grid; place-items: center; inline-size: 22px; min-block-size: 44px; padding: 0; }
+.track-rail button::before { content: ""; inline-size: 9px; block-size: 9px; border: 1px solid currentColor; border-radius: 50%; background: var(--paper); transition: scale .25s var(--ease), background-color .25s var(--ease); }
+.track-rail button[aria-current]::before { background: currentColor; scale: 1.45; }
+.track-rail button:is(:hover, :focus-visible)::before { scale: 1.45; }
 .track-project { min-inline-size: 0; scroll-margin-block-start: 4.5rem; }
 .track-cover { position: relative; display: block; text-decoration: none; }
 .track-cover .project-art { aspect-ratio: 3 / 2; }
-.track-cover-number, .track-cover-action {
-  position: absolute;
-  inset-block-start: 1rem;
-  inset-inline-start: 1rem;
-  color: inherit;
-}
-.track-cover-action { display: none; inset-inline: auto 1rem; font-size: .8rem; }
+.track-cover-action { position: absolute; inset-block-start: 1rem; inset-inline-end: 1rem; display: none; align-items: center; gap: .4em; color: inherit; font-size: .8rem; }
 .track-caption { border-block-end: 1px solid var(--track-rule); padding-block: .9rem; }
 .track-caption h3 {
   font-family: var(--font-display);
@@ -104,7 +119,7 @@ html[lang="ar"] .track-caption h3 { font-family: inherit; letter-spacing: normal
 .track-explore { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; text-underline-offset: .25em; white-space: nowrap; }
 [dir="rtl"] .track-explore span { transform: scaleX(-1); }
 .track-cover:focus-visible { outline-offset: -4px; }
-.project-track[data-mode="index"] .track-cover { display: none; }
+.project-track[data-mode="index"] :is(.track-cover, .track-controls) { display: none; }
 .project-track[data-mode="index"] .track-stage { gap: 0; }
 .project-track[data-mode="index"] .track-caption { padding-block: clamp(.8rem, 3vw, 2rem); }
 .project-track[data-mode="index"] .track-project:focus { outline-offset: 3px; }
@@ -118,6 +133,8 @@ html[lang="ar"] .track-caption h3 { font-family: inherit; letter-spacing: normal
   .track-caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; }
   .track-summary { grid-row: 2; }
   .track-explore { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+  /* the index beside it already numbers the projects */
+  .track-number { display: none; }
 }
 
 @media (min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference) {
@@ -157,7 +174,8 @@ html[lang="ar"] .track-caption h3 { font-family: inherit; letter-spacing: normal
     opacity: var(--track-emphasis, 1);
     will-change: transform;
   }
-  .project-track[data-mode="exhibition"] .track-cover .project-art { aspect-ratio: auto; block-size: clamp(15rem, 48svh, 36rem); }
+  .project-track[data-mode="exhibition"] .track-cover .project-art { aspect-ratio: auto; block-size: clamp(15rem, 46svh, 34rem); }
+  .project-track[data-mode="exhibition"] .track-cover { transition: opacity .3s var(--ease); }
   .project-track[data-mode="exhibition"] .track-caption { visibility: hidden; }
   .project-track[data-mode="exhibition"] .is-track-current .track-caption { visibility: visible; animation: track-caption-in .24s var(--ease) both; }
   .project-track[data-mode="exhibition"] .track-project:not(.is-track-current) .track-cover:hover { opacity: 1; }
@@ -165,26 +183,28 @@ html[lang="ar"] .track-caption h3 { font-family: inherit; letter-spacing: normal
 
 @media (hover: hover) and (pointer: fine) {
   .is-track-current .track-cover:hover .track-cover-action,
-  .is-track-current .track-cover:focus-visible .track-cover-action { display: block; }
+  .is-track-current .track-cover:focus-visible .track-cover-action { display: inline-flex; }
+}
+/* the rail and arrows belong to the pinned track only */
+@media not ((min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)) {
+  .project-track .track-controls { display: none; }
 }
 
 @media (max-width: 899px) {
   .track-layout { display: block; }
   .track-sidebar { margin-block-end: .55rem; }
-  .project-track[data-mode="exhibition"] .track-sidebar {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 3;
-    background: var(--paper);
-    padding-inline-end: 4rem;
-  }
-  .project-track[data-mode="exhibition"] .track-sidebar nav { display: none; }
+  /* phones: the page's own scroll, one project after another, each numbered beside its name; the
+     modes sit with the heading, so the index column is not needed */
+  .track-sidebar { display: none; }
   .track-stage { gap: 1.75rem; }
   .track-modes { margin-inline-start: auto; }
   .track-caption { padding-block: .65rem; }
   .track-cover { transform: scale(var(--track-scale, 1)); transform-origin: center; }
-  .track-cover .project-art { aspect-ratio: 1.72; }
-  .track-cover-number { inset-block-start: .65rem; inset-inline-start: .75rem; }
+  .track-cover .project-art { aspect-ratio: 1.6; border-radius: .5rem; overflow: clip; }
+  .track-caption { padding-block: .8rem 1rem; }
+  .track-identity { gap: .75rem; }
+  .track-number { padding-block-start: .45rem; }
+  .track-explore { margin-block-start: .25rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -196,4 +216,18 @@ html[lang="ar"] .track-caption h3 { font-family: inherit; letter-spacing: normal
   @keyframes track-caption-in { from { opacity: .45; transform: translateY(.5rem); } }
   @keyframes track-stage-in { from { transform: scale(.94); clip-path: inset(0 7%); } to { transform: scale(1); clip-path: inset(-4px); } }
   @keyframes track-mode-in { from { opacity: .55; transform: scale(.985); } }
+}
+
+/* From the journey (journey.js, bridge): the last chapter's colour runs on into the top of this
+   section and the page's own rises over it (--work-in, 0 to 1, from the page position).
+   Only the ground moves: the heading, the projects and their controls are readable and take
+   clicks from the first line that shows. Moving view only (.is-bridged). */
+.project-track.is-bridged { --work-edge: calc((1 - var(--work-in, 1)) * min(9vw, 5rem)); position: relative; isolation: isolate; background: var(--work-from, var(--paper)); }
+/* the page's own colour comes up as one sheet over the last world's: inset and rounded while it
+   rises, square and edge to edge once it arrives (no colour is mixed, so no grey midpoint) */
+.project-track.is-bridged::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--work-edge) * .5); border-start-start-radius: var(--work-edge); border-start-end-radius: var(--work-edge); background: var(--paper); pointer-events: none; }
+.project-track.is-bridged.track-entered .track-title h2 { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* the switch between Exhibition and Index only (site/10-transitions.css keeps its curtain off) */
+  html[data-local-transition="track"]::view-transition-group(*) { animation-duration: .42s; animation-timing-function: var(--ease); }
 }

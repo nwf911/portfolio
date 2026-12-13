@@ -21,6 +21,12 @@
   ::view-transition-new(root) { animation: enter-page 1.2s var(--ease) both; }
   ::view-transition-group(route-curtain) { z-index: 2; animation: none; }
   ::view-transition-old(route-curtain) { display: none; }
+  /* same-page transitions (journey hand-off, project index switch) are not page changes: no curtain */
+  html[data-local-transition] .route-curtain { view-transition-name: none; }
+  html[data-local-transition]::view-transition-old(root) { animation: local-out .3s ease both; }
+  html[data-local-transition]::view-transition-new(root) { animation: local-in .3s ease both; }
+  @keyframes local-out { to { opacity: 0; } }
+  @keyframes local-in { from { opacity: 0; } }
   ::view-transition-new(route-curtain) {
     background: var(--dark);
     box-shadow: inset 0 -3px var(--blue);

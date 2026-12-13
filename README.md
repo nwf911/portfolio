@@ -42,7 +42,20 @@ npx --yes wrangler@4.169.1 dev
 
 The local server prints its address. Open its root URL for English or append `/ar` for Arabic. In Windows PowerShell, use `npx.cmd` in place of `npx` if required.
 
-`build.mjs` renders every page and bundles it with every file in `public/` into a Worker module. A file is served at its path inside `public/`, so `public/images/logos/ammn.webp` becomes `/images/logos/ammn.webp`. To add an image, font or document, put it in `public/` and reference that path; no build change is needed. The tests fail if a page links to a file that does not exist. The Worker only serves these build outputs and sends a real 404 for unrecognized routes. It has no runtime package dependencies, outbound calls, bindings, or application secrets.
+`public/` is a publishing boundary. For example, `public/images/logos/ammn-lockup.svg` is served at `/images/logos/ammn-lockup.svg`. Keep credentials, private documents and configuration outside this directory. The build rejects sensitive paths, route collisions and missing translations. Use explicit `null` for deliberately omitted optional copy. The build adds one content-derived asset revision to resource references, including module dependencies and CSS resources. Stable download links and the original route paths remain available.
+
+The Worker serves the generated routes and decodes binary responses on the first GET for each asset. It has no runtime package dependencies, outbound calls, bindings, or application secrets.
+
+For the staging browser gate, install the pinned Playwright tooling and run these checks after `node build.mjs`:
+
+```sh
+python -m pip install playwright==1.64.1
+python -m playwright install chromium firefox webkit
+python test/browser/smoke.py
+python test/browser/cache_upgrade.py
+```
+
+The route registry feeds the browser checks. The [dependency inventory](docs/dependencies.md) records the versions and maintenance procedure.
 
 ## Styles
 

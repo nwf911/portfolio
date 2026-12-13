@@ -22,7 +22,9 @@
 // screen size) are all read from it in draw(), so they can never disagree with each other:
 // a chapter's text shows only on its own colour, and only next to its own mark.
 // Shapes: motifs.js. Markup: templates/journey.mjs. Styles: styles/journey.css.
-import { order, worlds, grid, compose, links, seeded } from './motifs.js?v=25'; // versioned with journey.js, so a change to the pictures is never served stale
+import { order, worlds, grid, compose, links, seeded } from './motifs.js';
+import { add, sub, scale, mix, cross, dot, unit, clamp, smooth, ease, turn, toLinear, lab, labOf, rgb, perspective, lookAt, multiply } from './scene-math.js';
+import { locate, camera, advance } from './transition.js';
 
 const root = document.querySelector('[data-journey]');
 const canvas = root?.querySelector('canvas');
@@ -30,62 +32,17 @@ const stage = root?.querySelector('.journey-stage');
 const modeButton = root?.querySelector('[data-journey-mode]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const compactScreen = matchMedia('(max-width: 899.98px)');
+const touchNavigation = matchMedia('(hover: none) and (pointer: coarse)');
 const stillKey = 'journey-still';
 
 const DISTANCE = 6; // from a chapter's viewpoint to its picture
 const FIELD = 30 * Math.PI / 180; // the camera's vertical angle of view
 const STRIDE = 11; // how far apart the chapters stand
+const SPREAD = 3; // a chapter's picture is at most this many times the size of the emblem it ends on
+const NETWORK = 2.3; // how much larger than its mark AMMN's network is drawn
 // Which way each state's viewpoint faces, in degrees: the path turns between chapters.
 const facing = { intro: [30, 9], moe: [0, 0], sdaia: [-26, 5], tuwaiq: [22, -7], ammn: [-18, 4] };
 const forms = { disc: [1, 0, 0], triangle: [0, 1, 0], block: [0, 0, 1] };
-
-// ---- small maths ----
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = a => scale(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
-const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
-const smooth = (from, to, value) => { const t = clamp((value - from) / (to - from)); return t * t * (3 - 2 * t); };
-const ease = t => t * t * t * (t * (t * 6 - 15) + 10); // starts and ends at rest
-const turn = (vector, degrees) => { // about the vertical axis
-  const angle = degrees * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
-  return [vector[0] * c + vector[2] * s, vector[1], vector[2] * c - vector[0] * s];
-};
-
-// Colours are mixed in OKLab, so a blend between two of them passes through clean tones.
-const toLinear = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-const toGamma = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
-const lab = hex => labOf([1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255));
-function labOf(colour) { // red, green, blue from 0 to 1
-  const [r, g, b] = colour.map(toLinear);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
-}
-function rgb([L, a, b]) {
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(v => clamp(toGamma(clamp(v))));
-}
-
-function perspective(aspect) {
-  const f = 1 / Math.tan(FIELD / 2), near = 0.1, far = 300;
-  return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
-}
-function lookAt(eye, target) {
-  const z = unit(sub(eye, target)), x = unit(cross([0, 1, 0], z)), y = cross(z, x); // level horizon: no roll
-  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1];
-}
-function multiply(a, b) {
-  const out = new Float32Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
-  return out;
-}
 
 // ---- the path: a viewpoint and a picture plane for every state ----
 const poses = (() => {
@@ -230,7 +187,7 @@ function read(name) {
     if (!element.naturalWidth) return;
     board.width = 440; board.height = Math.round(440 * element.height / element.width);
     pen.drawImage(element, 0, 0, board.width, board.height);
-    marks[name] = { emblem: element.dataset.emblem.split(',').map(Number), align: element.dataset.align, shape: element.dataset.shape };
+    marks[name] = { emblem: element.dataset.emblem.split(',').map(Number), align: element.dataset.align, shape: element.dataset.shape, most: Number(element.dataset.cells) || 0 };
     const pixels = pen.getImageData(0, 0, board.width, board.height).data;
     // the ink's centre of mass, as a share of the box: where the eye places the mark's middle
     let sx = 0, sy = 0, ink = 0;
@@ -243,54 +200,87 @@ function read(name) {
 }
 
 // Places for up to `most` fragments on a mark's emblem, in the pixels of its small drawing:
-// [{ x, y, r, colour }], left to right.
+// [{ x, y, r, colour }], left to right. How many is the mark's own (brandProfiles `cells`): the
+// emblem's real pieces where it has them (MOE's dots, SDAIA's triangles), else a mosaic about as
+// coarse as the emblem's own building blocks (Tuwaiq's squares, the AMMN shield), so the
+// fragments land as pieces the eye can read, never as a heap of specks.
 function cellsOf(mark, most) {
   if (mark.cells[most]) return mark.cells[most];
   const { width, height, pixels } = mark;
   const [x0, y0, x1, y1] = mark.emblem.map((value, n) => Math.round(value * (n % 2 ? height : width)));
   const inked = (x, y) => pixels[(y * width + x) * 4 + 3] > 127;
-  const out = [];
+  // squares of `side` over the box [left, top, right, bottom], keeping each one mostly taken by `inside`
+  const squares = (side, inside, [left, top, right, bottom]) => {
+    const found = [];
+    const cols = Math.ceil((right - left) / side), rows = Math.ceil((bottom - top) / side);
+    const from = (left + right - cols * side) / 2, high = (top + bottom - rows * side) / 2;
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      let hit = 0, all = 0; const sum = [0, 0, 0];
+      for (let y = Math.max(top, Math.round(high + r * side)); y < Math.min(bottom, Math.round(high + (r + 1) * side)); y++) {
+        for (let x = Math.max(left, Math.round(from + c * side)); x < Math.min(right, Math.round(from + (c + 1) * side)); x++) {
+          all++;
+          if (inside(x, y)) { hit++; const at = (y * width + x) * 4; for (let k = 0; k < 3; k++) sum[k] += pixels[at + k]; }
+        }
+      }
+      if (hit > all * 0.45) found.push({ x: from + (c + 0.5) * side, y: high + (r + 0.5) * side, r: side / 2, colour: sum.map(v => v / hit / 255), area: side * side });
+    }
+    return found;
+  };
+  let out = [];
   if (mark.align === 'blobs') {
     // every separate shape of the emblem is one fragment, at its own centre and size
-    const seen = new Uint8Array(width * height);
+    const owner = new Int32Array(width * height).fill(-1), blobs = [];
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      if (seen[y * width + x] || !inked(x, y)) continue;
-      const queue = [[x, y]]; seen[y * width + x] = 1;
-      let sx = 0, sy = 0, area = 0; const sum = [0, 0, 0];
+      if (owner[y * width + x] >= 0 || !inked(x, y)) continue;
+      const id = blobs.length, queue = [[x, y]]; owner[y * width + x] = id;
+      let sx = 0, sy = 0, area = 0; const sum = [0, 0, 0], box = [x, y, x + 1, y + 1];
       while (queue.length) {
         const [px, py] = queue.pop(), at = (py * width + px) * 4;
         sx += px; sy += py; area++; for (let c = 0; c < 3; c++) sum[c] += pixels[at + c];
+        box[0] = Math.min(box[0], px); box[1] = Math.min(box[1], py); box[2] = Math.max(box[2], px + 1); box[3] = Math.max(box[3], py + 1);
         for (const [nx, ny] of [[px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]]) {
-          if (nx < x0 || nx >= x1 || ny < y0 || ny >= y1 || seen[ny * width + nx] || !inked(nx, ny)) continue;
-          seen[ny * width + nx] = 1; queue.push([nx, ny]);
+          if (nx < x0 || nx >= x1 || ny < y0 || ny >= y1 || owner[ny * width + nx] >= 0 || !inked(nx, ny)) continue;
+          owner[ny * width + nx] = id; queue.push([nx, ny]);
         }
       }
-      if (area > 6) out.push({ x: sx / area + 0.5, y: sy / area + 0.5, r: Math.sqrt(area / Math.PI), colour: sum.map(v => v / area / 255), area });
+      if (area > 6) blobs.push({ id, x: sx / area + 0.5, y: sy / area + 0.5, r: Math.sqrt(area / Math.PI), colour: sum.map(v => v / area / 255), area, box });
+    }
+    // a shape far larger than the typical one (SDAIA's solid centre) is laid out as squares of the
+    // typical size, so the fragments that land on it are of one scale with the rest
+    const typical = blobs.map(blob => blob.area).sort((a, b) => a - b)[Math.floor(blobs.length / 2)] || 1;
+    for (const blob of blobs) {
+      if (blob.area > typical * 2.5) out.push(...squares(Math.sqrt(typical), (x, y) => owner[y * width + x] === blob.id, blob.box));
+      else out.push(blob);
     }
     out.sort((a, b) => b.area - a.area).splice(most);
   } else {
-    // a grid over the emblem, as fine as the number of fragments allows; a square counts when it is mostly filled
+    // a grid over the emblem, as fine as the number of places asks for
     let filled = 0;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (inked(x, y)) filled++;
     for (let side = Math.sqrt(filled / most); !out.length || out.length > most; side *= 1.03) {
-      out.length = 0;
-      const cols = Math.ceil((x1 - x0) / side), rows = Math.ceil((y1 - y0) / side);
-      const left = (x0 + x1 - cols * side) / 2, top = (y0 + y1 - rows * side) / 2;
-      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
-        let hit = 0, all = 0; const sum = [0, 0, 0];
-        for (let y = Math.max(y0, Math.round(top + r * side)); y < Math.min(y1, Math.round(top + (r + 1) * side)); y++) {
-          for (let x = Math.max(x0, Math.round(left + c * side)); x < Math.min(x1, Math.round(left + (c + 1) * side)); x++) {
-            all++;
-            if (inked(x, y)) { hit++; const at = (y * width + x) * 4; for (let k = 0; k < 3; k++) sum[k] += pixels[at + k]; }
-          }
-        }
-        if (hit > all * 0.45) out.push({ x: left + (c + 0.5) * side, y: top + (r + 0.5) * side, r: side / 2, colour: sum.map(v => v / hit / 255) });
-      }
+      out = squares(side, inked, [x0, y0, x1, y1]);
       if (side > width) break;
     }
   }
   out.sort((a, b) => a.x - b.x || a.y - b.y);
   return (mark.cells[most] = out);
+}
+
+// AMMN's picture when its mark is known: the emblem itself as a network, larger than the mark. A
+// node stands on each square of the emblem's mosaic, in the emblem's own colours, joined to its
+// neighbours (see `arrange`); the other fragments hang round it as loose nodes. Lining up on the
+// mark is then the network drawing in to the shield it already outlines. Node i is place i.
+function network(cells, onMark) {
+  const random = seeded(19), out = [], points = cells.map(onMark);
+  const cx = points.reduce((sum, p) => sum + p[0], 0) / points.length, cy = points.reduce((sum, p) => sum + p[1], 0) / points.length;
+  const reach = Math.max(...points.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+  const hex = colour => '#' + colour.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  points.forEach(([x, y], i) => out.push({ x: cx + (x - cx) * NETWORK, y: cy + (y - cy) * NETWORK, r: cells[i].r * NETWORK * 0.4 * onMark.per, color: hex(cells[i].colour), on: true }));
+  for (let i = out.length; i < count; i++) {
+    const angle = random() * Math.PI * 2, d = reach * NETWORK * (1.12 + random() * 0.55);
+    out.push({ x: cx + Math.cos(angle) * d, y: cy + Math.sin(angle) * d * 0.78, r: cells[0].r * NETWORK * 0.16 * onMark.per, color: worlds.ammn.colors[i % 3], on: true });
+  }
+  return out;
 }
 
 // Where each state's picture and mark sit, in CSS pixels of the stage:
@@ -366,6 +356,31 @@ function placeOf(name, n, across, down) {
   return { x: left + width / 2 + dx, y, w: width * 0.92, h: Math.min(down * 0.62, Math.max(h * 1.5, down * 0.42)), mark: w };
 }
 
+// Which fragment of the picture lines up on which place of the emblem: the emblem is scaled up to
+// the picture's own size and every place takes the nearest fragment still free, so the paths are
+// short and keep their order (the picture visibly draws together into the mark). AMMN's network
+// is already its emblem, node for place. Returns [cell, fragment index] pairs.
+function assign(cells, fragments, onMark, same) {
+  if (same) return cells.map((cell, i) => [cell, i]);
+  const points = cells.map(onMark), lit = fragments.filter(fragment => fragment.size > 0);
+  const extent = list => { const xs = list.map(p => p[0]), ys = list.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const [a0, b0, a1, b1] = extent(points), [c0, d0, c1, d1] = extent(lit.map(fragment => [fragment.x, fragment.y]));
+  const grow = Math.min((c1 - c0) / Math.max(1e-6, a1 - a0), (d1 - d0) / Math.max(1e-6, b1 - b0)) || 1;
+  const mid = [(a0 + a1) / 2, (b0 + b1) / 2], centre = [(c0 + c1) / 2, (d0 + d1) / 2];
+  const free = new Set(fragments.map((fragment, i) => (fragment.size > 0 ? i : -1)).filter(i => i >= 0));
+  // the outermost places choose first, so the edge of the picture becomes the edge of the mark
+  const outermost = points.map((p, n) => [n, Math.hypot(p[0] - mid[0], p[1] - mid[1])]).sort((p, q) => q[1] - p[1]);
+  const out = [];
+  for (const [n] of outermost) {
+    const want = [centre[0] + (points[n][0] - mid[0]) * grow, centre[1] + (points[n][1] - mid[1]) * grow];
+    let best = -1, near = Infinity;
+    for (const i of free) { const d = Math.hypot(fragments[i].x - want[0], fragments[i].y - want[1]); if (d < near) { near = d; best = i; } }
+    if (best < 0) break;
+    free.delete(best); out.push([cells[n], best]);
+  }
+  return out;
+}
+
 // Work out every fragment's place, size and colour in every state for this screen.
 function arrange() {
   size = grid(compactScreen.matches);
@@ -379,46 +394,64 @@ function arrange() {
   states = order.map((name, n) => {
     const pose = poses[n], world = worlds[name];
     const spot = placeOf(name, n, across, down);
-    // the motif fills the picture box as it always has (motifs.js draws about 2.08 x 1.64 units)
-    const unitSize = Math.min(spot.w * perPixel / 2.08, spot.h * perPixel / 1.64);
-    const picture = compose(name, size);
+    const mark = marks[name], element = reveals[name], held = !!(mark && element && spot.mark);
+    // The picture is drawn at most SPREAD times the size of the emblem it ends on, so lining up on
+    // the mark is a gathering, not a collapse from a screen-wide picture into a small one.
+    let boxW = spot.w, boxH = spot.h;
+    if (held) {
+      const [ex0, ey0, ex1, ey1] = mark.emblem, h = spot.mark * mark.height / mark.width;
+      const side = Math.max((ex1 - ex0) * spot.mark, (ey1 - ey0) * h) * SPREAD;
+      boxW = Math.min(boxW, side); boxH = Math.min(boxH, side);
+    }
+    // the motif fills its box as it always has (motifs.js draws about 2.08 x 1.64 units)
+    const unitSize = Math.min(boxW * perPixel / 2.08, boxH * perPixel / 1.64);
+    const per = held ? spot.mark * perPixel / unitSize / mark.width : 0; // picture units per pixel of the mark's small drawing
+    const onMark = Object.assign(cell => [(cell.x - mark.width / 2) * per, (mark.height / 2 - cell.y) * per], { per });
+    const cells = held ? cellsOf(mark, Math.min(count, mark.most || count)) : [];
+    const networked = name === 'ammn' && cells.length > 1;
+    const picture = networked ? network(cells, onMark) : compose(name, size);
+    const onPlane = (x, y) => add(pose.centre, add(scale(pose.right, x * unitSize), scale(pose.up, y * unitSize)));
     const state = {
       name, pose, form: forms[world.shape], bg: lab(world.bg), spot,
       shift: [spot.x / across * 2 - 1, 1 - spot.y / down * 2],
-      fragments: picture.map(mark => {
+      fragments: picture.map(item => {
         const depth = name === 'intro' ? 0.5 + random() * 1.5 : 0.62 + random() * 0.95;
-        const onPlane = add(pose.centre, add(scale(pose.right, mark.x * unitSize), scale(pose.up, mark.y * unitSize)));
         // along the line of sight from this chapter's viewpoint, and larger by as much
-        return { depth, at: add(pose.eye, scale(sub(onPlane, pose.eye), depth)), size: mark.on ? mark.r * unitSize * depth : 0, colour: lab(mark.color) };
+        return { depth, x: item.x, y: item.y, at: add(pose.eye, scale(sub(onPlane(item.x, item.y), pose.eye), depth)), size: item.on ? item.r * unitSize * depth : 0, colour: lab(item.color) };
       }),
     };
-    const mark = marks[name], element = reveals[name];
-    if (mark && element) {
+    if (held) {
       // one box for the mark, in CSS pixels: the file is laid there, and the fragments line up
       // on the same box through the camera, so the hand-over from one to the other is exact
-      const w = spot.mark, h = w * mark.height / mark.width, wide = w * perPixel / unitSize;
+      const w = spot.mark, h = w * mark.height / mark.width;
       const left = (spot.x - w / 2).toFixed(1) + 'px', top = (spot.y - h / 2).toFixed(1) + 'px';
       element.style.left = left; element.style.top = top;
       element.style.width = w.toFixed(1) + 'px'; element.style.height = h.toFixed(1) + 'px';
-      // each fragment's place on the emblem, at the depth it already has
-      const cells = cellsOf(mark, count), per = wide / mark.width;
       const grow = mark.shape === 'triangle' ? 1.12 : 1 / 0.94; // so discs keep their radius and blocks meet edge to edge
-      const place = (cell, on) => {
-        const onPlane = add(pose.centre, add(scale(pose.right, (cell.x - mark.width / 2) * per * unitSize), scale(pose.up, (mark.height / 2 - cell.y) * per * unitSize)));
-        return fragment => ({ at: add(pose.eye, scale(sub(onPlane, pose.eye), fragment.depth)), size: on ? cell.r * per * unitSize * grow * fragment.depth : 0, colour: labOf(cell.colour) });
+      // a fragment's place on the emblem, at the depth it already has
+      const place = (cell, fragment) => {
+        const [x, y] = onMark(cell);
+        return { at: add(pose.eye, scale(sub(onPlane(x, y), pose.eye), fragment.depth)), size: cell.r * per * unitSize * grow * fragment.depth, colour: labOf(cell.colour) };
       };
       if (cells.length) {
-        state.logo = state.fragments.map(fragment => place(cells[0], false)(fragment));
-        cells.forEach((cell, n) => { const i = Math.floor(n * count / cells.length); state.logo[i] = place(cell, true)(state.fragments[i]); });
-        for (let i = 1; i < count; i++) if (!state.logo[i].size) state.logo[i] = { ...state.logo[i - 1], size: 0 }; // spare ones fold into a neighbour
+        // a fragment with no place on the emblem fades where it is, so the picture thins into the mark
+        state.logo = state.fragments.map(fragment => ({ at: fragment.at, size: 0, colour: fragment.colour }));
+        for (const [cell, i] of assign(cells, state.fragments, onMark, networked)) state.logo[i] = place(cell, state.fragments[i]);
         state.logoForm = forms[mark.shape];
+        // AMMN's network: each node joined to the nodes on the squares beside it
+        if (networked) {
+          state.wires = [];
+          cells.forEach((a, i) => cells.forEach((b, j) => {
+            if (j > i && Math.hypot(a.x - b.x, a.y - b.y) <= (a.r + b.r) * 1.05) state.wires.push([i, j, Math.abs(a.x - b.x) < Math.abs(a.y - b.y)]);
+          }));
+        }
       }
     }
     return state;
   });
   // each fragment's own start, sideways swing and spin on the way between two states
   for (const state of states) state.fragments.forEach(fragment => Object.assign(fragment, { delay: 0.03 + random() * 0.27, swing: unit([random() - 0.5, random() - 0.5, random() - 0.5]), spin: (random() - 0.5) * 2.6 }));
-  wires = links(size);
+  wires = states.find(state => state.name === 'ammn')?.wires || links(size);
   data = new Float32Array(count * 16);
   wireData = new Float32Array(wires.length * 10);
   order3 = Array.from({ length: count }, (_, i) => i);
@@ -443,7 +476,6 @@ const holds = (() => {
 })();
 const rest = k => (k ? holds[k][0] + holds[k][2] * 1.25 : 0.3); // the intro rests with its dots just scattered into view
 // track units a second: a little under 1 s from one chapter at rest to the next (the page moves in slides)
-const PACE = 1.8, BRAKE = 5;
 // Where on a stretch (0 to 1, the way the scene is going) the text leaving has cleared, the
 // colour has turned and the text arriving is in: see draw().
 const CUES = [0.1, 0.36, 0.52];
@@ -472,6 +504,19 @@ function measure() {
   const highest = Math.max(...lifts);
   chapters.forEach((chapter, k) => chapter.style.setProperty('--journey-lift', (highest - lifts[k]).toFixed(1) + 'px'));
   if (compact) {
+    // The band's height follows the screen: as tall as lets every chapter but the longest end
+    // above the bar (so a tall phone does not leave a blank under a short chapter), never under
+    // the stylesheet's own (--slot in journey.css) and never more than 44% of the screen. One
+    // height for every chapter, so every heading stands at the same line; the longest chapter
+    // runs on and scrolls inside its slide.
+    root.style.removeProperty('--slot');
+    const least = slots[1].offsetHeight, text = chapters[0].querySelector('.journey-copy');
+    const above = parseFloat(getComputedStyle(text).paddingBlockStart) || 0;
+    const heights = chapters.map(chapter => chapter.querySelector('.journey-glass').offsetHeight).sort((a, b) => a - b);
+    // 40 px to spare: a slide (band + text + its foot) as tall as the screen would let the browser's
+    // snapping stop anywhere inside it, and a quick swipe could then end with the text off screen
+    const fits = view - bar - above - heights[heights.length - 2] - 40;
+    root.style.setProperty('--slot', Math.round(clamp(fits, least, view * 0.5)) + 'px');
     // a chapter is chosen as its band comes up the screen; at rest the band holds to the
     // top and the text starts right under it
     // (once its band is past the middle, so a short text at rest never hands the scene on early)
@@ -502,33 +547,6 @@ function measure() {
 // The state the page position y asks for: 0 before the first chapter, then one per chapter.
 const chosen = y => starts.reduce((n, start) => n + (start - y <= line ? 1 : 0), 0);
 
-// Which state the scene is in at page position y: [from, to, how far between them].
-function locate(y) {
-  for (let k = 0; k < holds.length; k++) {
-    if (y <= holds[k][1]) {
-      if (y >= holds[k][0] || k === 0) return [k, k, 0];
-      return [k - 1, k, clamp((y - holds[k - 1][1]) / (holds[k][0] - holds[k - 1][1]))];
-    }
-  }
-  return [holds.length - 1, holds.length - 1, 0];
-}
-
-// The camera between two ends of a stretch. An end that is a snapshot (see `route`) starts or
-// finishes the path where the camera actually was, moving along its own line of sight.
-function camera(from, to, travel, snapA, snapB) {
-  const a = states[from].pose, b = states[to].pose;
-  if (from === to) return [a.eye, a.centre];
-  const side = to % 2 ? 1 : -1, t = ease(travel);
-  const along = snap => add(snap.eye, scale(unit(sub(snap.target, snap.eye)), DISTANCE * 0.6));
-  // leave by pushing on through the picture just held; arrive from one side of the next
-  const startEye = snapA ? snapA.eye : a.eye, endEye = snapB ? snapB.eye : b.eye;
-  const leave = snapA ? along(snapA) : add(a.eye, add(scale(a.forward, DISTANCE * (from ? 0.8 : 0.2)), add(scale(a.right, side * 1.3), scale(a.up, 0.35))));
-  const arrive = snapB ? along(snapB) : add(sub(b.centre, scale(turn(b.forward, side * 34), DISTANCE * 1.2)), scale(b.up, 0.55));
-  const s = 1 - t;
-  const eye = add(add(scale(startEye, s * s * s), scale(leave, 3 * s * s * t)), add(scale(arrive, 3 * s * t * t), scale(endEye, t * t * t)));
-  return [eye, mix(snapA ? snapA.target : a.centre, snapB ? snapB.target : b.centre, smooth(0.06, 0.72, travel))];
-}
-
 // What the last frame drew, fragment by fragment, so a change of course can start from it.
 let last = null;
 function remember(count) {
@@ -546,14 +564,14 @@ const copyOf = frame => ({ ...frame, at: frame.at.map(p => [...p]), half: frame.
 const journeyState = { requested: 0, presented: 0, from: 0, to: 0, phase: 'reading', visualProgress: 0, scrollProgress: 0 };
 
 function draw(y) {
-  const [from, to, travel] = locate(y);
+  const [from, to, travel] = locate(holds, y);
   const held = from === to;
   // a change of course replaces one end of this stretch with what was on screen (see retarget)
   const routed = route && !held && from === route.k - 1 && to === route.k;
   const snapA = routed && route.end === 'from' ? route.snap : null, snapB = routed && route.end === 'to' ? route.snap : null;
   const a = states[from], b = states[to];
-  const [eye, target] = camera(from, to, travel, snapA, snapB);
-  const view = multiply(perspective(canvas.width / canvas.height), lookAt(eye, target));
+  const [eye, target] = camera(poses, DISTANCE, from, to, travel, snapA, snapB);
+  const view = multiply(perspective(canvas.width / canvas.height, FIELD), lookAt(eye, target));
   const gaze = unit(sub(target, eye));
   const slide = smooth(0.15, 0.85, travel);
   const shiftA = snapA ? snapA.shift : a.shift, shiftB = snapB ? snapB.shift : b.shift;
@@ -585,9 +603,13 @@ function draw(y) {
     if (snapB) { for (const name in snapB.marks) fade(marks, name, snapB.marks[name] * back); for (const k in snapB.text) fade(text, k, snapB.text[k] * textIn); }
     else if (to > 0) fade(text, to, textIn);
   }
-  // the same values on every screen: beside the scene (wide) or under it (phones)
+  // Wide screens: the text holds beside the scene and comes and goes with it. Phones (touch): the
+  // text is ordinary page content under the band, on its own organization's colour (journey.css),
+  // so it is readable and takes taps wherever the page is, even while the scene is still catching
+  // up with a fast scroll; only the band (mark, fragments, colour) follows the scene's clock.
+  const steady = compactScreen.matches;
   chapters.forEach((chapter, k) => {
-    const value = (text[k + 1] || 0).toFixed(3);
+    const value = steady ? '1.000' : (text[k + 1] || 0).toFixed(3);
     if (wording[k] !== value) {
       wording[k] = value; chapter.style.setProperty('--journey-text', value);
       chapter.toggleAttribute('data-unseen', value < 0.5); // text on its way out takes no clicks
@@ -722,7 +744,7 @@ function draw(y) {
 // (`route`), so nothing jumps and no outdated chapter is played.
 let route = null, aimed = -1;
 function retarget(goalState) {
-  const [from, to] = locate(shown);
+  const [from, to] = locate(holds, shown);
   const through = route || (from === to ? goalState < from || goalState - from > 1 : goalState > to || goalState < from);
   if (!through || !last?.eye) { route = null; return; }
   const snap = copyOf(last);
@@ -732,8 +754,50 @@ function retarget(goalState) {
   speed = Math.sign(speed) === (forward ? 1 : -1) ? speed : 0;
 }
 
+// From the journey to Projects (Selected work): the last chapter's colour runs on into the top of
+// Projects and turns into the page's own as the section comes up, while its heading rises into
+// view (project-track.css reads --work-in, 0 to 1). It is read from the page position, so it runs
+// both ways, stops where the reader stops, and never plays by itself. Moving view only.
+const work = document.getElementById('projects');
+// Phones: the slides hold firmly from chapter to chapter, but from the last chapter's resting place
+// on (its long text, Projects, the footer) the page scrolls freely and only settles where it is
+// near a resting place: a short drag into Projects is not pulled back to the last chapter
+// (journey.css, data-journey-tail). Set at the last chapter's rest, cleared a third of a screen
+// above it, so it does not flicker on the edge.
+const lastCopy = chapters[chapters.length - 1]?.querySelector('.journey-copy');
+function tail(view) {
+  const html = document.documentElement;
+  if (!live || !compactScreen.matches || !lastCopy) { html.removeAttribute('data-journey-tail'); return; }
+  const slot = parseFloat(getComputedStyle(root).getPropertyValue('--slot')) || 0;
+  const at = lastCopy.getBoundingClientRect().top - slot; // 0 at the last chapter's resting place
+  if (at <= 1) html.setAttribute('data-journey-tail', '');
+  else if (at > view / 3) html.removeAttribute('data-journey-tail');
+}
+function bridge() {
+  if (!work) return;
+  work.classList.toggle('is-bridged', live);
+  if (!live) { work.style.removeProperty('--work-in'); tail(0); return; }
+  const view = viewHeight(), top = work.getBoundingClientRect().top;
+  tail(view);
+  const value = clamp((view - top) / (view * 0.85)).toFixed(3);
+  if (work.style.getPropertyValue('--work-in') !== value) work.style.setProperty('--work-in', value);
+}
+if (work) work.style.setProperty('--work-from', worlds[order[order.length - 1]].bg);
+// each chapter's own colour and the ink that reads on it, for its text on phones (journey.css)
+const inkOn = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b) > 0.3 ? '#1c1d20' : '#ffffff';
+};
+for (const chapter of chapters) {
+  const world = worlds[chapter.dataset.chapter];
+  if (!world) continue;
+  chapter.style.setProperty('--chapter-bg', world.bg);
+  chapter.style.setProperty('--chapter-ink', inkOn(world.bg));
+}
+
 function tick(time) {
   frame = 0;
+  bridge();
   if (!live || !ready) return;
   // play along the track towards the chapter the page has reached: up to speed gently, slowing
   // into rest, and faster when several chapters were passed at once
@@ -741,13 +805,10 @@ function tick(time) {
   if (dock() && resized()) resize();
   if (shown === null) { shown = want ? goal : 0; speed = 0; route = null; aimed = want; }
   if (want !== aimed) { retarget(want); aimed = want; }
-  const dt = Math.min(0.05, lastTime ? (time - lastTime) / 1000 : 0.016), gap = goal - shown, far = Math.abs(gap);
-  const wanted = Math.sign(gap) * Math.min(PACE * Math.max(1, far / 1.7), Math.sqrt(2 * BRAKE * far) + 0.02);
-  speed += (wanted - speed) * Math.min(1, dt * 16);
-  shown = far < 0.002 || (gap > 0) !== (goal - (shown + speed * dt) > 0) ? goal : shown + speed * dt;
-  if (shown === goal) speed = 0;
+  const dt = Math.min(0.05, lastTime ? (time - lastTime) / 1000 : 0.016);
+  [shown, speed] = advance(shown, speed, goal, dt);
   // a changed course ends once the scene is back on the track proper
-  if (route) { const [f, t] = locate(shown); if (f === t || f !== route.k - 1) route = null; }
+  if (route) { const [f, t] = locate(holds, shown); if (f === t || f !== route.k - 1) route = null; }
   draw(shown);
   // on a device that cannot keep up, draw fewer pixels
   if (lastTime && time - lastTime > 26) slow++; else slow = Math.max(0, slow - 1);
@@ -794,7 +855,8 @@ function still() {
   root.classList.add('is-decided');
   dock();
   root.classList.remove('is-live');
-  for (const name of ['--journey-bg', '--journey-ink', '--journey-p', '--journey-anchor']) root.style.removeProperty(name);
+  for (const name of ['--journey-bg', '--journey-ink', '--journey-p', '--journey-anchor', '--slot']) root.style.removeProperty(name);
+  bridge();
   chapters.forEach((chapter, k) => { for (const name of ['--journey-text', '--journey-lift']) chapter.style.removeProperty(name); chapter.removeAttribute('data-unseen'); wording[k] = ''; });
   labelMode(false);
 }
@@ -810,7 +872,42 @@ function move() {
 
 // Jumps that only make up for a change of layout are instant: the site's smooth scrolling
 // would still be running when the next change (or the next click) measures the page.
-const jump = top => scrollTo({ top, behavior: 'instant' });
+// A jump the page makes itself (a tap on a card, the bar, Back) goes with snapping paused. iOS
+// Safari re-snaps the page to the point nearest where it was when its toolbar shows or hides
+// after a scroll it did not start (WebKit bug 245722), so a tap would land and spring back.
+// Snapping returns once the page and the toolbar have been still for a moment, or at once
+// when a finger takes the page.
+// After a tap's jump (`jump(top, true)`) the page also keeps to where it was sent: a move away
+// from it that no finger, wheel or key made (a re-snap) is undone, a few times at most. The
+// page's own corrections (layout, load) are not guarded: the browser restoring the place on
+// coming back to the page must win over them.
+let unsnapTimer = 0, heldAt = null, pulls = 0;
+const userMoves = ['touchstart', 'wheel', 'keydown'];
+function releaseSnap() {
+  clearTimeout(unsnapTimer);
+  heldAt = null;
+  delete document.documentElement.dataset.journeyJump;
+  removeEventListener('scroll', onHeldScroll);
+  visualViewport?.removeEventListener('resize', snapLater);
+  for (const type of userMoves) removeEventListener(type, releaseSnap, true);
+}
+function snapLater() { clearTimeout(unsnapTimer); unsnapTimer = setTimeout(releaseSnap, 450); }
+function onHeldScroll() {
+  if (heldAt !== null && Math.abs(scrollY - heldAt) > 48 && pulls < 3) {
+    pulls += 1;
+    scrollTo({ top: heldAt, behavior: 'instant' });
+  }
+  snapLater();
+}
+function holdSnap(top = null) {
+  document.documentElement.dataset.journeyJump = '';
+  heldAt = top; pulls = 0;
+  addEventListener('scroll', onHeldScroll, { passive: true });
+  visualViewport?.addEventListener('resize', snapLater);
+  for (const type of userMoves) addEventListener(type, releaseSnap, { capture: true, passive: true });
+  snapLater();
+}
+const jump = (top, tapped = false) => { holdSnap(tapped ? top : null); scrollTo({ top, behavior: 'instant' }); };
 
 // Changing view changes the length of the page: stay with the chapter that was being read.
 function swap(change, elsewhere = () => root.scrollIntoView({ behavior: 'instant' })) {
@@ -855,7 +952,104 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   }, { rootMargin: '100% 0px' }).observe(root);
 
   addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', layout);
+  // Phones: the snapping is only a light pull (journey.css: proximity, for iOS Safari's sake), so
+  // once the finger is off and the page has come to rest between two chapters, it glides to the
+  // nearer one, leaning the way it was going. Never while a finger is down, inside a long text
+  // still being read, past the last chapter (Projects reads freely) or during a jump of its own.
+  let touching = false, settleTimer = 0, lastY = scrollY, heading = 0, gliding = 0;
+  const armSettle = () => { clearTimeout(settleTimer); settleTimer = setTimeout(settleNear, 90); };
+  let pressY = 0, fingerY = 0, pressAt = 0;
+  addEventListener('touchstart', event => {
+    touching = true; clearTimeout(settleTimer); cancelAnimationFrame(gliding); gliding = 0;
+    pressY = scrollY; fingerY = event.touches[0]?.clientY ?? 0; pressAt = performance.now();
+  }, { passive: true });
+  addEventListener('touchcancel', () => { touching = false; armSettle(); }, { passive: true });
+  // The moment the finger lifts, a swipe already says where it is going: one chapter on, the way
+  // it moved. The glide starts then, over the browser's own coasting (on an iPhone that coasting
+  // alone takes a second or two), instead of waiting for the page to stop first.
+  addEventListener('touchend', event => {
+    touching = false;
+    if (event.touches.length || !swipeTo(event)) armSettle();
+  }, { passive: true });
+  function swipeTo(event) {
+    if (!live || !compactScreen.matches || reduceMotion.matches || handing ||
+        document.documentElement.hasAttribute('data-journey-jump')) return false;
+    const moved = fingerY - (event.changedTouches[0]?.clientY ?? fingerY);
+    const speed = Math.abs(moved) / Math.max(1, performance.now() - pressAt);
+    const intent = Math.abs(moved) > 30 || (Math.abs(moved) > 10 && speed > 0.35) ? Math.sign(moved) : 0;
+    if (!intent) return false;
+    const rests = chapters.map((chapter, k) => stops[k] === undefined ? null : stops[k] + 2);
+    if (!rests.length || rests.includes(null)) return false;
+    const points = [0, ...rests], last = points[points.length - 1], y = scrollY;
+    // on from the last chapter (Projects) and below it, the page reads freely
+    if ((intent > 0 && pressY >= last - 3) || y > last + 3) return false;
+    // inside a chapter taller than the screen, still being read (where the finger came down or
+    // where it lifted): the finger scrolls it, and the page settles only once past its end
+    const readEnd = at => {
+      const i = points.findLastIndex(point => point <= at + 3);
+      const copy = i > 0 && chapters[i - 1].querySelector('.journey-copy');
+      return copy ? copy.getBoundingClientRect().bottom + y - viewHeight() : -Infinity;
+    };
+    if (pressY < readEnd(pressY) - 3 || y < readEnd(y) - 3) return false;
+    const target = intent > 0 ? points.find(point => point > pressY + 3) : points.findLast(point => point < pressY - 3);
+    if (target === undefined) return false;
+    clearTimeout(settleTimer);
+    glide(y, target);
+    return true;
+  }
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (y !== lastY) heading = Math.sign(y - lastY);
+    lastY = y;
+    if (!touching && !gliding) armSettle();
+  }, { passive: true });
+  function settleNear() {
+    if (touching || !live || !compactScreen.matches || reduceMotion.matches || handing ||
+        document.documentElement.hasAttribute('data-journey-jump')) return;
+    const rests = chapters.map((chapter, k) => stops[k] === undefined ? null : stops[k] + 2);
+    if (!rests.length || rests.includes(null)) return;
+    const points = [0, ...rests], y = scrollY;
+    if (y >= points[points.length - 1] - 3) return;
+    const i = points.findLastIndex(point => point <= y + 3);
+    if (i < 0) return;
+    let from = points[i];
+    const to = points[i + 1];
+    if (Math.abs(y - from) <= 3 || Math.abs(to - y) <= 3) return;
+    // a chapter taller than the screen is read to its end before the glide may take over
+    if (i > 0) {
+      const copy = chapters[i - 1].querySelector('.journey-copy');
+      const end = copy ? copy.getBoundingClientRect().bottom + y - viewHeight() : from;
+      if (y <= end + 3) return;
+      from = Math.max(from, Math.round(end));
+    }
+    const progress = (y - from) / Math.max(1, to - from);
+    const target = heading > 0 ? (progress > 0.2 ? to : from) : (progress < 0.8 ? from : to);
+    glide(y, target);
+  }
+  // a short, firm glide of its own (the browser's smooth scroll is slow and not ours to time):
+  // quick out, soft landing, about a quarter of a second
+  function glide(from, to) {
+    holdSnap();
+    const start = performance.now(), length = Math.min(320, Math.max(180, Math.abs(to - from) * 0.45));
+    const step = now => {
+      const t = Math.min(1, (now - start) / length), eased = 1 - (1 - t) ** 3;
+      scrollTo({ top: Math.round(from + (to - from) * eased), behavior: 'instant' });
+      gliding = t < 1 ? requestAnimationFrame(step) : 0;
+      if (!gliding) heldAt = to; // landed: from here on it keeps to its place like a tap's jump
+    };
+    cancelAnimationFrame(gliding);
+    gliding = requestAnimationFrame(step);
+  }
+  // A phone's toolbars sliding in and out change the window's height, not the screen the page is
+  // laid out for (svh): measuring again then would only shift the slides under the reader's
+  // finger and make the browser's snapping pull the page back. Only a real change measures again.
+  let laidOut = '';
+  addEventListener('resize', () => {
+    const size = innerWidth + 'x' + viewHeight() + '@' + devicePixelRatio;
+    if (size === laidOut) return;
+    laidOut = size;
+    layout();
+  });
   addEventListener('load', layout); // fonts and images in the text change where the chapters sit
   document.fonts?.ready.then(layout);
   // a logo or certificate that arrives late changes the height of its text
@@ -877,20 +1071,65 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   if ('ResizeObserver' in window) new ResizeObserver(layout).observe(root.querySelector('.journey-nav'));
 
   // the bar's way back to the opening screen: the top of the page, with the address left plain
+  const more = root.querySelector('.journey-more');
   root.querySelector('.journey-nav-intro a')?.addEventListener('click', event => {
+    more?.hidePopover?.();
     if (!live) return;
     event.preventDefault();
-    scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    if (touchNavigation.matches) {
+      jump(0, true);
+      if (ready) settleOn(0);
+    } else scrollTo({ top: 0, behavior: 'smooth' });
     history.replaceState(history.state, '', location.pathname + location.search);
   });
   // a chapter link goes to where that chapter holds
   navLinks.forEach((link, k) => link.addEventListener('click', event => {
+    // a tap before the first measure (fonts, the scene still loading) measures now rather than
+    // leaving the browser's own jump to the anchor, which the snapping can pull back
+    if (live && stops[k] === undefined) layout();
     if (!live || stops[k] === undefined) return;
     event.preventDefault();
-    scrollTo({ top: stops[k] + 2, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    // A tap names an exact destination. Keep the travel sequence for scrolling gestures.
+    if (touchNavigation.matches) {
+      jump(stops[k] + 2, true);
+      if (ready) settleOn(k + 1);
+    } else scrollTo({ top: stops[k] + 2, behavior: 'smooth' });
     chapters[k].querySelector('h2').focus({ preventScroll: true });
     history.replaceState(history.state, '', '#' + chapters[k].id);
   }));
+  root.querySelector('.journey-projects')?.addEventListener('click', event => {
+    if (!live || !work || !touchNavigation.matches || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.pushState(history.state, '', '#projects');
+    holdSnap();
+    work.scrollIntoView({ behavior: 'instant', block: 'start' });
+    heldAt = scrollY;
+    bridge();
+  });
+
+  // a link to a chapter from elsewhere on the page (Projects' way back to the journey) goes the
+  // way the bar's own link does
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href^="#journey-"]');
+    if (!link || link.closest('.journey-nav, [data-journey-cover]') || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const k = chapters.findIndex(chapter => '#' + chapter.id === link.getAttribute('href'));
+    if (k < 0) return;
+    event.preventDefault();
+    navLinks[k].click();
+  });
+  // Back after a card's hand-off (the one move here that adds a history entry) returns to where
+  // that entry was: the cards for the plain address, a chapter's resting place for its hash
+  addEventListener('popstate', () => {
+    if (!live) return;
+    handing?.skipTransition();
+    const k = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
+    const top = k >= 0 && stops[k] !== undefined ? stops[k] + 2 : location.hash ? null : 0;
+    if (top === null) return;
+    // the browser may already have restored the place itself; a restore does not tell scroll
+    // snapping, which would then pull the page back to the chapter it last held. A real scroll does.
+    requestAnimationFrame(() => { jump(top + 1); jump(top, true); });
+  });
 }
 
 // Evidence with a chapter (a certificate) opens whole in a dialog; without scripts the
@@ -906,7 +1145,7 @@ if (viewer && typeof viewer.showModal === 'function') {
     viewer.classList.toggle('is-zoomed', on);
     if (!zoom) return;
     zoom.setAttribute('aria-pressed', String(on));
-    zoom.textContent = on ? zoom.dataset.out : zoom.dataset.in;
+    zoom.querySelector('span').textContent = on ? zoom.dataset.out : zoom.dataset.in;
   };
   zoom?.addEventListener('click', () => zoomTo(!viewer.classList.contains('is-zoomed')));
   picture.addEventListener('click', () => zoomTo(!viewer.classList.contains('is-zoomed')));
@@ -916,8 +1155,8 @@ if (viewer && typeof viewer.showModal === 'function') {
       event.preventDefault();
       opener = link; kept = scrollY;
       picture.src = link.getAttribute('href');
-      picture.alt = link.querySelector('strong').textContent;
-      caption.textContent = link.dataset.caption || link.querySelector('strong').textContent;
+      picture.alt = link.dataset.name || '';
+      caption.textContent = link.dataset.caption || link.dataset.name || '';
       zoomTo(false);
       viewer.showModal();
     });
@@ -948,48 +1187,63 @@ if (cover) {
     const chapterLink = link && navLinks.find(item => '#journey-' + item.dataset.to === link.getAttribute('href'));
     if (!chapterLink || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (handing) return; // one hand-off at a time: a second tap while it runs changes nothing
     const card = link.closest('.journey-cover-card');
-    if (card && handOff(navLinks.indexOf(chapterLink), card)) return;
+    if (card && !touchNavigation.matches && handOff(navLinks.indexOf(chapterLink), card)) return;
     chapterLink.click();
   });
 }
 
-// From a card on the opening screen into its chapter, as one picture (a shared-element, or FLIP,
-// hand-off): over the opening screen the card widens to fill it in its organization's colour while
-// its mark, the same file, travels to the place the chapter's mark holds at rest (known from the
-// scene's own layout, arrange). Once the colour covers the screen the page goes straight to the
-// chapter and the scene is put at rest there (the scene's own clock: nothing is played twice); the
-// layer then fades, leaving the identical picture with the text on it. Returns false where it does
-// not apply (still view, reduced motion, the scene or its marks not ready), and the plain link runs.
+// Put the scene at rest on state n at once (a jump that is not a journey: see handOff).
+function settleOn(n) {
+  shown = rest(n); aimed = n; route = null; speed = 0; after = Math.max(after, 2);
+  if (dock() && resized()) resize();
+  draw(shown);
+  schedule();
+}
+
+// From a card on the opening screen into its chapter as one picture: a shared-element transition,
+// done by the browser (View Transitions). The card's mark and the chapter's mark share one name,
+// so the browser carries the one into the other's place and size while the chapter, already at
+// rest (its colour, its text and its mark), is revealed through a mask that grows out of the card's
+// own outline. Nothing is drawn twice: the old picture is a still of the page, the new one the page
+// itself, and the scene's clock is simply set to rest on the chapter while the still is taken. The
+// browser times it (journey.css sets the length); a key, a wheel or a touch finishes it at once.
+// Back returns to the opening screen. Returns false where it does not apply (still view, reduced
+// motion, a browser without View Transitions, the scene or its marks not ready): the plain chapter
+// link runs instead.
 let handing = null;
 function handOff(k, card) {
-  if (!live || !ready || reduceMotion.matches || stops[k] === undefined || handing || !('animate' in card)) return false;
+  if (!live || !ready || reduceMotion.matches || handing || stops[k] === undefined || typeof document.startViewTransition !== 'function') return false;
   const name = order[k + 1], logo = card.querySelector('.journey-cover-logo'), mark = reveals[name];
-  if (!logo || !mark || !mark.style.width) return false;
-  // where the mark stands at rest: its place on the stage, which holds the top of the screen there
-  const at = name => parseFloat(mark.style[name]);
-  const to = { left: at('left') + (compactScreen.matches ? 0 : stage.getBoundingClientRect().left), top: at('top'), width: at('width'), height: at('height') };
-  const box = card.getBoundingClientRect(), from = logo.getBoundingClientRect();
-  const layer = handing = document.createElement('div');
-  layer.className = 'journey-handoff'; layer.setAttribute('aria-hidden', 'true');
-  layer.style.setProperty('--handoff-bg', worlds[name].bg);
-  const flying = logo.cloneNode(); flying.removeAttribute('class');
-  for (const key in to) flying.style.setProperty(key, to[key] + 'px');
-  layer.append(flying);
-  const start = `inset(${box.top}px ${innerWidth - box.right}px ${innerHeight - box.bottom}px ${box.left}px round ${getComputedStyle(card).borderTopLeftRadius})`;
-  document.body.append(layer);
-  const done = () => { layer.remove(); handing = null; };
-  const timing = { duration: 560, easing: 'cubic-bezier(.22, .8, .24, 1)', fill: 'both' };
-  const grow = layer.animate([{ clipPath: start, opacity: 0.86 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }], timing);
-  flying.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: 'none' }], timing);
-  grow.finished.then(() => {
-    // the chapter, at rest, under the layer; then the layer goes
+  if (!logo || !mark || !marks[name] || !mark.style.width) return false;
+  const box = card.getBoundingClientRect(), radius = getComputedStyle(card).borderTopLeftRadius;
+  logo.style.setProperty('view-transition-name', 'journey-mark');
+  document.documentElement.dataset.handoff = name;
+  document.documentElement.dataset.localTransition = 'handoff';
+  const transition = handing = document.startViewTransition(() => {
+    logo.style.removeProperty('view-transition-name');
+    mark.style.setProperty('view-transition-name', 'journey-mark');
     jump(stops[k] + 2);
-    shown = rest(k + 1); aimed = k + 1; route = null; speed = 0;
-    history.replaceState(history.state, '', '#' + chapters[k].id);
+    settleOn(k + 1);
+    history.pushState(history.state, '', '#' + chapters[k].id);
+  });
+  const finish = () => transition.skipTransition();
+  const cut = ['keydown', 'wheel', 'touchstart'];
+  cut.forEach(type => addEventListener(type, finish, { passive: true }));
+  transition.ready.then(() => {
+    const from = `inset(${box.top}px ${innerWidth - box.right}px ${innerHeight - box.bottom}px ${box.left}px round ${radius})`;
+    document.documentElement.animate({ clipPath: [from, 'inset(0px 0px 0px 0px round 0px)'] }, { duration: HANDOFF, easing: 'cubic-bezier(.22, .8, .24, 1)', pseudoElement: '::view-transition-new(root)' });
+  }).catch(() => {});
+  transition.finished.catch(() => {}).finally(() => {
+    cut.forEach(type => removeEventListener(type, finish));
+    logo.style.removeProperty('view-transition-name');
+    mark.style.removeProperty('view-transition-name');
+    delete document.documentElement.dataset.handoff;
+    delete document.documentElement.dataset.localTransition;
+    handing = null;
     chapters[k].querySelector('h2').focus({ preventScroll: true });
-    schedule();
-    return new Promise(settle => requestAnimationFrame(() => requestAnimationFrame(settle)));
-  }).then(() => layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished).then(done, done);
+  });
   return true;
 }
+const HANDOFF = 640; // ms: the mask's growth; the mark's flight takes the same (journey.css)

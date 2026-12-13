@@ -2,10 +2,13 @@
 // courses) and /courses.
 import { journey } from '../content/journey.mjs';
 import { journeyCover, journeySection } from './journey.mjs';
-import { education, registration, credentials, jiraCourses } from '../content/qualifications.mjs';
+import { education, registration, jiraCourses } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
 import { courseSection, primaryLink, profileHeading, profileItems } from './parts.mjs';
 import { projectTrack } from './project-track.mjs';
+import { InfiniteLogoMarquee } from './infinite-logo-marquee.mjs';
+import { learningProviders } from '../content/learning-providers.mjs';
+import { credentialExhibition } from './credential-exhibition.mjs';
 
 export function experiencePage(lang) {
   const { l } = lang;
@@ -32,22 +35,7 @@ export function educationPage(lang) {
 
 export function certificatesPage(lang) {
   const { t, l, link } = lang;
-  const cards = `<section class="wrap work-section credential-grid" aria-label="${t('Certificates and professional learning', 'الشهادات والتعلّم المهني')}">
-  ${credentials.map(({name, issuer, detail, image, verify}, index) => `<article class="credential-card" data-pointer-preview data-reveal>
-    <div class="project-art credential-art" data-credential-tone="${index % 3}" aria-hidden="true">
-      ${image ? `<img class="tile-mark credential-image" src="${image}" alt="" loading="lazy" decoding="async">` : `<div class="tile-mark credential-cover">
-        <span>${l(issuer)}</span>
-        <strong>${l(name)}</strong>
-      </div>`}
-    </div>
-    <div class="credential-caption">
-      <h2>${l(name)}</h2>
-      <p>${l(issuer)}</p>
-      <p>${l(detail)}</p>
-      ${verify ? `<a class="credential-verify" href="${verify}">${t('View credential', 'عرض الاعتماد')}<span class="credential-link-context"> · ${l(name)}</span></a>` : ''}
-    </div>
-  </article>`).join('')}
-</section>
+  const listings = `
 ${jiraSection(lang)}${courseSection(lang)}
 <section class="wrap profile-detail">
   ${primaryLink(link('/education'), t('Academic and professional qualifications', 'المؤهلات الأكاديمية والمهنية'))}
@@ -55,7 +43,8 @@ ${jiraSection(lang)}${courseSection(lang)}
   return {
     title: l(copy.certificates.title),
     description: l(copy.certificates.description),
-    body: profileHeading(lang, copy.certificates) + cards,
+    logoMarquee: true,
+    body: profileHeading(lang, copy.certificates) + InfiniteLogoMarquee(lang, learningProviders) + credentialExhibition(lang) + listings,
   };
 }
 

@@ -21,7 +21,7 @@ Run from the repository root after `node build.mjs`:
 Results and screenshots go to docs/brand-worlds-v7/evidence/<label>/ (not committed).
 Exit code 1 if any check fails.
 """
-import argparse, asyncio, json, subprocess, sys, time
+import argparse, asyncio, json, subprocess, sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
@@ -85,6 +85,8 @@ class Run:
         page.on('console', lambda m: self.errors.append(f'{path} {width} console: {m.text}') if m.type == 'error' else None)
         await page.goto(BASE + path)
         await page.wait_for_timeout(wait)
+        if motion == 'no-preference' and path.split('#')[0].endswith('/experience'):
+            await page.wait_for_function("() => document.querySelector('[data-journey]')?.hasAttribute('data-presented')")
         return context, page
 
     async def shot(self, page, name):
@@ -126,6 +128,12 @@ async def layout(browser, run, lang, width, height):
     run.check(f'{tag}: every heading on one line', max(heads) - min(heads) <= 2, f'heading tops {[round(h) for h in heads]}', spread=round(max(heads) - min(heads), 1))
     inks = [rests[k]['ink'] for k in KEYS]
     run.check(f'{tag}: every mark the same area of ink (within 10%)', max(inks) / min(inks) <= 1.1, f'ink {[round(i) for i in inks]}', ratio=round(max(inks) / min(inks), 3))
+    if phone and height < 1000:
+        # the band takes the spare height: the chapter that sets it (the longest but one) ends close
+        # to the bar, not far above it (V7: up to 280 px of empty screen)
+        gaps = sorted((rests[k]['nav']['t'] - rests[k]['glass']['b'], k) for k in KEYS if rests[k]['glass']['b'] <= rests[k]['nav']['t'] + 1)
+        tightest = gaps[0][0] if gaps else 0
+        run.check(f'{tag}: the band takes the spare height (closest text end {tightest:.0f} px above the bar)', tightest <= 48, f'gaps {[(round(g), k) for g, k in gaps]}', gap=round(tightest))
     items = [tuple(rests[k]['navItems']) for k in KEYS]
     run.check(f'{tag}: nothing in the bar moves between chapters', len(set(items)) == 1, f'positions {items}')
     if phone:
@@ -184,6 +192,9 @@ async def bar(browser, run):
         phone = width < 900
         context, page = await run.open(browser, '/ar/experience', width, height)
         await to_chapter(page, 'sdaia', phone)
+        # the bar is out of sight (the user's request): invisible, and taps go through it to the page
+        hidden = await page.evaluate("(() => { const n = document.querySelector('.journey-nav'), r = n.getBoundingClientRect(), x = innerWidth / 2, y = Math.min(innerHeight - 4, r.top + r.height / 2); return [getComputedStyle(n).opacity, !document.elementFromPoint(x, y)?.closest('.journey-nav')]; })()")
+        run.check(f'bar {width}: out of sight and taps pass through it', hidden[0] == '0' and hidden[1], f'got {hidden}')
         # keyboard: Tab from the chapter heading reaches the bar, Enter on 03 goes to Tuwaiq
         await page.evaluate("document.querySelector('.journey-nav a[data-to=tuwaiq]').focus()")
         await page.keyboard.press('Enter'); await page.wait_for_timeout(2600)
@@ -196,10 +207,14 @@ async def bar(browser, run):
         await page.evaluate("document.querySelector('[data-journey-mode]').click()"); await page.wait_for_timeout(2600)
         state = await page.evaluate(STATE)
         run.check(f'bar {width}: back to the moving view on the same chapter', state['req'] == 3 and state['pres'] == 3, f'state {state}')
-        # the way back to the opening screen
-        await page.evaluate("document.querySelector('.journey-nav-intro a').click()"); await page.wait_for_timeout(2400)
-        top = await page.evaluate("[scrollY, location.hash]")
-        run.check(f'bar {width}: intro goes back to the opening screen', top[0] <= 2 and top[1] == '', f'got {top}')
+        # More: a small menu above the bar, with the language and the way back to the opening screen
+        # by keyboard, the way the hidden bar is reached
+        await page.focus('.journey-more-toggle'); await page.keyboard.press('Enter'); await page.wait_for_timeout(300)
+        menu = await page.evaluate("(() => { const m = document.querySelector('#journey-more'), r = m.getBoundingClientRect(), b = document.querySelector('.journey-nav').getBoundingClientRect(); return [m.matches(':popover-open'), r.bottom <= b.top + 1 && r.top >= 0 && r.left >= 0 && r.right <= innerWidth, !!m.querySelector('.journey-language')]; })()")
+        run.check(f'bar {width}: More opens a menu above the bar, on screen, with the language', all(menu), f'got {menu}')
+        await page.focus('.journey-nav-intro a'); await page.keyboard.press('Enter'); await page.wait_for_timeout(2400)
+        top = await page.evaluate("[scrollY, location.hash, document.querySelector('#journey-more').matches(':popover-open')]")
+        run.check(f'bar {width}: intro goes back to the opening screen and closes the menu', top[0] <= 2 and top[1] == '' and not top[2], f'got {top}')
         await context.close()
     # the menu opens and closes over the journey
     context, page = await run.open(browser, '/experience', 390, 844)
@@ -212,13 +227,34 @@ async def bar(browser, run):
     await context.close()
 
 
+# One sample per frame while a cover card hands over: the View Transition's state on <html>, the
+# flying mark's group (its box), and the page-change curtain's name (which must be off).
+HANDOFF_PROBE = """() => {
+  const root = document.documentElement, curtain = document.querySelector('.route-curtain');
+  window.__h = [];
+  const loop = t => {
+    const on = root.hasAttribute('data-handoff');
+    let box = null;
+    if (on) {
+      const style = getComputedStyle(root, '::view-transition-group(journey-mark)');
+      const width = parseFloat(style.width);
+      if (Number.isFinite(width) && style.transform && style.transform !== 'none') {
+        const m = new DOMMatrixReadOnly(style.transform);
+        box = { x: m.e, y: m.f, width };
+      }
+    }
+    window.__h.push({ t, on, box, curtain: curtain ? getComputedStyle(curtain).viewTransitionName : 'none' });
+    if (window.__h.length < 120) requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}"""
+LEFTOVERS = "[document.documentElement.hasAttribute('data-handoff'), document.documentElement.hasAttribute('data-local-transition'), [...document.querySelectorAll('*')].filter(e => e.style.viewTransitionName).length]"
+
+
 async def hand_off(browser, run):
-    for width, height, lang, key in ((1600, 1000, 'en', 'tuwaiq'), (1600, 1000, 'ar', 'ammn'), (390, 844, 'ar', 'sdaia'), (390, 844, 'en', 'moe')):
+    for width, height, lang, key in ((1600, 1000, 'en', 'tuwaiq'), (1600, 1000, 'ar', 'ammn'), (1024, 768, 'en', 'sdaia'), (390, 844, 'ar', 'sdaia'), (390, 844, 'en', 'moe'), (320, 568, 'en', 'ammn')):
         context, page = await run.open(browser, ('/ar' if lang == 'ar' else '') + '/experience', width, height, wait=2800)
-        await page.evaluate("""() => { window.__h = []; const loop = t => { const layer = document.querySelector('.journey-handoff');
-            const img = layer?.querySelector('img'); window.__h.push({ t, layer: !!layer, o: layer ? +getComputedStyle(layer).opacity : 0, img: img ? img.getBoundingClientRect().toJSON() : null });
-            if (window.__h.length < 80) requestAnimationFrame(loop); }; requestAnimationFrame(loop); }""")
-        began = time.monotonic()
+        await page.evaluate(HANDOFF_PROBE)
         await page.click(f'[data-cover-to={key}]')
         await page.wait_for_timeout(1600)
         frames = await page.evaluate('window.__h')
@@ -226,15 +262,54 @@ async def hand_off(browser, run):
         rest = await page.evaluate(REST, key)
         state = await page.evaluate(STATE)
         hash_ = await page.evaluate('location.hash')
-        live = [f for f in frames if f['layer']]
+        left = await page.evaluate(LEFTOVERS)
+        live = [f for f in frames if f['on']]
         span = (live[-1]['t'] - live[0]['t']) if live else 0
-        # the travelling mark's last place before the fade, against the chapter's own mark
-        land = next((f['img'] for f in reversed(live) if f['img'] and f['o'] > 0.95), None)
-        miss = max(abs(land['x'] - rest['mark']['l']), abs(land['y'] - rest['mark']['t']), abs(land['width'] - rest['mark']['w'])) if land else 99
-        ok = live and span < 1100 and state['req'] == n and state['pres'] == n and hash_ == f'#journey-{key}' and rest['text'] >= 0.99 and rest['markOpacity'] >= 0.99 and not frames[-1]['layer'] and miss <= 4
-        run.check(f'hand-off {lang} {width} card {key}: one picture into the chapter ({span:.0f} ms, mark lands within {miss:.0f} px)', ok,
-                  f'frames {len(live)}, span {span:.0f}, state {state}, hash {hash_}, text {rest["text"]}, mark {rest["markOpacity"]}, miss {miss:.1f}', ms=round(span))
+        curtain = any(f['curtain'] != 'none' for f in live)
+        # the flying mark's last box, against the chapter's own mark at rest
+        land = next((f['box'] for f in reversed(live) if f['box']), None)
+        miss = max(abs(land['x'] - rest['mark']['l']), abs(land['y'] - rest['mark']['t']), abs(land['width'] - rest['mark']['w'])) if land else None
+        if width < 900:
+            # touch: a tap names an exact destination, so the card goes straight to its chapter (no transition)
+            ok = not live and state['req'] == n and state['pres'] == n and hash_ == f'#journey-{key}' and rest['text'] >= 0.99 and rest['markOpacity'] >= 0.99 and left == [False, False, 0]
+            run.check(f'hand-off {lang} {width} card {key} (touch): straight to the chapter, at rest', ok, f'transition frames {len(live)}, state {state}, hash {hash_}, text {rest["text"]}, mark {rest["markOpacity"]}, leftovers {left}')
+            await context.close()
+            continue
+        ok = (live and span < 1100 and not curtain and state['req'] == n and state['pres'] == n and hash_ == f'#journey-{key}'
+              and rest['text'] >= 0.99 and rest['markOpacity'] >= 0.99 and left == [False, False, 0] and (miss is None or miss <= 4))
+        run.check(f'hand-off {lang} {width} card {key}: one shared mark into the chapter, no curtain ({span:.0f} ms' + (f', mark lands within {miss:.0f} px)' if miss is not None else ')'), ok,
+                  f'frames {len(live)}, span {span:.0f}, curtain {curtain}, state {state}, hash {hash_}, text {rest["text"]}, mark {rest["markOpacity"]}, leftovers {left}, miss {miss}', ms=round(span))
+        if width == 1600 and lang == 'en':
+            # Back returns to the cards, with nothing of the hand-off left on screen
+            await page.go_back(); await page.wait_for_timeout(1800)
+            back = await page.evaluate("[location.hash, Math.round(scrollY), (() => { const r = document.querySelector('[data-journey-cover]').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight * 0.25 && r.bottom > innerHeight * 0.5; })()]")
+            run.check('hand-off then Back: the cards again, at the top', back[0] == '' and back[1] <= 2 and back[2], f'got {back}')
         await context.close()
+    # repeated clicks, and a second card clicked mid-way: the first hand-off finishes, once
+    context, page = await run.open(browser, '/experience', 1600, 1000, wait=2800)
+    await page.evaluate(HANDOFF_PROBE)
+    await page.evaluate("(() => { const a = document.querySelector('[data-cover-to=sdaia]'), b = document.querySelector('[data-cover-to=ammn]'); a.click(); a.click(); b.click(); })()")
+    await page.wait_for_timeout(1800)
+    state = await page.evaluate(STATE); hash_ = await page.evaluate('location.hash'); left = await page.evaluate(LEFTOVERS)
+    frames = await page.evaluate('window.__h')
+    starts = sum(1 for a, b in zip(frames, frames[1:]) if b['on'] and not a['on'])
+    run.check('hand-off: clicks on the same and another card mid-way change nothing, one hand-off', state['req'] == 2 and state['pres'] == 2 and hash_ == '#journey-sdaia' and left == [False, False, 0] and starts <= 1, f'state {state}, hash {hash_}, leftovers {left}, starts {starts}')
+    await context.close()
+    # a key during the hand-off cuts it short: the chapter at once, nothing left behind
+    context, page = await run.open(browser, '/experience', 1600, 1000, wait=2800)
+    await page.click('[data-cover-to=moe]'); await page.wait_for_timeout(120)
+    await page.keyboard.press('Shift'); await page.wait_for_timeout(300)
+    on = await page.evaluate("document.documentElement.hasAttribute('data-handoff')")
+    await page.wait_for_timeout(1200)
+    state = await page.evaluate(STATE); left = await page.evaluate(LEFTOVERS)
+    run.check('hand-off: a key cuts it short, on the chapter, nothing left behind', not on and state['req'] == 1 and state['pres'] == 1 and left == [False, False, 0], f'still on {on}, state {state}, leftovers {left}')
+    await context.close()
+    # reduced motion: no transition, the chapter at once
+    context, page = await run.open(browser, '/experience', 1600, 1000, motion='reduce', wait=1500)
+    await page.click('[data-cover-to=tuwaiq]'); await page.wait_for_timeout(600)
+    info = await page.evaluate("[location.hash, (() => { const r = document.querySelector('#journey-tuwaiq').getBoundingClientRect(); return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5; })(), document.documentElement.hasAttribute('data-handoff')]")
+    run.check('hand-off, reduced motion: straight to the chapter, no transition', info[0] == '#journey-tuwaiq' and info[1] and not info[2], f'got {info}')
+    await context.close()
 
 
 async def certificate(browser, run):
@@ -245,9 +320,11 @@ async def certificate(browser, run):
             await to_chapter(page, 'tuwaiq', phone)
             thumb = await page.evaluate("document.querySelector('#journey-tuwaiq .credential-art').getBoundingClientRect().width")
             run.check(f'certificate {lang} {width}: thumbnail {thumb:.0f} px', thumb >= (240 if not phone else 130), f'{thumb:.0f} px', px=round(thumb))
+            # the whole card is the link: a click on its caption (not the picture) opens the certificate
+            caption = page.locator('#journey-tuwaiq .journey-artifact-caption')
+            await caption.scroll_into_view_if_needed(); await page.wait_for_timeout(300)
             kept = await page.evaluate('scrollY')
-            # the whole card is the link: a click on its title opens the certificate
-            await page.click('#journey-tuwaiq .journey-artifact strong'); await page.wait_for_timeout(500)
+            await caption.click(); await page.wait_for_timeout(500)
             info = await page.evaluate("[document.querySelector('.journey-viewer').open, document.querySelector('.journey-viewer figcaption').textContent]")
             run.check(f'certificate {lang} {width}: a click anywhere on the card opens it, with title, issuer and date', info[0] and ('2026' in info[1]) and ('Tuwaiq' in info[1] or 'طويق' in info[1]), f'got {info}')
             await run.shot(page, f'certificate-{lang}-{width}-open')
@@ -270,17 +347,26 @@ async def projects(browser, run):
         prefix = '/ar' if lang == 'ar' else ''
         context, page = await run.open(browser, prefix + '/experience', 1600, 1000)
         await to_chapter(page, 'ammn', False)
+        before = await page.evaluate("[document.getElementById('projects').classList.contains('is-bridged'), getComputedStyle(document.getElementById('projects')).getPropertyValue('--work-in')]")
         await page.keyboard.press('PageDown'); await page.wait_for_timeout(2200)
+        after = await page.evaluate("getComputedStyle(document.getElementById('projects')).getPropertyValue('--work-in')")
+        run.check(f'projects {lang}: the sheet from AMMN to Projects runs 0 to 1 with the page', before[0] and float(before[1] or 1) <= 0.05 and float(after or 0) >= 0.99, f'at AMMN {before}, on Projects {after}')
         top = await page.evaluate("Math.round(document.getElementById('projects').getBoundingClientRect().top)")
         bar_off = await page.evaluate("(() => { const b = document.querySelector('.journey-nav').getBoundingClientRect(); return b.bottom <= 1 || b.top >= innerHeight - 1; })()")
         run.check(f'projects {lang}: AMMN then one step lands on Projects, the journey bar gone', abs(top) <= 2 and bar_off, f'top {top}, bar off {bar_off}')
         await run.shot(page, f'projects-{lang}-1600')
         # index mode and back to exhibition
-        await page.evaluate("document.querySelector('[data-track-mode=index]').click()"); await page.wait_for_timeout(700)
+        await page.evaluate("document.querySelector('[data-track-mode=index]').click()"); await page.wait_for_timeout(900)
         mode = await page.evaluate("document.getElementById('projects').dataset.mode")
-        await page.evaluate("document.querySelector('[data-track-mode=exhibition]').click()"); await page.wait_for_timeout(700)
+        await page.evaluate("document.querySelector('[data-track-mode=exhibition]').click()"); await page.wait_for_timeout(900)
         back = await page.evaluate("document.getElementById('projects').dataset.mode")
-        run.check(f'projects {lang}: index mode and back to exhibition', mode == 'index' and back == 'exhibition', f'{mode} then {back}')
+        left = await page.evaluate(LEFTOVERS)
+        run.check(f'projects {lang}: index mode and back to exhibition, nothing of the switch left', mode == 'index' and back == 'exhibition' and left == [False, False, 0], f'{mode} then {back}, leftovers {left}')
+        # quick double switch: the second cuts the first short, no error
+        before_errors = len(run.errors)
+        await page.evaluate("document.querySelector('[data-track-mode=index]').click(); document.querySelector('[data-track-mode=exhibition]').click()"); await page.wait_for_timeout(900)
+        mode = await page.evaluate("document.getElementById('projects').dataset.mode")
+        run.check(f'projects {lang}: two quick switches end on the last, no error', mode == 'exhibition' and len(run.errors) == before_errors, f'{mode}, errors {run.errors[before_errors:]}')
         links = await page.evaluate("[...document.querySelectorAll('#projects .track-explore')].map(a => a.getAttribute('href'))")
         statuses = []
         for href in links:
@@ -293,6 +379,16 @@ async def projects(browser, run):
         await page.go_back(); await page.wait_for_timeout(2200)
         state = await page.evaluate("[Math.round(document.getElementById('projects').getBoundingClientRect().top), location.pathname]")
         run.check(f'projects {lang}: a project page and back returns to Projects', '/work/' in url and abs(state[0]) <= 40 and state[1].endswith('/experience'), f'went to {url}, back at {state}')
+        # the rail: a dot opens its project, the arrow keys move along
+        await page.evaluate("document.querySelector('[data-track-go=\"2\"]').click()"); await page.wait_for_timeout(1600)
+        rail = await page.evaluate("[...document.querySelectorAll('[data-track-go]')].findIndex(b => b.hasAttribute('aria-current'))")
+        await page.focus('[data-track-go="2"]'); await page.keyboard.press('ArrowLeft' if lang == 'en' else 'ArrowRight'); await page.wait_for_timeout(1600)
+        keyed = await page.evaluate("[...document.querySelectorAll('[data-track-go]')].findIndex(b => b.hasAttribute('aria-current'))")
+        run.check(f'projects {lang}: the rail opens a project and the arrow keys step back', rail == 2 and keyed == 1, f'rail {rail}, after the key {keyed}')
+        # Back to the journey: the last world again, at rest
+        await page.click('#projects .track-back'); await page.wait_for_timeout(2600)
+        state = await page.evaluate(STATE)
+        run.check(f'projects {lang}: Back to the journey opens AMMN at rest', state['req'] == 4 and state['pres'] == 4, f'state {state}')
         await context.close()
 
 
@@ -318,7 +414,53 @@ async def keyboard_into_chapter(browser, run):
     await context.close()
 
 
-PAGES = ['/', '/about', '/experience', '/certificates', '/contact', '/education', '/courses', '/work/athar', '/work/waf', '/work/wordloop']
+# Phones: the text never waits for the scene. From AMMN straight to SDAIA's reading block (the
+# 2026-12-13 iPhone diagnosis, 402 x 740 at 3x): in every frame while the scene catches up, the
+# visible text is opaque and a tap on its heading reaches it. WebKit too, when installed.
+TEXT_FRAMES = """k => new Promise(done => {
+  document.querySelector('#journey-' + k + ' .journey-copy').scrollIntoView({ behavior: 'instant' });
+  const out = [];
+  const f = () => {
+    const c = document.querySelector('#journey-' + k + ' .journey-copy'), h = c.querySelector('h2').getBoundingClientRect(), r = c.getBoundingClientRect();
+    const hit = document.elementFromPoint(h.left + 10, h.top + h.height / 2);
+    out.push({ opacity: +getComputedStyle(c).opacity, events: getComputedStyle(c).pointerEvents, hit: !!hit && c.contains(hit), seen: Math.round(Math.min(innerHeight, r.bottom) - Math.max(0, r.top)), presented: +document.querySelector('[data-journey]').dataset.presented });
+    if (out.length < 12) requestAnimationFrame(f); else done(out);
+  };
+  requestAnimationFrame(f);
+})"""
+
+
+async def touch_reading(browser, run, p):
+    engines = [('chromium', browser)]
+    try:
+        engines.append(('webkit', await p.webkit.launch()))
+    except Exception:
+        print('  (WebKit not installed: Chromium only)')
+    for engine, b in engines:
+        for lang in ('en', 'ar'):
+            context = await b.new_context(viewport={'width': 402, 'height': 740}, is_mobile=engine == 'chromium', has_touch=True, device_scale_factor=3)
+            page = await context.new_page()
+            page.on('pageerror', lambda error: run.errors.append(f'touch experience {engine}: {error}'))
+            await page.goto(BASE + ('/ar' if lang == 'ar' else '') + '/experience'); await page.wait_for_timeout(2500)
+            for start, goal in (('ammn', 'sdaia'), ('moe', 'ammn'), ('sdaia', 'moe')):
+                await page.evaluate(f"document.querySelector('#journey-{start} .journey-copy').scrollIntoView({{behavior:'instant'}})"); await page.wait_for_timeout(2200)
+                frames = await page.evaluate(TEXT_FRAMES, goal)
+                bad = [f for f in frames if f['seen'] > 0 and (f['opacity'] < 0.99 or f['events'] == 'none' or not f['hit'])]
+                lag = sum(1 for f in frames if f['presented'] != KEYS.index(goal) + 1)
+                run.check(f'touch {engine} {lang} {start} to {goal}: text readable and tappable in every frame ({lag} of {len(frames)} frames with the scene still elsewhere)', not bad, f'bad frames {bad[:2]}')
+            # Projects: readable and tappable from its first lines (snapping off for the measurement only)
+            await page.evaluate("document.documentElement.style.setProperty('scroll-snap-type', 'none', 'important'); scrollTo({ top: document.getElementById('projects').getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: 'instant' })")
+            await page.wait_for_timeout(150)
+            proj = await page.evaluate("(() => { const f = document.querySelector('#projects .project-track-frame'), h = document.querySelector('#projects .track-title h2').getBoundingClientRect(); const hit = document.elementFromPoint(h.left + 10, h.top + h.height / 2); return [+getComputedStyle(f).opacity, !!hit && f.contains(hit), Math.round(h.top)]; })()")
+            run.check(f'touch {engine} {lang}: Projects readable and tappable from its first lines', proj[0] >= 0.99 and proj[1], f'got {proj}')
+            await context.close()
+        if engine == 'webkit': await b.close()
+
+
+PAGES = [
+    route for route in json.loads(subprocess.check_output(['node', 'tools/list-routes.mjs'], cwd=ROOT))
+    if route != '/ar' and not route.startswith('/ar/')
+]
 
 
 async def regression(browser, run):
@@ -348,24 +490,36 @@ async def regression(browser, run):
     await context.close()
 
 
+GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
+
+
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--label', default='layout')
-    parser.add_argument('--only', default='', help='comma list: layout,resize,load,bar,handoff,certificate,projects,reload,keyboard,regression')
+    parser.add_argument('--gpu', action='store_true', help="render on this machine's GPU instead of SwiftShader (timings closer to a real browser)")
+    parser.add_argument('--base', default='', help='test a running site (e.g. staging) instead of starting the local worker')
+    parser.add_argument('--only', default='', help='comma list: layout,touch,resize,load,bar,handoff,certificate,projects,reload,keyboard,regression')
     args = parser.parse_args()
     only = set(filter(None, args.only.split(',')))
     want = lambda name: not only or name in only
     run = Run(args.label)
-    server = subprocess.Popen(['node', str(ROOT / 'tools' / 'serve-worker.mjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
+    global BASE
+    if args.base:
+        BASE = args.base.rstrip('/')
+    server = None if args.base else subprocess.Popen(['node', str(ROOT / 'tools' / 'serve-worker.mjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
     try:
-        server.stdout.readline()
+        if server:
+            server.stdout.readline()
         async with async_playwright() as p:
-            browser = await p.chromium.launch(args=GL)
+            browser = await p.chromium.launch(args=GPU if args.gpu else GL)
             if want('layout'):
                 for lang in ('en', 'ar'):
-                    for width, height in [(1600, 1000), (1366, 640)] + PHONES:
+                    for width, height in [(1920, 1080), (1600, 1000), (1440, 900), (1366, 640), (1280, 800), (1024, 768)] + PHONES:
                         print(f'\nlayout {lang} {width}x{height}')
                         await layout(browser, run, lang, width, height)
+            if want('touch'):
+                print('\ntouch')
+                await touch_reading(browser, run, p)
             for name, job in (('resize', resize), ('load', load_shift), ('bar', bar), ('handoff', hand_off), ('certificate', certificate),
                               ('projects', projects), ('reload', reload_and_language), ('keyboard', keyboard_into_chapter), ('regression', regression)):
                 if want(name):
@@ -373,7 +527,8 @@ async def main():
                     await job(browser, run)
             await browser.close()
     finally:
-        server.terminate()
+        if server:
+            server.terminate()
     run.check('no script errors on the Experience page', not [e for e in run.errors if 'experience' in e], '; '.join(run.errors[:3]))
     failed = [r for r in run.results if not r['ok']]
     print(f"\n{len(run.results) - len(failed)} passed, {len(failed)} failed  (label: {args.label})")

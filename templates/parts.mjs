@@ -6,6 +6,15 @@ import { courses } from '../content/qualifications.mjs';
 // Content text is { en, ar } or a plain string used for both languages.
 export const localize = (text, ar) => text == null || typeof text === 'string' ? text : ar ? text.ar : text.en;
 export const localized = (path, ar) => ar ? '/ar' + (path === '/' ? '' : path) : path;
+const htmlEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHtml = value => String(value).replace(/[&<>"']/g, character => htmlEntities[character]);
+
+function escapeLink(path) {
+  if (!/^(?:\/(?![\/\\])|#|https:\/\/|mailto:)/i.test(path) || /[\u0000-\u0020\\]/.test(path)) {
+    throw new Error(`Unsupported link: ${path}`);
+  }
+  return escapeHtml(path);
+}
 
 // Everything a template needs to know about the current language:
 // t(en, ar) for interface labels, l({ en, ar }) for content, link(path) for internal links.
@@ -19,7 +28,7 @@ export function language(ar) {
 }
 
 export function primaryLink(path, label) {
-  return `<a class="action" href="${path}">${label}</a>`;
+  return `<a class="action" href="${escapeLink(path)}">${escapeHtml(label)}</a>`;
 }
 
 export function languageLink(path, ar, showLabel = true) {
@@ -38,7 +47,7 @@ export function contactActions({ l }) {
     ${contactLinks.primary.map(({href, label}) => primaryLink(href, l(label))).join('')}
   </div>
   <div class="contact-secondary">
-    ${contactLinks.secondary.map(({href, label}) => `<a href="${href}">${l(label)}</a>`).join('')}
+    ${contactLinks.secondary.map(({href, label}) => `<a href="${escapeLink(href)}">${escapeHtml(l(label))}</a>`).join('')}
   </div>`;
 }
 

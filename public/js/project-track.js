@@ -1,3 +1,10 @@
+// Project Track (templates/project-track.mjs). Exhibition on wide screens: the section pins and the
+// page's scroll moves the projects along one track (render: the current one full size, the others
+// smaller and fainter at its sides, the rail beneath filling as it goes); a click on a neighbour,
+// the rail, the index, the arrows or the arrow keys go straight to a project. Index: the list.
+// Phones and reduced motion keep the page's own scroll. The mode and project are kept for the way
+// back from a project page. Switching mode is one View Transition: each project's name moves from
+// where it was to where it is now.
 const track = document.querySelector('.project-track');
 if (track) initializeTrack(track);
 
@@ -10,7 +17,7 @@ function initializeTrack(section) {
   const indexLinks = [...section.querySelectorAll('[data-track-select]')];
   const modes = [...section.querySelectorAll('[data-track-mode]')];
   const steps = [...section.querySelectorAll('[data-track-step]')];
-  const counter = section.querySelector('[data-track-current]');
+  const stops = [...section.querySelectorAll('[data-track-go]')];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const pinned = matchMedia('(min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)');
   const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
@@ -40,7 +47,7 @@ function initializeTrack(section) {
       if (index === position) link.setAttribute('aria-current', 'step');
       else link.removeAttribute('aria-current');
     });
-    counter.textContent = String(index + 1).padStart(2, '0');
+    stops.forEach((stop, position) => (position === index ? stop.setAttribute('aria-current', 'step') : stop.removeAttribute('aria-current')));
     // aria-disabled, not disabled: a disabled button drops keyboard focus to the page
     steps.forEach(button => {
       const destination = index + Number(button.dataset.trackStep);
@@ -86,15 +93,17 @@ function initializeTrack(section) {
     if (section.dataset.mode === 'index' && active >= 0) return;
     const progress = readProgress();
     const desktop = isPinned();
+    section.style.setProperty('--track-progress', (progress / Math.max(1, panels.length - 1)).toFixed(4));
     select(desktop ? Math.round(progress) : Math.floor(progress + .001));
     panels.forEach((panel, index) => {
       const delta = index - progress;
       const distance = Math.abs(delta);
       const proximity = Math.min(distance, 1);
-      panel.style.setProperty('--track-scale', 1 - proximity * (desktop ? .19 : .045));
+      panel.style.setProperty('--track-scale', 1 - proximity * (desktop ? .26 : .045));
       if (desktop) {
-        panel.style.setProperty('--track-offset', `${direction * delta * 94}%`);
-        panel.style.setProperty('--track-emphasis', 1 - proximity * .17);
+        // the neighbours stand close enough that the next one shows at the edge
+        panel.style.setProperty('--track-offset', `${direction * delta * 86}%`);
+        panel.style.setProperty('--track-emphasis', 1 - proximity * .5);
         panel.style.setProperty('--track-layer', index === active ? 2 : 1);
         panel.style.setProperty('--track-visibility', distance < 1.4 ? 'visible' : 'hidden');
       }
@@ -125,25 +134,54 @@ function initializeTrack(section) {
   steps.forEach(button => button.addEventListener('click', () => {
     if (button.getAttribute('aria-disabled') !== 'true') goTo(active + Number(button.dataset.trackStep));
   }));
+  stops.forEach((stop, index) => stop.addEventListener('click', () => goTo(index)));
+  const titles = panels.map(panel => panel.querySelector('.track-caption h3'));
+  // the mode a switch still under way is heading for: a second click compares with that, not with
+  // the mode the page shows until the first switch's change has run
+  let heading = null, switching = null;
   modes.forEach(button => button.addEventListener('click', () => {
     const mode = button.dataset.trackMode;
-    if (mode === section.dataset.mode) return;
+    if (mode === (heading ?? section.dataset.mode)) return;
     const previous = Math.max(0, active);
     const header = section.querySelector('.track-header');
-    setMode(mode);
-    if (previous === 0) header.scrollIntoView({ block: 'center', behavior: 'instant' });
-    else goTo(previous, true);
-    render();
+    const change = animate => {
+      setMode(mode, animate);
+      if (previous === 0) header.scrollIntoView({ block: 'center', behavior: 'instant' });
+      else goTo(previous, true);
+      render();
+    };
+    if (reducedMotion.matches || typeof document.startViewTransition !== 'function') return change(true);
+    // one View Transition: every project's name carries its own name across the change
+    titles.forEach((title, index) => title.style.setProperty('view-transition-name', `track-title-${index}`));
+    document.documentElement.dataset.localTransition = 'track';
+    heading = mode;
+    const transition = switching = document.startViewTransition(() => change(false));
+    transition.ready.catch(() => {}); // a second switch mid-way skips this one: not an error
+    transition.finished.catch(() => {}).finally(() => {
+      if (switching !== transition) return; // a later switch took over and cleans up after itself
+      switching = heading = null;
+      titles.forEach(title => title.style.removeProperty('view-transition-name'));
+      delete document.documentElement.dataset.localTransition;
+    });
   }));
 
+  // arrow keys: along the index, or along the track from a cover or the rail
   section.addEventListener('keydown', event => {
     const movement = { ArrowLeft: -direction, ArrowRight: direction, ArrowUp: -1, ArrowDown: 1 };
+    if (!(event.key in movement)) return;
     const index = indexLinks.indexOf(event.target);
-    if (index < 0 || !(event.key in movement)) return;
-    const next = clamp(index + movement[event.key], 0, panels.length - 1);
+    if (index >= 0) {
+      const next = clamp(index + movement[event.key], 0, panels.length - 1);
+      event.preventDefault();
+      indexLinks[next].focus({ preventScroll: true });
+      goTo(next);
+      return;
+    }
+    if (!isPinned() || !event.target.closest('.track-cover, .track-controls') || event.key === 'ArrowUp' || event.key === 'ArrowDown') return;
+    const next = clamp(active + movement[event.key], 0, panels.length - 1);
     event.preventDefault();
-    indexLinks[next].focus({ preventScroll: true });
     goTo(next);
+    requestAnimationFrame(() => (event.target.closest('.track-controls') ? stops[next] : panels[next].querySelector('.track-cover')).focus({ preventScroll: true }));
   });
 
   function remember(path, index) {
@@ -151,8 +189,10 @@ function initializeTrack(section) {
       sessionStorage.setItem(storageKey, JSON.stringify({
         path, id: panels[index].id, mode: section.dataset.mode,
       }));
+      return true;
     } catch {
       // Native scrolling and links remain available if storage is blocked.
+      return false;
     }
   }
 
@@ -165,15 +205,17 @@ function initializeTrack(section) {
       goTo(index);
       return;
     }
-    remember(location.pathname, index);
-    history.scrollRestoration = 'manual';
+    if (event.defaultPrevented || event.button !== 0 || link.target === '_blank') return;
+    if (remember(location.pathname, index)) history.scrollRestoration = 'manual';
   }));
 
   document.querySelectorAll('.language-link').forEach(link => link.addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const destination = new URL(link.href);
+    if (destination.hash) return;
     const bounds = section.getBoundingClientRect();
     if (bounds.top < innerHeight * .5 && bounds.bottom > innerHeight * .25) {
-      remember(new URL(link.href).pathname, Math.max(0, active));
+      remember(destination.pathname, Math.max(0, active));
     }
   }));
 
@@ -227,7 +269,10 @@ function initializeTrack(section) {
   });
   addEventListener('pageshow', event => {
     if (event.persisted) restore(true);
-    if (restoreIndex < 0) return schedule();
+    if (restoreIndex < 0) {
+      if (history.scrollRestoration === 'manual') history.scrollRestoration = 'auto';
+      return schedule();
+    }
     requestAnimationFrame(() => {
       goTo(restoreIndex, true);
       restoreIndex = -1;

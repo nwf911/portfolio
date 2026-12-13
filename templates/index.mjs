@@ -7,25 +7,28 @@ import { workPage, projectPages } from './work.mjs';
 import { contactPage } from './contact.mjs';
 import { experiencePage, educationPage, certificatesPage, coursesPage } from './profile.mjs';
 import { language, localized } from './parts.mjs';
+import { registerRoute } from '../tools/validate-build.mjs';
 
 export { layout, welcomeInit } from './layout.mjs';
 export { missing, missingArabic } from './errors.mjs';
 
-function sitePages(lang) {
-  return {
-    '/': homePage(lang),
-    '/about': aboutPage(lang),
-    '/work': workPage(lang),
-    '/contact': contactPage(lang),
-    ...projectPages(lang),
-    '/experience': experiencePage(lang),
-    '/education': educationPage(lang),
-    '/certificates': certificatesPage(lang),
-    '/courses': coursesPage(lang),
-  };
+function siteEntries(lang) {
+  return [
+    ['/', homePage(lang)],
+    ['/about', aboutPage(lang)],
+    ['/work', workPage(lang)],
+    ['/contact', contactPage(lang)],
+    ...Object.entries(projectPages(lang)),
+    ['/experience', experiencePage(lang)],
+    ['/education', educationPage(lang)],
+    ['/certificates', certificatesPage(lang)],
+    ['/courses', coursesPage(lang)],
+  ];
 }
 
-export const pages = {
-  ...sitePages(language(false)),
-  ...Object.fromEntries(Object.entries(sitePages(language(true))).map(([path, page]) => [localized(path, true), page])),
-};
+export const pages = {};
+for (const arabic of [false, true]) {
+  for (const [path, page] of siteEntries(language(arabic))) {
+    registerRoute(pages, localized(path, arabic), page);
+  }
+}

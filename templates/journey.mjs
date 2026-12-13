@@ -8,7 +8,8 @@ import { experience } from '../content/experience.mjs';
 import { credentials } from '../content/qualifications.mjs';
 import { journey, brandProfiles } from '../content/journey.mjs';
 import { worlds } from '../public/js/journey/motifs.js';
-import { localized } from './parts.mjs';
+import { escapeHtml, localized } from './parts.mjs';
+import { icon } from './icons.mjs';
 
 // The chapter's picture when nothing moves: the organization's own mark, untouched, on the
 // chapter's ground.
@@ -39,7 +40,7 @@ export function journeyCover(lang, { title, lede }) {
         <div class="journey-cover-glow" aria-hidden="true">${journey.chapters.map(({ key }) => `<span data-key="${key}"></span>`).join('')}</div>
         <ol class="journey-cover-scene" aria-label="${l(journey.coverLabel)}">${cards}</ol>
       </div>
-      <p class="wrap journey-cover-go"><a class="journey-explore" href="#journey-${journey.chapters[0].key}" data-journey-explore>${l(journey.explore)} <span aria-hidden="true">↓</span></a></p>
+      <p class="wrap journey-cover-go"><a class="journey-explore" href="#journey-${journey.chapters[0].key}" data-journey-explore>${l(journey.explore)} ${icon('arrow-down')}</a></p>
     </section>`;
 }
 
@@ -62,9 +63,9 @@ export function journeySection(lang) {
     const items = chapter.artifacts.filter(item => item.approvedForDisplay).map(item => ({ ...item, ...credential(item.credential) })).filter(item => item.image);
     if (!items.length) return '';
     return `<ul class="journey-artifacts" aria-label="${l(journey.artifactsLabel)}">${items.map((item, n) => `<li>
-            <a class="journey-artifact" href="${item.image}" data-pointer-preview data-artifact aria-haspopup="dialog" data-caption="${l(item.name)} · ${l(item.issuer)} · ${l(item.detail)}">
-              <span class="project-art credential-art" data-credential-tone="${n % 3}"><img class="tile-mark credential-image" src="${item.image}"${item.size ? ` width="${item.size[0]}" height="${item.size[1]}"` : ''} alt="" loading="lazy" decoding="async"></span>
-              <span class="journey-artifact-caption"><span class="journey-artifact-kind">${l(journey.artifactTypes[item.type] || journey.artifactTypes.certificate)}</span><strong>${l(item.name)}</strong><span class="journey-artifact-open">${l(journey.viewArtifact)} <span aria-hidden="true">↗</span></span></span>
+            <a class="journey-artifact" href="${item.image}" data-pointer-preview data-artifact aria-haspopup="dialog" aria-label="${l(journey.viewArtifact)}: ${l(item.name)}" data-name="${l(item.name)}" data-caption="${l(item.name)} · ${l(item.issuer)} · ${l(item.detail)}">
+              <span class="project-art credential-art" data-credential-tone="${n % 3}"><img class="tile-mark credential-image" src="${item.image}"${item.size ? ` width="${item.size[0]}" height="${item.size[1]}"` : ''} alt="" decoding="async"></span>
+              <span class="journey-artifact-caption"><span class="journey-artifact-kind">${l(journey.artifactTypes[item.type] || journey.artifactTypes.certificate)}</span><span class="journey-artifact-source">${l(item.issuer)}</span><span class="journey-artifact-open">${l(journey.viewArtifact)} ${icon('arrow-up-right')}</span></span>
             </a>
           </li>`).join('')}</ul>`;
   };
@@ -86,8 +87,8 @@ export function journeySection(lang) {
 
   // The marks the moving scene resolves into: the same files, laid over the canvas by journey.js.
   const reveals = journey.chapters.map(({ key }) => {
-    const { src, width, height, emblem, align, shape, fit } = brandProfiles[key].logo;
-    return `<img class="journey-reveal" data-mark="${key}" data-emblem="${emblem.join(',')}" data-align="${align}" data-shape="${shape}" data-fit='${JSON.stringify(fit)}' src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
+    const { src, width, height, emblem, align, shape, cells, fit } = brandProfiles[key].logo;
+    return `<img class="journey-reveal" data-mark="${key}" data-emblem="${emblem.join(',')}" data-align="${align}" data-shape="${shape}" data-cells="${cells}" data-fit='${JSON.stringify(fit)}' src="${src}" width="${width}" height="${height}" alt="" decoding="async">`;
   }).join('');
 
   return `<section class="journey" id="journey" data-journey aria-label="${l(journey.label)}">
@@ -101,13 +102,27 @@ export function journeySection(lang) {
         ${chapters}
       </div>
       <nav class="journey-nav" aria-label="${l(journey.label)}">
-        <ol><li class="journey-nav-intro"><a href="#journey-start" aria-label="${l(journey.introLabel)}"><span aria-hidden="true">↑</span> <span class="journey-nav-name">${l(journey.intro)}</span></a></li>${journey.chapters.map((chapter, index) => `<li><a href="#journey-${chapter.key}" data-to="${chapter.key}"><span>0${index + 1}</span> <span class="journey-nav-name">${l(chapter.short)}</span></a></li>`).join('')}</ol>
-        <p><button type="button" data-journey-mode hidden data-still="${l(journey.still)}" data-moving="${l(journey.moving)}" aria-label="${l(journey.still)}"><span class="journey-mode-icon" aria-hidden="true"></span><span class="journey-mode-label">${l(journey.still)}</span></button><a href="#projects"><span class="journey-skip-full">${l(journey.skip)}</span><span class="journey-skip-short" aria-hidden="true">${l(journey.skipShort)}</span></a><a class="language-link journey-language" href="${localized('/experience', !lang.ar)}" hreflang="${lang.ar ? 'en' : 'ar'}" lang="${lang.ar ? 'en' : 'ar'}" aria-label="${lang.ar ? 'عرض الصفحة باللغة الإنجليزية' : 'View this page in Arabic'}">${lang.ar ? 'EN' : 'عربي'}</a></p>
+        <ol class="journey-stations">${journey.chapters.map((chapter, index) => {
+          const number = String(index + 1).padStart(2, '0');
+          const label = escapeHtml(l(chapter.short));
+          return `<li><a href="#journey-${chapter.key}" data-to="${chapter.key}" aria-label="${escapeHtml(l(chapter.name))}"><span class="journey-nav-number" data-fit="${number}">${number}</span><span class="journey-nav-name" data-fit="${label}">${label}</span></a></li>`;
+        }).join('')}</ol>
+        <div class="journey-actions">
+          <a class="journey-projects" href="#projects" aria-label="${l(journey.skip)}"><span>${l(journey.skipShort)}</span>${icon('arrow-forward')}</a>
+          <button type="button" class="journey-mode" data-journey-mode hidden data-still="${l(journey.still)}" data-moving="${l(journey.moving)}" aria-label="${l(journey.still)}">${icon('pause', 'journey-mode-pause')}${icon('play', 'journey-mode-play')}<span class="journey-mode-label">${l(journey.still)}</span></button>
+          <button type="button" class="journey-more-toggle" popovertarget="journey-more" aria-label="${l(journey.more)}">${icon('more')}</button>
+        </div>
+        <div class="journey-more" id="journey-more" popover>
+          <ul>
+            <li class="journey-nav-intro"><a href="#journey-start">${icon('arrow-up')}<span>${l(journey.introLabel)}</span></a></li>
+            <li><a class="language-link journey-language" href="${localized('/experience', !lang.ar)}" hreflang="${lang.ar ? 'en' : 'ar'}" lang="${lang.ar ? 'en' : 'ar'}">${lang.ar ? 'English' : 'العربية'}</a></li>
+          </ul>
+        </div>
         <span class="journey-progress" aria-hidden="true"></span>
       </nav>
       <dialog class="journey-viewer" aria-labelledby="journey-viewer-title">
         <figure><img alt=""><figcaption id="journey-viewer-title"></figcaption></figure>
-        <form method="dialog"><button type="button" data-viewer-zoom aria-pressed="false" data-in="${l(journey.zoomIn)}" data-out="${l(journey.zoomOut)}">${l(journey.zoomIn)}</button><button type="submit">${l(journey.close)}</button></form>
+        <form method="dialog"><button type="button" data-viewer-zoom aria-pressed="false" data-in="${l(journey.zoomIn)}" data-out="${l(journey.zoomOut)}">${icon('zoom', 'viewer-zoom-in')}${icon('fit', 'viewer-zoom-out')}<span>${l(journey.zoomIn)}</span></button><button type="submit">${icon('close')}<span>${l(journey.close)}</span></button></form>
       </dialog>
     </section>`;
 }
