@@ -2,3 +2,4 @@
    their head). Tailwind's theme and utilities, then each component's own styles. */
 @import "./tailwind.css";
 @import "../components/ui/carousel-squeeze.css";
+@import "../components/education/kku-world.css";

@@ -1,12 +1,20 @@
 // Education, professional registration, courses and certificates.
 
-// Shown on the home page, /education, the About timeline and in search metadata.
+// Shown on the home page, /education, the About timeline, the KKU scene on /certificates and in
+// search metadata. `year` is the graduation year, `startYear` the year the degree began.
+// The GPA is shown only in the KKU scene on /certificates (owner's decision, 2026-12-14); no
+// graduation project on any public page. `honors` is the short form in lists (home, /education),
+// `honorsLine` the sentence in the KKU scene.
 export const education = {
   degree: { en: 'Bachelor’s degree in Computer Science', ar: 'بكالوريوس علوم الحاسب' },
+  level: { en: 'Bachelor’s degree', ar: 'بكالوريوس' },
+  major: { en: 'Computer Science', ar: 'علوم الحاسب' },
   university: { en: 'King Khalid University', ar: 'جامعة الملك خالد' },
+  startYear: '2020',
   year: '2024',
   honors: { en: 'Graduated with honors', ar: 'مرتبة الشرف' },
-  gpa: { en: 'GPA 4.53/5', ar: 'المعدل 4.53 من 5' },
+  honorsLine: { en: 'Graduated with Honors', ar: 'التخرج بمرتبة الشرف' },
+  gpa: { value: '4.53', scale: '5.00' },
 };
 
 // Shown on /education and as a card on /certificates.

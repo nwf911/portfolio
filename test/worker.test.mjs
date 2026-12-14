@@ -232,7 +232,7 @@ test('Meet me closes with the verified contact links and the way home', async ()
 test('certificates and courses are reachable from both language menus', async () => {
   for (const prefix of ['', '/ar']) {
     const html = await fetch(prefix + '/certificates').text();
-    assert.equal((html.match(/class="credential-card"/g) || []).length, 6);
+    assert.equal((html.match(/class="cw-tile"/g) || []).length, 6);
     const menu = html.match(/<dialog[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...menu.matchAll(/href="([^"]+)"/g)].map(m => m[1]),
       [prefix || '/', ...['/about', '/experience', '/certificates', '/contact'].map(route => prefix + route)]);
@@ -240,15 +240,36 @@ test('certificates and courses are reachable from both language menus', async ()
   assert.equal(fetch('/images/logos/ammn-lockup.svg').headers.get('content-type'), 'image/svg+xml');
 });
 
-test('the gallery includes the verified LinkedIn entries and public issuer links', async () => {
+test('Credential World holds every credential, course, document and public link once', async () => {
+  const { credentials, courses, jiraCourses } = await import('../content/qualifications.mjs');
   for (const prefix of ['', '/ar']) {
     const page = await fetch(prefix + '/certificates').text();
-    assert.equal((page.match(/class="credential-verify"/g) || []).length, 3);
-    assert.equal((page.match(/class="tile-mark credential-image"/g) || []).length, 5);
-    assert.match(page, /Saudi Council of Engineers|الهيئة السعودية للمهندسين/);
-    // the gallery holds the verified entries only; the course list under it has the rest
-    assert.doesNotMatch(page.match(/credential-list[\s\S]*?<\/ol>/)[0], /IT GEEK/);
-    assert.match(page, /id="courses"/);
+    const scene = page.match(/<section class="cw-scene"[\s\S]*?<p class="cw-sr" aria-live="polite" data-cw-status><\/p>\s*<\/div>\s*<\/section>/)[0];
+    const detail = id => scene.match(new RegExp(`<section class="cw-detail" id="cw-${id}"[\\s\\S]*?\\n        </section>`))[0];
+    // six tiles in the approved order, each a link to its own record in the same stage
+    assert.deepEqual([...scene.matchAll(/<a class="cw-tile" href="#cw-([\w-]+)" data-brand="(\w+)"/g)].map(m => m[2]),
+      ['atlassian', 'tuwaiq', 'sce', 'ibm', 'cisco', 'skillsbuild']);
+    // every credential has its record; the documents and public links are the originals
+    for (const { id, image, verify } of credentials) {
+      const record = detail(id);
+      if (image) assert.match(record, new RegExp(`<img class="cw-doc-image" src="${image}\\?v=\\d+"`));
+      else assert.match(record, /cw-doc-missing/);
+      if (verify) assert.ok(record.includes(`<a class="cw-verify" href="${verify}" target="_blank" rel="noopener">`), id);
+      else assert.doesNotMatch(record, /cw-verify/);
+    }
+    assert.equal((scene.match(/class="cw-verify"/g) || []).length, 3);
+    assert.equal((scene.match(/class="cw-doc-image"/g) || []).length, 5);
+    assert.match(scene, /Saudi Council of Engineers|الهيئة السعودية للمهندسين/);
+    // the Jira courses in the Atlassian record; the courses without a tile under Additional training
+    for (const course of jiraCourses) assert.ok(detail('jira-learning-path').includes(course.title), course.title);
+    assert.match(detail('additional'), /Web3[\s\S]*IT GEEK/);
+    assert.equal((page.match(/IT GEEK/g) || []).length, 1);
+    assert.equal(courses.length, 6); // five of them are a tile's record, Web3 is the sixth
+    // one presentation only: no second course list on the page, no inline styles (CSP)
+    assert.doesNotMatch(page, /class="profile-feature"|id="courses"|credential-list|credential-exhibition/);
+    assert.doesNotMatch(scene, /\sstyle="/);
+    assert.match(page, /\/css\/credential-world\.css\?v=\d+/);
+    assert.match(page, /<script type="module" src="\/js\/credential-world\.js\?v=\d+"/);
   }
   for (const name of ['jira', 'tuwaiq', 'ibm-support', 'cisco', 'ibm-data']) {
     assert.equal(fetch('/images/credentials/' + name + '.webp').headers.get('content-type'), 'image/webp');

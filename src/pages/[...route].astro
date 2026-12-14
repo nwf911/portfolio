@@ -6,6 +6,7 @@
 // and Astro renders that component there, in the page's HTML, hydrated once it comes into view.
 import { layout, pages } from '../../templates/index.mjs';
 import { SqueezeCarousel } from '@/components/ui/carousel-squeeze';
+import { KKUWorld } from '@/components/education/KKUWorld';
 import islandsCss from '@/styles/islands.css?url';
 
 export function getStaticPaths() {
@@ -25,9 +26,11 @@ for (const match of html.matchAll(marker)) {
   last = match.index + match[0].length;
 }
 parts.push({ html: html.slice(last) });
-const islands = { 'projects-carousel': SqueezeCarousel };
+const islands = { 'projects-carousel': SqueezeCarousel, 'kku-world': KKUWorld };
 for (const part of parts) if (part.island && !islands[part.island]) throw new Error(`${path}: no component for island "${part.island}"`);
 ---
 {parts.map(part => part.island === 'projects-carousel'
   ? <SqueezeCarousel client:visible {...part.props} />
+  : part.island === 'kku-world'
+  ? <KKUWorld client:visible {...part.props} />
   : <Fragment set:html={part.html} />)}

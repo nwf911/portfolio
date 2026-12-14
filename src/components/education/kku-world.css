@@ -1,0 +1,194 @@
+/* The KKU scene (KKUWorld.tsx): Fluid Native Scroll. Scoped to .kku-scene; the site's own fonts,
+   its page ground and ink. Colours: KKU green #005430 (short brand guide p9; full guide RGB 0 84 48),
+   white type. The light greens of the leading edge, lines and small text are the portfolio's own
+   extension of the brand green, not brand colours.
+   The scene is part of the page's normal flow: no pinning, no runway, no snapping. Without the
+   script, or with reduced motion (data-motion="still"), this file alone draws the complete scene;
+   with it (data-motion="flow") the script runs paused or played animations over the same layout.
+   No style attributes anywhere (CSP). */
+.kku-scene {
+  --kku-green: #005430;
+  --kku-gray: #808080;
+  --kku-edge: #cfe5d6;
+  --kku-line: #b9d9c4;
+  --kku-soft: #e0eee5;
+  --kku-sand: #d0b38b; /* the honors line (the owner's brief: the university's sand) */
+  --kku-ground: var(--paper, #ffffff);
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+/* ---- the page heading: a masked rise when the page opens (CSS only: also without the script;
+   the site turns animations off for reduced motion) ---- */
+.kku-hero { position: relative; background: var(--kku-ground); }
+.kku-hero-copy { position: relative; z-index: 1; padding-block-end: clamp(2.5rem, 7vw, 5rem); }
+.kku-hero h1 { animation: kku-rise .9s cubic-bezier(.2, .7, .2, 1) .05s both; }
+.kku-hero .lede { animation: kku-rise .8s cubic-bezier(.2, .7, .2, 1) .2s both; }
+@keyframes kku-rise {
+  from { clip-path: inset(100% -6% -40% -6%); translate: 0 1.6rem; opacity: 0; }
+  to { clip-path: inset(-25% -6% -40% -6%); translate: 0 0; opacity: 1; }
+}
+.kku-hero-geo {
+  position: absolute;
+  inset-block-start: clamp(4rem, 10vw, 8rem);
+  inset-inline-end: max(1rem, 5vw);
+  inline-size: clamp(7rem, 22vw, 20rem);
+  block-size: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+.kku-hg { transform-box: fill-box; transform-origin: 50% 50%; }
+.kku-hg polygon { fill: none; stroke: var(--kku-green); stroke-width: .8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.kku-hg:nth-child(2) polygon { stroke: var(--kku-gray); }
+.kku-hg:nth-child(3) polygon { fill: var(--kku-green); stroke: none; }
+
+/* ---- the green world, entering on a geometric edge (a light green one leading) ---- */
+.kku-world-wrap { position: relative; }
+.kku-soft { position: absolute; inset: 0; background: var(--kku-edge); clip-path: polygon(0% 18px, 6.25% 0px, 12.5% 18px, 18.75% 0px, 25% 18px, 31.25% 0px, 37.5% 18px, 43.75% 0px, 50% 18px, 56.25% 0px, 62.5% 18px, 68.75% 0px, 75% 18px, 81.25% 0px, 87.5% 18px, 93.75% 0px, 100% 18px, 100% 100%, 0% 100%); }
+.kku-world {
+  position: relative;
+  background: var(--kku-green);
+  color: #ffffff;
+  padding-block-start: clamp(7rem, 11vw, 10rem);
+  clip-path: polygon(0% 18px, 6.25% 0px, 12.5% 18px, 18.75% 0px, 25% 18px, 31.25% 0px, 37.5% 18px, 43.75% 0px, 50% 18px, 56.25% 0px, 62.5% 18px, 68.75% 0px, 75% 18px, 81.25% 0px, 87.5% 18px, 93.75% 0px, 100% 18px, 100% 100%, 0% 100%);
+}
+/* the Asiri triangle pattern of the green ground, moving slower than the page */
+.kku-pattern-box { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.kku-pattern { position: absolute; inset-inline: 0; inset-block-start: -4.5rem; inline-size: 100%; block-size: calc(100% + 9rem); }
+.kku-pattern path { fill: none; stroke: #ffffff; stroke-opacity: .1; stroke-width: 1; }
+
+.kku-content { position: relative; display: grid; gap: clamp(3rem, 7vw, 6.5rem); }
+.kku-world-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .4rem 1.5rem;
+  margin: 0;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid rgb(255 255 255 / .3);
+  color: var(--kku-soft);
+  font-size: .8rem;
+  letter-spacing: .02em;
+}
+.kku-world-head > span { display: block; }
+
+/* the university's identity: the official logo, dominant, its heritage triangles round it */
+.kku-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: end;
+  gap: clamp(2.5rem, 6vw, 6rem);
+}
+.kku-logo-box { position: relative; inline-size: min(100%, 34rem); justify-self: start; margin-block: clamp(1rem, 3vw, 2.5rem); }
+.kku-mover { position: relative; z-index: 1; }
+.kku-reveal { transform-origin: 50% 60%; }
+.kku-logo { display: block; inline-size: 100%; block-size: auto; }
+.kku-mark-text { display: block; font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 600; line-height: 1.25; }
+.kku-geo { position: absolute; inset-block-start: -14%; inset-inline-start: -6%; inline-size: 120%; block-size: 128%; overflow: visible; pointer-events: none; transform-origin: 50% 50%; }
+/* the outer side always toward the page's edge, kept inside it */
+[dir=rtl] .kku-geo { scale: -1 1; }
+.kku-geo-near { z-index: 2; }
+.kku-geo polygon { fill: none; stroke: var(--kku-line); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.kku-geo-far polygon { stroke-opacity: .45; }
+
+.kku-copy { min-inline-size: 0; padding-block-end: clamp(.5rem, 2vw, 2rem); }
+.kku-line { display: block; }
+.kku-level, .kku-university { margin: 0; color: var(--kku-soft); font-size: clamp(1rem, 1.3vw, 1.15rem); line-height: 1.5; }
+.kku-major {
+  margin: .1em 0 .25em;
+  color: #ffffff;
+  font-size: clamp(2.6rem, 6vw, 6.5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  overflow-wrap: break-word;
+}
+html:not([lang="ar"]) .kku-major { font-family: var(--font-display, inherit); letter-spacing: -.04em; }
+html[lang="ar"] .kku-major { line-height: 1.3; }
+
+/* the academic achievement, under the degree: the GPA (white value, muted label and scale) and the
+   honors in sand; the same hairline, label size and figures as the years */
+.kku-achievement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem clamp(1.5rem, 3vw, 2.5rem);
+  margin-block-start: clamp(1.25rem, 2.2vw, 1.75rem);
+  padding-block-start: clamp(.9rem, 1.6vw, 1.25rem);
+  border-block-start: 1px solid rgb(255 255 255 / .3);
+}
+.kku-gpa, .kku-honors { margin: 0; }
+.kku-gpa .kku-line { display: grid; gap: .3rem; }
+.kku-gpa small { color: var(--kku-soft); font-size: .75rem; }
+.kku-gpa-figure { display: flex; align-items: baseline; gap: .45em; }
+.kku-gpa-value { color: #ffffff; font-size: clamp(1.6rem, 3.4vw, 2.8rem); font-variant-numeric: tabular-nums; line-height: 1.05; }
+.kku-gpa-scale { color: var(--kku-soft); font-size: clamp(1rem, 1.3vw, 1.15rem); font-variant-numeric: tabular-nums; }
+.kku-honors { color: var(--kku-sand); font-size: clamp(1rem, 1.3vw, 1.15rem); font-weight: 500; line-height: 1.5; }
+
+/* heritage to intelligence, and the years */
+.kku-foundation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 6rem);
+}
+.kku-net-box { min-inline-size: 0; }
+.kku-net { display: block; inline-size: 100%; max-inline-size: 30rem; overflow: visible; }
+[dir="rtl"] .kku-net { scale: -1 1; } /* the network grows from the start side */
+.kku-links path { fill: none; stroke: var(--kku-line); stroke-width: 1; stroke-opacity: .8; }
+.kku-links .kku-diagonal { stroke-opacity: .5; }
+.kku-triangle { fill: none; stroke: var(--kku-line); stroke-width: 1.3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.kku-point { fill: #ffffff; }
+
+.kku-timeline {
+  display: flex;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 2rem);
+  padding-block-start: 1rem;
+  border-block-start: 1px solid rgb(255 255 255 / .3);
+}
+.kku-year { margin: 0; }
+.kku-year .kku-line { display: grid; gap: .3rem; }
+.kku-year small { color: var(--kku-soft); font-size: .75rem; }
+.kku-year bdi { color: #ffffff; font-size: clamp(1.6rem, 3.4vw, 2.8rem); font-variant-numeric: tabular-nums; line-height: 1.05; }
+.kku-years-line { flex: 1; min-inline-size: 2rem; block-size: 4px; overflow: visible; }
+[dir="rtl"] .kku-years-line { scale: -1 1; } /* the years run from the start side */
+.kku-years-track { fill: none; stroke: var(--kku-line); stroke-opacity: .45; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.kku-years-done { stroke: #ffffff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.kku-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+/* the way out: a short band where light green, then white, rise on a row of triangles into the
+   credentials (still: drawn half way) */
+.kku-exit { position: relative; block-size: clamp(5rem, 16vh, 9rem); margin-block-start: clamp(3rem, 7vw, 6rem); }
+.kku-exit > div { position: absolute; inset: 0; }
+.kku-exit-soft { background: var(--kku-edge); clip-path: polygon(0% 47.541%, 6.25% 17.541%, 12.5% 47.541%, 18.75% 17.541%, 25% 47.541%, 31.25% 17.541%, 37.5% 47.541%, 43.75% 17.541%, 50% 47.541%, 56.25% 17.541%, 62.5% 47.541%, 68.75% 17.541%, 75% 47.541%, 81.25% 17.541%, 87.5% 47.541%, 93.75% 17.541%, 100% 47.541%, 100% 110%, 0% 110%); }
+.kku-exit-white { background: var(--kku-ground); clip-path: polygon(0% 89.326%, 6.25% 59.326%, 12.5% 89.326%, 18.75% 59.326%, 25% 89.326%, 31.25% 59.326%, 37.5% 89.326%, 43.75% 59.326%, 50% 89.326%, 56.25% 59.326%, 62.5% 89.326%, 68.75% 59.326%, 75% 89.326%, 81.25% 59.326%, 87.5% 89.326%, 93.75% 59.326%, 100% 89.326%, 100% 110%, 0% 110%); }
+
+/* Before the script wakes (it runs on this page as soon as it is visible), what it will reveal
+   waits hidden; if it never wakes, all of it shows after 2.5s. */
+html.scroll-ready .kku-scene:not([data-motion]) :is(.kku-reveal, .kku-world-head > span, .kku-copy .kku-line) { animation: kku-wait 2.5s backwards; }
+@keyframes kku-wait { from, to { opacity: 0; } }
+
+/* phones and narrow windows: one column, the logo first and large */
+@media (max-width: 899.98px) {
+  .kku-world { padding-block-start: clamp(4.5rem, 16vw, 7rem); clip-path: polygon(0% 10.8px, 6.25% 0px, 12.5% 10.8px, 18.75% 0px, 25% 10.8px, 31.25% 0px, 37.5% 10.8px, 43.75% 0px, 50% 10.8px, 56.25% 0px, 62.5% 10.8px, 68.75% 0px, 75% 10.8px, 81.25% 0px, 87.5% 10.8px, 93.75% 0px, 100% 10.8px, 100% 100%, 0% 100%); }
+  .kku-soft { clip-path: polygon(0% 10.8px, 6.25% 0px, 12.5% 10.8px, 18.75% 0px, 25% 10.8px, 31.25% 0px, 37.5% 10.8px, 43.75% 0px, 50% 10.8px, 56.25% 0px, 62.5% 10.8px, 68.75% 0px, 75% 10.8px, 81.25% 0px, 87.5% 10.8px, 93.75% 0px, 100% 10.8px, 100% 100%, 0% 100%); }
+  .kku-content { gap: clamp(2.25rem, 9vw, 3.5rem); }
+  .kku-identity, .kku-foundation { grid-template-columns: 1fr; }
+  .kku-identity { gap: clamp(1.5rem, 6vw, 2.5rem); }
+  .kku-logo-box { inline-size: min(70%, 20rem); justify-self: center; margin-block: clamp(1.25rem, 6vw, 2rem) 0; }
+  .kku-geo { inset-block-start: -8%; inset-inline-start: -8%; inline-size: 116%; block-size: 116%; }
+  .kku-major { font-size: clamp(2.2rem, 11vw, 3.6rem); }
+  .kku-net { margin-inline: auto; max-inline-size: min(88%, 17rem); }
+  /* the first screen, as on a laptop: the heading in the white, the green edge near the bottom of the
+     visible screen (svh: with the browser's bars), the logo below it to rise as the page scrolls */
+  .kku-hero { display: flex; flex-direction: column; justify-content: center; min-block-size: calc(82svh - 4.4rem); }
+  .kku-hero-copy { padding-block-end: 4.5rem; }
+  .kku-hero-geo { inline-size: 4.5rem; inset-block-start: auto; inset-block-end: .75rem; }
+  .kku-exit { block-size: clamp(4rem, 12vh, 6rem); }
+}
+@media (max-width: 479.98px) {
+  .kku-timeline { gap: .6rem; }
+  .kku-year bdi { font-size: 1.5rem; }
+}

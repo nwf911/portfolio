@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           for locale in '' /ar; do
-            for entry in 'experience|id="projects"' 'certificates|class="credential-dialog"' 'work|class="projects"'; do
+            for entry in 'experience|id="projects"' 'certificates|class="cw-scene"' 'work|class="projects"'; do
               path="${entry%%|*}"
               marker="${entry#*|}"
               curl --retry 6 --retry-all-errors --fail --silent --show-error "${STAGING_URL%/}$locale/$path" -o smoke.html
