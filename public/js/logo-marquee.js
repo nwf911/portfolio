@@ -10,18 +10,16 @@ function setupMarquee(section) {
   const toggle = section.querySelector('[data-marquee-toggle]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const compact = matchMedia('(max-width: 600px)');
-  const pointer = matchMedia('(hover: hover) and (pointer: fine)');
   const copies = [];
   let animation;
   let distance = 0;
   let speed = 0;
   let paused = false;
-  let hovered = false;
   let visible = true;
 
   function syncPlayback() {
     if (animation) {
-      if (paused || hovered || !visible || document.hidden) animation.pause();
+      if (paused || !visible || document.hidden) animation.pause();
       else animation.play();
     }
     toggle.textContent = paused ? toggle.dataset.resume : toggle.dataset.pause;
@@ -69,11 +67,7 @@ function setupMarquee(section) {
     syncPlayback();
   }
 
-  viewport.addEventListener('pointerenter', event => {
-    hovered = pointer.matches && event.pointerType === 'mouse';
-    syncPlayback();
-  });
-  viewport.addEventListener('pointerleave', () => { hovered = false; syncPlayback(); });
+  // it keeps moving under the pointer; only the button (or reduced motion) stops it
   toggle.addEventListener('click', () => { paused = !paused; syncPlayback(); });
   document.addEventListener('visibilitychange', syncPlayback);
   reduced.addEventListener('change', measure);

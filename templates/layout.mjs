@@ -85,8 +85,8 @@ export function layout(page, path) {
   <link rel="stylesheet" href="/css/project-track.css">` : ''}${page.logoMarquee ? `
   <link rel="stylesheet" href="/css/logo-marquee.css">
   <script type="module" src="/js/logo-marquee.js"></script>
-  <link rel="stylesheet" href="/css/credential-exhibition.css">
-  <script type="module" src="/js/credential-exhibition.js"></script>` : ''}${home ? '<script src="/js/home-scene.js" defer></script>' : ''}${home ? `
+  <link rel="stylesheet" href="/css/credential-world.css">
+  <script type="module" src="/js/credential-world.js"></script>` : ''}${home ? '<script src="/js/home-scene.js" defer></script>' : ''}${home ? `
   <link rel="stylesheet" href="/css/proofread.css">
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/SplitText.min.js" defer></script>

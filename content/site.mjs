@@ -14,7 +14,7 @@ export const navigation = [
   { path: '/about', label: { en: 'About', ar: 'نبذة عني' } },
   // /experience also lists the projects; /certificates also lists the courses
   { path: '/experience', label: { en: 'Experience & Projects', ar: 'الخبرات والمشاريع' } },
-  { path: '/certificates', label: { en: 'Certificates & Courses', ar: 'الشهادات والدورات' } },
+  { path: '/certificates', label: { en: 'Education & Credentials', ar: 'التعليم والمؤهلات' } },
   { path: '/contact', label: { en: 'Contact', ar: 'التواصل' } },
 ];
 

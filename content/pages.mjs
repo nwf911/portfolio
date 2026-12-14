@@ -59,9 +59,9 @@ export const education = {
 };
 
 export const certificates = {
-  title: { en: 'Certificates & Courses', ar: 'الشهادات والدورات' },
-  description: { en: 'Selected training, course certificates, and completed learning paths.', ar: 'مختارات من شهادات التدريب والدورات ومسارات التعلّم.' },
-  lede: { en: 'Training and completed learning paths in product delivery, technology and data.', ar: 'تدريب ومسارات تعلّم في تسليم المنتجات والتقنية والبيانات.' },
+  title: { en: 'Education & Credentials', ar: 'التعليم والمؤهلات' },
+  description: { en: 'A computer science degree from King Khalid University, with selected training, course certificates and completed learning paths.', ar: 'بكالوريوس علوم الحاسب من جامعة الملك خالد، مع مختارات من شهادات التدريب والدورات ومسارات التعلّم.' },
+  lede: { en: 'A computer science degree, then training and learning paths in product delivery, technology and data.', ar: 'بكالوريوس في علوم الحاسب، ثم تدريب ومسارات تعلّم في تسليم المنتجات والتقنية والبيانات.' },
 };
 
 export const courses = {

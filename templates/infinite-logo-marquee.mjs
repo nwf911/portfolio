@@ -12,8 +12,8 @@ export function InfiniteLogoMarquee(lang, providers) {
       <div class="logo-marquee-window" dir="ltr" tabindex="0" role="group" aria-labelledby="logo-marquee-heading">
         <div class="logo-marquee-track">
           <ul class="logo-marquee-group" role="list">
-            ${providers.map(({ name, image, size: [width, height], weight }) => `
-              <li class="logo-marquee-item" data-weight="${weight}">
+            ${providers.map(({ name, image, size: [width, height], weight, tone }) => `
+              <li class="logo-marquee-item" data-weight="${weight}"${tone ? ` data-tone="${tone}"` : ''}>
                 <img src="${image}" alt="${l(name)}" width="${width}" height="${height}" decoding="async">
               </li>`).join('')}
           </ul>

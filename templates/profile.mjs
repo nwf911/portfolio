@@ -4,11 +4,11 @@ import { journey } from '../content/journey.mjs';
 import { journeyCover, journeySection } from './journey.mjs';
 import { education, registration, jiraCourses } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
-import { courseSection, primaryLink, profileHeading, profileItems } from './parts.mjs';
+import { courseSection, profileHeading, profileItems } from './parts.mjs';
 import { projectTrack } from './project-track.mjs';
 import { InfiniteLogoMarquee } from './infinite-logo-marquee.mjs';
 import { learningProviders } from '../content/learning-providers.mjs';
-import { credentialExhibition } from './credential-exhibition.mjs';
+import { credentialWorld } from './credential-world.mjs';
 
 export function experiencePage(lang) {
   const { l } = lang;
@@ -27,24 +27,56 @@ export function educationPage(lang) {
     description: l(copy.education.lede),
     body: profileHeading(lang, copy.education) + `
     <section class="wrap facts" aria-label="${t('Education and professional registration', 'التعليم والتسجيل المهني')}">
-      <div><h2>${l(education.degree)}</h2><p>${[education.university, education.year, education.honors].map(l).join(' · ')}</p><p>${l(education.gpa)}</p></div>
+      <div><h2>${l(education.degree)}</h2><p>${[education.university, education.year, education.honors].map(l).join(' · ')}</p></div>
       <div><h2>${l(registration.body)}</h2><p>${t('Professional registration as a ', 'تسجيل مهني بصفة ')}${l(registration.title)}.</p></div>
     </section>` + courseSection(lang),
   };
 }
 
+// The King Khalid University scene (src/components/education/KKUWorld.tsx, an Astro island): the
+// page's heading opens it. Facts from content/qualifications.mjs; the logos are the official
+// variants cut from the university's brand guide (docs/kku-world.md), named here only once
+// they are in public/images/education/kku.
+const kkuLogos = {
+  logo: '/images/education/kku/kku-logo-white-on-green.png',
+  logoSize: [1911, 1630],
+};
+
+function kkuWorld(lang) {
+  const { t, l, ar } = lang;
+  const props = {
+    dir: ar ? 'rtl' : 'ltr',
+    title: l(copy.certificates.title),
+    lede: l(copy.certificates.lede),
+    label: t('01 / Academic foundation', '01 / الأساس الأكاديمي'),
+    idea: t('From identity to intelligence', 'من الهوية إلى المعرفة'),
+    university: l(education.university),
+    level: l(education.level),
+    major: l(education.major),
+    startYear: education.startYear,
+    endYear: education.year,
+    startLabel: t('Started', 'بداية الدراسة'),
+    endLabel: t('Graduated', 'التخرج'),
+    gpaLabel: t('Cumulative GPA', 'المعدل التراكمي'),
+    gpa: education.gpa.value,
+    gpaScale: t(`/ ${education.gpa.scale}`, `من ${Number(education.gpa.scale)}`),
+    gpaText: t(`Cumulative GPA ${education.gpa.value} out of ${education.gpa.scale}.`, `المعدل التراكمي ${education.gpa.value} من ${Number(education.gpa.scale)}.`),
+    honors: l(education.honorsLine),
+    period: t(`Studied from ${education.startYear} to ${education.year}.`, `الدراسة من ${education.startYear} إلى ${education.year}.`),
+    ...kkuLogos,
+  };
+  return `<!--island:kku-world ${encodeURIComponent(JSON.stringify(props))}-->`;
+}
+
 export function certificatesPage(lang) {
-  const { t, l, link } = lang;
-  const listings = `
-${jiraSection(lang)}${courseSection(lang)}
-<section class="wrap profile-detail">
-  ${primaryLink(link('/education'), t('Academic and professional qualifications', 'المؤهلات الأكاديمية والمهنية'))}
-</section>`;
+  const { l } = lang;
+  // the six credentials, the Jira courses and the other training are all in Credential World;
+  // the page ends there (the link to /education was removed at the owner's request, 2026-12-14)
   return {
     title: l(copy.certificates.title),
     description: l(copy.certificates.description),
     logoMarquee: true,
-    body: profileHeading(lang, copy.certificates) + InfiniteLogoMarquee(lang, learningProviders) + credentialExhibition(lang) + listings,
+    body: kkuWorld(lang) + InfiniteLogoMarquee(lang, learningProviders) + credentialWorld(lang),
   };
 }
 

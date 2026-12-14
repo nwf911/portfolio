@@ -29,9 +29,19 @@
   inline-size: auto;
   max-inline-size: 12rem;
   object-fit: contain;
-  filter: grayscale(1);
-  opacity: .84;
-  transition: filter .24s ease, opacity .24s ease, transform .24s var(--ease);
+  /* the official mark in its own colours, lit softly in the issuer's tone */
+  filter: drop-shadow(0 0 .7rem var(--marquee-glow, transparent)) drop-shadow(0 .15rem .35rem var(--marquee-glow, transparent));
+}
+.logo-marquee-item[data-tone="blue"] { --marquee-glow: rgb(24 104 219 / .26); }
+.logo-marquee-item[data-tone="cyan"] { --marquee-glow: rgb(8 126 157 / .28); }
+.logo-marquee-item[data-tone="purple"] { --marquee-glow: rgb(103 66 167 / .28); }
+.logo-marquee-item[data-tone="gold"] { --marquee-glow: rgb(155 128 63 / .26); }
+/* a faint lit band the marks travel along */
+.logo-marquee-window {
+  background:
+    linear-gradient(90deg, rgb(24 104 219 / .07), rgb(8 126 157 / .07) 35%, rgb(103 66 167 / .07) 65%, rgb(24 104 219 / .07)),
+    linear-gradient(180deg, transparent, rgb(69 92 233 / .05) 50%, transparent);
+  border-block: 1px solid rgb(69 92 233 / .1);
 }
 .logo-marquee-item[data-weight="wide"] img { block-size: calc(var(--marquee-logo-height) * .72); }
 .logo-marquee-item[data-weight="flat"] img { block-size: calc(var(--marquee-logo-height) * .52); }
@@ -40,9 +50,6 @@
   mask-image: linear-gradient(to right, transparent, #000 var(--marquee-fade), #000 calc(100% - var(--marquee-fade)), transparent);
 }
 .logo-marquee[data-moving] .logo-marquee-group { margin: 0; padding: 0 var(--marquee-gap) 0 0; }
-@media (hover: hover) and (pointer: fine) {
-  .logo-marquee-item:hover img { filter: none; opacity: 1; transform: scale(1.08); }
-}
 @media (max-width: 1023px) {
   .logo-marquee { --marquee-logo-height: 46px; --marquee-row-height: 76px; --marquee-gap: 58px; }
 }
@@ -50,7 +57,7 @@
   .logo-marquee { --marquee-logo-height: 38px; --marquee-row-height: 56px; --marquee-gap: 38px; }
   .logo-marquee-item img { max-inline-size: 8rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .logo-marquee-item img { transition: none; }
-  .logo-marquee-item:hover img { transform: none; }
+@media (forced-colors: active) {
+  .logo-marquee-item img { filter: none; }
+  .logo-marquee-window { background: none; }
 }
