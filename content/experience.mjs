@@ -6,7 +6,7 @@ export const experience = [
   {
     key: 'ammn',
     role: { en: 'Health Insurance Product Owner', ar: 'مالك منتج التأمين الطبي' },
-    employer: { en: 'National Insurance Brokers (AMN)', ar: 'الشركة الوطنية لوساطة التأمين (أمّن)' },
+    employer: { en: 'National Insurance Brokers (AMMN)', ar: 'الشركة الوطنية لوساطة التأمين (أمّن)' },
     period: { en: 'July 2026 – Present', ar: 'يوليو 2026 – الآن' },
     current: true,
     highlight: {

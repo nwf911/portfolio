@@ -30,7 +30,7 @@ export const home = {
     { en: 'Riyadh, Saudi Arabia', ar: 'الرياض، المملكة العربية السعودية' },
   ],
   // Not shown on any page yet.
-  introDetail: { en: 'I currently lead a health insurance product at AMN, connecting business needs with technical delivery.', ar: 'أتولى حاليًا مسؤولية منتج التأمين الطبي في «أمّن»، وأربط بين احتياجات الأعمال والتنفيذ التقني.' },
+  introDetail: { en: 'I currently lead a health insurance product at AMMN, connecting business needs with technical delivery.', ar: 'أتولى حاليًا مسؤولية منتج التأمين الطبي في «أمّن»، وأربط بين احتياجات الأعمال والتنفيذ التقني.' },
   // Slugs from projects.mjs shown under "Selected projects".
   featuredProjects: ['athar', 'wordloop'],
 };
