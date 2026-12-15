@@ -117,6 +117,14 @@ async def settle(page, limit=4000):
         await page.wait_for_timeout(25)
 
 
+async def hover_settled(page, limit=4000):
+    """Wait until the tiles' hover transitions have finished."""
+    for _ in range(limit // 25):
+        if not await page.evaluate("document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running' && a.effect?.target?.closest?.('.cw-grid'))"):
+            return
+        await page.wait_for_timeout(25)
+
+
 async def overview(browser, run, base, lang):
     prefix = '/ar' if lang == 'ar' else ''
     fits = []
@@ -238,8 +246,11 @@ async def keyboard(browser, run, base, lang):
     run.check(f'{lang} keyboard: no scroll lock while open', 'hidden' not in s['bodyOverflow'], s['bodyOverflow'])
     await page.mouse.move(700, 450)
     await page.mouse.wheel(0, 300)
-    await page.wait_for_timeout(500)
-    moved = await page.evaluate('scrollY') - s['scrollY']
+    moved = 0
+    for _ in range(120):  # the page scrolls smoothly; give a slow renderer time to move it
+        await page.wait_for_timeout(25)
+        moved = await page.evaluate('scrollY') - s['scrollY']
+        if moved > 100: break
     run.check(f'{lang} keyboard: the wheel scrolls the page while a record is open', moved > 100, moved)
     await page.keyboard.press('Escape')
     await page.wait_for_timeout(700)
@@ -254,24 +265,27 @@ async def keyboard(browser, run, base, lang):
         await tile.evaluate("t => t.scrollIntoView({block: 'center', behavior: 'instant'})"); await page.wait_for_timeout(100)
         rest = await tile.evaluate(probe)
         await tile.hover()
-        mid = rest
-        for _ in range(28):  # catch the sweep in motion, within its 700ms
+        # the sweep is the reflection's transform transition on ::before; seen as the browser runs it,
+        # which also holds where a frame takes longer than the sweep (no GPU)
+        swept = False
+        for _ in range(40):
             await page.wait_for_timeout(25)
-            mid = await tile.evaluate(probe)
-            if mid['sweep'] != rest['sweep']: break
-        await page.wait_for_timeout(900)
+            if await tile.evaluate("t => t.getAnimations({ subtree: true }).some(a => a.transitionProperty === 'transform' && a.effect?.pseudoElement === '::before')"):
+                swept = True
+                break
+        await hover_settled(page)
         lit = await tile.evaluate(probe)
         label = f'{lang} hover {index + 1}'
         run.check(f'{label}: the tile keeps its size and place', all(abs(a - b) < .5 for a, b in zip(rest['box'], lit['box'])), (rest['box'], lit['box']))
         run.check(f'{label}: the border lights in the issuer colour', lit['border'] != rest['border'] and lit['shadow'].count('rgb') >= 2 and lit['shadow'] != rest['shadow'], (rest['border'], lit['border'], lit['shadow']))
         run.check(f'{label}: lit by its own brand', lit['light'].lower() in ('#1868db', '#6742a7', '#bc974c', '#0f62fe', '#087e9d', '#16756c'), lit['light'])
         run.check(f'{label}: the mark scales subtly (1.04-1.06)', 1.04 <= lit['scale'] <= 1.06, lit['scale'])
-        run.check(f'{label}: one light sweep crosses the surface', mid['sweep'] != rest['sweep'] and mid['sweep'] != lit['sweep'], (rest['sweep'], mid['sweep'], lit['sweep']))
-        await page.mouse.move(5, 5); await page.wait_for_timeout(450)
+        run.check(f'{label}: one light sweep crosses the surface', swept and lit['sweep'] != rest['sweep'], (swept, rest['sweep'], lit['sweep']))
+        await page.mouse.move(5, 5); await hover_settled(page)
     # rapid pointer movement across the tiles: nothing stays lit
     for index in [0, 4, 1, 5, 2, 3, 0, 5]:
         await page.locator('.cw-tile').nth(index).hover(); await page.wait_for_timeout(40)
-    await page.mouse.move(5, 5); await page.wait_for_timeout(600)
+    await page.mouse.move(5, 5); await hover_settled(page)
     scales = await page.evaluate("[...document.querySelectorAll('.cw-tile-logo, .cw-tile .cw-wordmark')].map(l => getComputedStyle(l).transform)")
     run.check(f'{lang} rapid hover: every tile back at rest', all(s in ('none', 'matrix(1, 0, 0, 1, 0, 0)') for s in scales), scales)
     # the aurora: three soft layers, decorative, moving slowly and continuously, even under the pointer
@@ -398,10 +412,10 @@ async def reduced(browser, run, base, lang):
     await page.wait_for_timeout(20)
     kinds = await page.evaluate("document.getAnimations().filter(a => a.effect.target.closest?.('.cw-scene')).map(a => [a.effect.getTiming().duration, Object.keys(a.effect.getKeyframes()[0]).filter(p => !['offset', 'easing', 'composite', 'computedOffset'].includes(p))])")
     run.check(f'{lang} reduced: opacity only, 100ms at most', kinds and all(d <= 100 and props == ['opacity'] for d, props in kinds), kinds)
-    await page.wait_for_timeout(200)
+    await settle(page, 1500)
     s = await page.evaluate(STATE)
     run.check(f'{lang} reduced: open at once', s['phase'] == 'detail', s)
-    await page.keyboard.press('Escape'); await page.wait_for_timeout(200)
+    await page.keyboard.press('Escape'); await settle(page, 1500)  # a 100ms fade, however slow the frames
     run.check(f'{lang} reduced: closed at once', (await page.evaluate(STATE))['phase'] == 'overview')
     run.check(f'{lang} reduced: no errors', not errors, errors)
     await ctx.close()
