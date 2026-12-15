@@ -106,6 +106,25 @@ async def to_scene(page):
     await page.wait_for_timeout(1000)
 
 
+async def settle(page, limit=4000):
+    """Wait until an open or close has finished (phase at rest, no script animation running).
+    Headless browsers render without a GPU here, where frames can take 100ms or more, so a fixed
+    timer would measure the machine; the timings themselves are checked from the animations."""
+    for _ in range(limit // 25):
+        if await page.evaluate("""(() => { const p = document.querySelector('.cw-stage').dataset.phase || 'overview';
+            return (p === 'overview' || p === 'detail') && !document.getAnimations().some(a => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation) && a.playState === 'running' && a.effect?.target?.closest?.('.cw-scene')); })()"""):
+            return
+        await page.wait_for_timeout(25)
+
+
+async def hover_settled(page, limit=4000):
+    """Wait until the tiles' hover transitions have finished."""
+    for _ in range(limit // 25):
+        if not await page.evaluate("document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running' && a.effect?.target?.closest?.('.cw-grid'))"):
+            return
+        await page.wait_for_timeout(25)
+
+
 async def overview(browser, run, base, lang):
     prefix = '/ar' if lang == 'ar' else ''
     fits = []
@@ -152,7 +171,7 @@ async def records(browser, run, base, lang, context, label):
             await tile.tap()
         else:
             await tile.click()
-        await page.wait_for_timeout(950)
+        await settle(page)
         s = await page.evaluate(STATE)
         name = f'{lang} {label}: {rid}'
         run.check(f'{name} opens its own record', s['open'] == ['cw-' + rid] and s['phase'] == 'detail', s)
@@ -180,7 +199,7 @@ async def records(browser, run, base, lang, context, label):
             await page.keyboard.press('Escape')
         else:
             await detail.locator('.cw-close').click()
-        await page.wait_for_timeout(800)
+        await settle(page)
         s = await page.evaluate(STATE)
         run.check(f'{name} closes back to the overview', s['phase'] == 'overview' and not s['open'] and not s['inert'], s)
         run.check(f'{name} returns focus to its tile', await tile.evaluate('t => document.activeElement === t'))
@@ -188,13 +207,13 @@ async def records(browser, run, base, lang, context, label):
         run.check(f'{name} leaves nothing behind', s['held'] == 0, s['held'])
     # additional training: the same stage, everything not on a tile
     await page.locator('.cw-extra').click()
-    await page.wait_for_timeout(950)
+    await settle(page)
     s = await page.evaluate(STATE)
     text = await page.locator('#cw-additional').text_content()
     run.check(f'{lang} {label}: additional training opens in the same stage', s['open'] == ['cw-additional'] and abs(s['stage'] - rest['stage']) <= 2, s)
     run.check(f'{lang} {label}: additional training keeps Web3', 'Web3' in text and 'IT GEEK' in text)
     await page.keyboard.press('Escape')
-    await page.wait_for_timeout(800)
+    await settle(page)
     run.check(f'{lang} {label}: focus back on Additional training', await page.locator('.cw-extra').evaluate('t => document.activeElement === t'))
     run.check(f'{lang} {label}: no page or CSP errors', not errors and not await page.evaluate('window.__cw.csp'), (errors, await page.evaluate('window.__cw.csp')))
     await ctx.close()
@@ -207,7 +226,7 @@ async def keyboard(browser, run, base, lang):
     tile = page.locator('.cw-tile').nth(4)
     await tile.focus()
     await page.keyboard.press('Enter')
-    await page.wait_for_timeout(900)
+    await settle(page)
     s = await page.evaluate(STATE)
     run.check(f'{lang} keyboard: Enter opens', s['open'] == ['cw-cisco-cybersecurity'], s)
     await page.keyboard.press('Shift+Tab')
@@ -216,19 +235,22 @@ async def keyboard(browser, run, base, lang):
     focusable_tiles = await page.evaluate("[...document.querySelectorAll('.cw-tile')].some(t => t.matches(':focus'))")
     run.check(f'{lang} keyboard: no focus in the hidden tiles', not focusable_tiles)
     await page.keyboard.press('Enter')  # on the close control
-    await page.wait_for_timeout(800)
+    await settle(page)
     run.check(f'{lang} keyboard: Enter on close returns to the tile', await tile.evaluate('t => document.activeElement === t'))
     y = await page.evaluate('scrollY')
     await page.keyboard.press(' ')
-    await page.wait_for_timeout(900)
+    await settle(page)
     s = await page.evaluate(STATE)
     run.check(f'{lang} keyboard: Space opens and does not scroll', s['open'] == ['cw-cisco-cybersecurity'] and abs(s['scrollY'] - y) <= 2, s)
     # the page still scrolls natively with a record open, and nothing locks it
     run.check(f'{lang} keyboard: no scroll lock while open', 'hidden' not in s['bodyOverflow'], s['bodyOverflow'])
     await page.mouse.move(700, 450)
     await page.mouse.wheel(0, 300)
-    await page.wait_for_timeout(500)
-    moved = await page.evaluate('scrollY') - s['scrollY']
+    moved = 0
+    for _ in range(120):  # the page scrolls smoothly; give a slow renderer time to move it
+        await page.wait_for_timeout(25)
+        moved = await page.evaluate('scrollY') - s['scrollY']
+        if moved > 100: break
     run.check(f'{lang} keyboard: the wheel scrolls the page while a record is open', moved > 100, moved)
     await page.keyboard.press('Escape')
     await page.wait_for_timeout(700)
@@ -243,21 +265,27 @@ async def keyboard(browser, run, base, lang):
         await tile.evaluate("t => t.scrollIntoView({block: 'center', behavior: 'instant'})"); await page.wait_for_timeout(100)
         rest = await tile.evaluate(probe)
         await tile.hover()
-        await page.wait_for_timeout(120)
-        mid = await tile.evaluate(probe)
-        await page.wait_for_timeout(700)
+        # the sweep is the reflection's transform transition on ::before; seen as the browser runs it,
+        # which also holds where a frame takes longer than the sweep (no GPU)
+        swept = False
+        for _ in range(40):
+            await page.wait_for_timeout(25)
+            if await tile.evaluate("t => t.getAnimations({ subtree: true }).some(a => a.transitionProperty === 'transform' && a.effect?.pseudoElement === '::before')"):
+                swept = True
+                break
+        await hover_settled(page)
         lit = await tile.evaluate(probe)
         label = f'{lang} hover {index + 1}'
         run.check(f'{label}: the tile keeps its size and place', all(abs(a - b) < .5 for a, b in zip(rest['box'], lit['box'])), (rest['box'], lit['box']))
         run.check(f'{label}: the border lights in the issuer colour', lit['border'] != rest['border'] and lit['shadow'].count('rgb') >= 2 and lit['shadow'] != rest['shadow'], (rest['border'], lit['border'], lit['shadow']))
         run.check(f'{label}: lit by its own brand', lit['light'].lower() in ('#1868db', '#6742a7', '#bc974c', '#0f62fe', '#087e9d', '#16756c'), lit['light'])
         run.check(f'{label}: the mark scales subtly (1.04-1.06)', 1.04 <= lit['scale'] <= 1.06, lit['scale'])
-        run.check(f'{label}: one light sweep crosses the surface', mid['sweep'] != rest['sweep'] and mid['sweep'] != lit['sweep'], (rest['sweep'], mid['sweep'], lit['sweep']))
-        await page.mouse.move(5, 5); await page.wait_for_timeout(450)
+        run.check(f'{label}: one light sweep crosses the surface', swept and lit['sweep'] != rest['sweep'], (swept, rest['sweep'], lit['sweep']))
+        await page.mouse.move(5, 5); await hover_settled(page)
     # rapid pointer movement across the tiles: nothing stays lit
     for index in [0, 4, 1, 5, 2, 3, 0, 5]:
         await page.locator('.cw-tile').nth(index).hover(); await page.wait_for_timeout(40)
-    await page.mouse.move(5, 5); await page.wait_for_timeout(600)
+    await page.mouse.move(5, 5); await hover_settled(page)
     scales = await page.evaluate("[...document.querySelectorAll('.cw-tile-logo, .cw-tile .cw-wordmark')].map(l => getComputedStyle(l).transform)")
     run.check(f'{lang} rapid hover: every tile back at rest', all(s in ('none', 'matrix(1, 0, 0, 1, 0, 0)') for s in scales), scales)
     # the aurora: three soft layers, decorative, moving slowly and continuously, even under the pointer
@@ -308,14 +336,14 @@ async def motion(browser, run, base, lang):
         run.check(f'{lang} motion {brand}: the brand motif plays once, 350-400ms', motifs and all(t['duration'] <= 400 for t in motifs) and max(t['delay'] + t['duration'] for t in motifs) <= 800, motifs)
         if brand != 'sce':
             run.check(f'{lang} motion {brand}: document rises 600ms from 180ms', doc and doc[0]['duration'] == 600 and doc[0]['delay'] == 180, doc)
-        await page.wait_for_timeout(900)
+        await settle(page)
         logo_intact = await page.evaluate("[...document.querySelectorAll('.cw-detail[data-open] .cw-meta-logo')].every(l => getComputedStyle(l).transform === 'none' && getComputedStyle(l).filter === 'none')")
         run.check(f'{lang} motion {brand}: the issuer mark is never altered', logo_intact)
         await page.keyboard.press('Escape')
         await page.wait_for_timeout(30)
         closing = await page.evaluate("document.getAnimations().filter(a => a.effect.target.classList?.contains('cw-detail') && 'clipPath' in a.effect.getKeyframes()[0]).map(a => a.effect.getTiming().duration)")
         run.check(f'{lang} motion {brand}: closes back into the tile in 550ms', closing == [550], closing)
-        await page.wait_for_timeout(700)
+        await settle(page)
     # rapid input: open, escape mid-way, open another, open the extra, settle
     tiles = page.locator('.cw-tile')
     for step in range(6):
@@ -326,10 +354,10 @@ async def motion(browser, run, base, lang):
     await tiles.nth(2).click(force=True)
     await page.wait_for_timeout(120)
     await page.locator('.cw-extra').click()
-    await page.wait_for_timeout(1000)
+    await settle(page)
     s = await page.evaluate(STATE)
     run.check(f'{lang} rapid: settles on the last choice', s['open'] == ['cw-additional'] and s['phase'] == 'detail' and s['running'] == 0, s)
-    await page.keyboard.press('Escape'); await page.wait_for_timeout(800)
+    await page.keyboard.press('Escape'); await settle(page)
     s = await page.evaluate(STATE)
     run.check(f'{lang} rapid: back to a clean overview', s['phase'] == 'overview' and not s['open'] and s['held'] == 0, s)
     # a resize mid-transition settles at once on the right final state
@@ -366,7 +394,7 @@ async def orientation(browser, run, base, lang):
     await tab.tap(); await page.wait_for_timeout(200)
     shown = await page.evaluate("(() => { const d = document.querySelector('#cw-tuwaiq-agile-scrum-master'); return [getComputedStyle(d.querySelector('.cw-meta')).display, getComputedStyle(d.querySelector('.cw-doc')).display, d.querySelector('[data-cw-tab=document]').getAttribute('aria-pressed')]; })()")
     run.check(f'{lang} phone: the Document tab shows the document alone', shown == ['none', 'grid', 'true'], shown)
-    await page.locator('#cw-tuwaiq-agile-scrum-master .cw-close').tap(); await page.wait_for_timeout(800)
+    await page.locator('#cw-tuwaiq-agile-scrum-master .cw-close').tap(); await settle(page)
     s = await page.evaluate(STATE)
     run.check(f'{lang} phone: closed by touch', s['phase'] == 'overview', s)
     run.check(f'{lang} turn: no errors', not errors, errors)
@@ -384,10 +412,10 @@ async def reduced(browser, run, base, lang):
     await page.wait_for_timeout(20)
     kinds = await page.evaluate("document.getAnimations().filter(a => a.effect.target.closest?.('.cw-scene')).map(a => [a.effect.getTiming().duration, Object.keys(a.effect.getKeyframes()[0]).filter(p => !['offset', 'easing', 'composite', 'computedOffset'].includes(p))])")
     run.check(f'{lang} reduced: opacity only, 100ms at most', kinds and all(d <= 100 and props == ['opacity'] for d, props in kinds), kinds)
-    await page.wait_for_timeout(200)
+    await settle(page, 1500)
     s = await page.evaluate(STATE)
     run.check(f'{lang} reduced: open at once', s['phase'] == 'detail', s)
-    await page.keyboard.press('Escape'); await page.wait_for_timeout(200)
+    await page.keyboard.press('Escape'); await settle(page, 1500)  # a 100ms fade, however slow the frames
     run.check(f'{lang} reduced: closed at once', (await page.evaluate(STATE))['phase'] == 'overview')
     run.check(f'{lang} reduced: no errors', not errors, errors)
     await ctx.close()
@@ -416,14 +444,14 @@ async def direct(browser, run, base, lang):
     await page.wait_for_timeout(600)
     s = await page.evaluate(STATE)
     run.check(f'{lang} direct link: opens that record in place', s['open'] == ['cw-cisco-cybersecurity'] and s['phase'] == 'detail', s)
-    await page.keyboard.press('Escape'); await page.wait_for_timeout(800)
+    await page.keyboard.press('Escape'); await settle(page)
     await page.reload(); await page.wait_for_timeout(600)
     await page.goto(base + prefix + '/certificates'); await page.wait_for_timeout(500)
     run.check(f'{lang} reload: starts on the overview', (await page.evaluate(STATE))['phase'] == 'overview')
     # back and forward to the page: still one scene, working
     await page.goto(base + prefix + '/about'); await page.go_back(); await page.wait_for_timeout(600)
     await to_scene(page)
-    await page.locator('.cw-tile').nth(5).click(); await page.wait_for_timeout(900)
+    await page.locator('.cw-tile').nth(5).click(); await settle(page)
     run.check(f'{lang} back to the page: tiles still open records', (await page.evaluate(STATE))['open'] == ['cw-ibm-data-fundamentals'])
     run.check(f'{lang} direct: no errors', not errors, errors)
     await ctx.close()
@@ -443,12 +471,12 @@ async def zoom_and_text(browser, run, base, lang):
         run.check(f'{lang} {label}: no sideways scroll', m['overflow'] <= 0, m['overflow'])
         run.check(f'{lang} {label}: no clipped label', not m['clipped'], m['clipped'])
         for index in (0, 2, 5):
-            await page.locator('.cw-tile').nth(index).click(); await page.wait_for_timeout(900)
+            await page.locator('.cw-tile').nth(index).click(); await settle(page)
             inside = await page.evaluate("""(() => { const d = document.querySelector('.cw-detail[data-open]'), r = d.getBoundingClientRect();
               return [...d.querySelectorAll('.cw-meta > *, .cw-detail-head > *, .cw-doc')].filter(e => e.offsetParent).every(e => { const b = e.getBoundingClientRect(); return b.bottom <= r.bottom + .5 && b.right <= r.right + .5 && b.left >= r.left - .5; }); })()""")
             ov = await page.evaluate('document.documentElement.scrollWidth - innerWidth')
             run.check(f'{lang} {label}: record {index + 1} readable, nothing cut off', inside and ov <= 0, (inside, ov))
-            await page.keyboard.press('Escape'); await page.wait_for_timeout(800)
+            await page.keyboard.press('Escape'); await settle(page)
         run.check(f'{lang} {label}: no errors', not errors, errors)
         await ctx.close()
 
