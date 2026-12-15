@@ -281,6 +281,18 @@ async def features(browser, run):
           document.querySelector('.journey-cover-scene').hasAttribute('data-playing')]""")
         run.check(f'reduced motion {width}: still view, all text shown', state[0] is False and all(o == 1 for o in state[1]) and not state[2], f'got {state}')
         await context.close()
+    # phones: bursts of fast scrolling down and back up, then straight to the end and the top again.
+    # Heading back to the opening screen from just short of its rest once read past the first stretch.
+    for lang in ('', '/ar'):
+        context, page = await open_page(browser, run, lang + '/experience', 390, 844, True)
+        before = len(run.errors)
+        for i in range(40):
+            await page.mouse.wheel(0, 900 if (i // 5) % 2 == 0 else -700); await page.wait_for_timeout(60)
+        for key in ['PageDown', 'PageDown', 'End', 'Home', 'PageDown', 'ArrowDown', 'PageUp', 'End', 'Home']:
+            await page.keyboard.press(key); await page.wait_for_timeout(120)
+        await page.wait_for_timeout(2500)
+        run.check(f'phone{lang or "-en"} rapid scrolling back to the opening: no script errors', len(run.errors) == before, '; '.join(run.errors[before:before + 2]))
+        await context.close()
 
 
 GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']

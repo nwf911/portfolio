@@ -749,8 +749,13 @@ function retarget(goalState) {
   if (!through || !last?.eye) { route = null; return; }
   const snap = copyOf(last);
   const forward = rest(goalState) > shown;
-  if (forward) { route = { k: goalState, end: 'from', snap }; shown = holds[goalState - 1][1] + 1e-6; }
-  else { route = { k: goalState + 1, end: 'to', snap }; shown = holds[goalState + 1][0] - 1e-6; }
+  // the opening screen rests part-way along the first stretch, with no stretch before it to come
+  // in on: heading there from just short of it (a quick swipe down and back up on a phone), the
+  // scene stays on its course and plays on to that rest
+  const near = holds[forward ? goalState - 1 : goalState + 1];
+  if (!near) return;
+  if (forward) { route = { k: goalState, end: 'from', snap }; shown = near[1] + 1e-6; }
+  else { route = { k: goalState + 1, end: 'to', snap }; shown = near[0] - 1e-6; }
   speed = Math.sign(speed) === (forward ? 1 : -1) ? speed : 0;
 }
 
@@ -944,6 +949,24 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   // a link straight to a chapter opens on it at rest
   const linked = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
   if (live && linked >= 0) addEventListener('load', () => jump(stops[linked] + 2), { once: true });
+  // a link straight to Projects (each project page's "Selected work"): the browser jumps to it
+  // before the chapters take their full height, and Firefox then leaves the page a screen short,
+  // on the last chapter, and does not follow the smaller changes after it either (nor does a glide
+  // aimed at the old place, on wide screens with smooth scrolling). Projects is held at the top while
+  // the page above it settles and any scroll in flight ends, until the reader moves or a few seconds pass.
+  else if (live && work && location.hash === '#' + work.id) {
+    const toWork = () => { const top = work.getBoundingClientRect().top; if (Math.abs(top) > 1) jump(top + scrollY); };
+    const watch = 'ResizeObserver' in window ? new ResizeObserver(() => requestAnimationFrame(toWork)) : null;
+    const letGo = () => {
+      watch?.disconnect();
+      removeEventListener('scrollend', toWork);
+      for (const type of userMoves) removeEventListener(type, letGo, true);
+    };
+    watch?.observe(document.body);
+    addEventListener('scrollend', toWork);
+    for (const type of userMoves) addEventListener(type, letGo, { capture: true, passive: true });
+    addEventListener('load', () => { requestAnimationFrame(toWork); setTimeout(letGo, 4000); }, { once: true });
+  }
 
   new IntersectionObserver((entries, observer) => {
     if (!entries.some(entry => entry.isIntersecting)) return;
