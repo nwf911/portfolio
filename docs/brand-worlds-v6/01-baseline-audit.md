@@ -13,7 +13,7 @@ Experience & Projects page (`/experience`, `/ar/experience`). Read-only audit. N
 | Work branch for phases 02–07 | `feature/brand-worlds-v6`, created from `31a64e0` |
 | Build and tests at baseline | `node build.mjs` → 22 pages, 44 assets. `node --test` → 27/27 pass |
 
-Other material in the parent folder: `EXPERIENCE-PAGE-AUDIT.md` (an earlier audit of `feature/timed-journey`) and `journey-preview/` (V4/V5 QA). They were read for context only. Every finding below was re-verified against `31a64e0`.
+Other material in the parent folder (now under `_archive/`): `EXPERIENCE-PAGE-AUDIT.md` (an earlier audit of `feature/timed-journey`) and `journey-preview/` (V4/V5 QA). They were read for context only. Every finding below was re-verified against `31a64e0`.
 
 ## 2. Architecture (verified current)
 
