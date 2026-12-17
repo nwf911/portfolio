@@ -12,7 +12,6 @@ const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'X-Robots-Tag': 'noindex, nofollow',
 };
 
 // Retired addresses, each now part of a page that replaced it; old links keep working.
@@ -25,6 +24,9 @@ const redirects = {
 export default {
   fetch(request) {
     const headers = new Headers(securityHeaders);
+    // Staging is kept out of search everywhere; a production build only on its own host
+    // (its workers.dev address, say, stays out). See templates/release.mjs.
+    if (new URL(request.url).host !== indexableHost) headers.set('X-Robots-Tag', 'noindex, nofollow');
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       headers.set('Allow', 'GET, HEAD');
       return new Response(null, { status: 405, headers });
@@ -39,7 +41,6 @@ export default {
       return new Response(null, { status: 301, headers });
     }
     const found = Object.hasOwn(responses, pathname);
-    // Let crawlers see the noindex directive while keeping the staging URL out of search.
     const record = found ? responses[pathname] : arabic ? arabicNotFound : notFound;
     const [type] = record;
     headers.set('Content-Type', type);

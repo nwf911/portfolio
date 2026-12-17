@@ -3,5 +3,13 @@
   "main": "dist/worker.mjs",
   "compatibility_date": "2026-11-30",
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  // Production: build with PORTFOLIO_PRODUCTION_ORIGIN set (templates/release.mjs), then
+  // `wrangler deploy --env production`, and attach the domain to this Worker in Cloudflare.
+  "env": {
+    "production": {
+      "name": "personal-portfolio",
+      "workers_dev": false
+    }
+  }
 }

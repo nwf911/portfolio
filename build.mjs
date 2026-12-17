@@ -4,6 +4,8 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { layout, missing, missingArabic, pages } from './templates/index.mjs';
+import { absolute, release } from './templates/release.mjs';
+import { localized } from './templates/parts.mjs';
 import { astroDir, astroFile } from './tools/astro-pages.mjs';
 import { reviseAssets } from './tools/revise-assets.mjs';
 import { registerRoute, validatePublicPath, validateTranslations } from './tools/validate-build.mjs';
@@ -76,6 +78,25 @@ for (const entry of await readdir(astroAssets, { recursive: true, withFileTypes:
   registerRoute(records, '/_astro/' + relative, isText(type) ? [type, bytes.toString('utf8')] : [type, bytes.toString('base64'), true]);
 }
 
+// Production only (templates/release.mjs): every page in both languages for search engines, each
+// with its other language, and robots.txt pointing at the list. Staging has neither.
+if (release.indexable) {
+  const xml = text => text.replaceAll('&', '&amp;');
+  const english = Object.keys(pages).filter(route => route !== '/ar' && !route.startsWith('/ar/'));
+  const entries = english.flatMap(route => [route, localized(route, true)].map(own => `  <url>
+    <loc>${xml(absolute(own))}</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="${xml(absolute(route))}"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="${xml(absolute(localized(route, true)))}"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="${xml(absolute(route))}"/>
+  </url>`));
+  registerRoute(records, '/sitemap.xml', ['application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${entries.join('\n')}
+</urlset>
+`]);
+  records['/robots.txt'][1] = records['/robots.txt'][1].trimEnd() + `\n\nSitemap: ${absolute('/sitemap.xml')}\n`;
+}
+
 const runtime = await readFile(file('worker.mjs'), 'utf8');
 // Inline scripts and styles a page carries (the welcome screen's, an Astro component's) are allowed
 // by their own hash, never by 'unsafe-inline'.
@@ -83,9 +104,9 @@ const hashes = tag => [...new Set(Object.values(records).filter(([type]) => type
   .flatMap(([, body]) => [...body.matchAll(new RegExp(`<${tag}(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))].map(match => match[1]))
   .filter(Boolean).map(code => `'sha256-${createHash('sha256').update(code).digest('base64')}'`))].join(' ');
 const reviseHtml = reviseAssets(records);
-const worker = `const inlineScripts = ${JSON.stringify(hashes('script'))};\nconst inlineStyles = ${JSON.stringify(hashes('style'))};\nconst responses = ${JSON.stringify(records)};\nconst arabicNotFound = ${JSON.stringify([html, reviseHtml(layout(missingArabic, '/ar/404'), '/ar/404')])};\nconst notFound = ${JSON.stringify([html, reviseHtml(layout(missing, '/404'), '/404')])};\n${runtime}`;
+const worker = `const indexableHost = ${JSON.stringify(release.indexable ? new URL(release.origin).host : null)};\nconst inlineScripts = ${JSON.stringify(hashes('script'))};\nconst inlineStyles = ${JSON.stringify(hashes('style'))};\nconst responses = ${JSON.stringify(records)};\nconst arabicNotFound = ${JSON.stringify([html, reviseHtml(layout(missingArabic, '/ar/404'), '/ar/404')])};\nconst notFound = ${JSON.stringify([html, reviseHtml(layout(missing, '/404'), '/404')])};\n${runtime}`;
 // BUILD_OUT writes the Worker somewhere else (say, to try a change while tests run on dist/)
 const out = process.env.BUILD_OUT ? new URL(process.env.BUILD_OUT, file('./')) : file('dist/worker.mjs');
 await mkdir(new URL('./', out), { recursive: true });
 await writeFile(out, worker);
-console.log(`Built ${Object.keys(pages).length} pages and ${Object.keys(records).length - Object.keys(pages).length} assets.`);
+console.log(`Built ${Object.keys(pages).length} pages (${release.indexable ? 'production, indexable on ' + release.origin : 'staging, noindex'}) and ${Object.keys(records).length - Object.keys(pages).length} assets.`);
