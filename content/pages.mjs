@@ -41,10 +41,7 @@ export const about = {
 };
 
 export const work = {
-  title: { en: 'Selected work', ar: 'أعمال مختارة' },
-  description: { en: 'Explore the Athar and WAF product concepts and the WordLoop vocabulary app.', ar: 'تعرّف على تصوّري أثر وWAF، وتطبيق WordLoop للمفردات.' },
-  kicker: { en: 'Portfolio / Digital products', ar: 'الأعمال / منتجات رقمية' },
-  lede: { en: 'Products and product concepts in learning and productivity.', ar: 'منتجات وتصوّرات منتجات في التعلّم والإنتاجية.' },
+  title: { en: 'Selected work', ar: 'أعمال مختارة' }, // the link back to /experience#projects on each project page
 };
 
 export const experience = {
@@ -53,21 +50,10 @@ export const experience = {
   lede: { en: 'Product ownership, applied AI and IT support.', ar: 'إدارة المنتجات والذكاء الاصطناعي التطبيقي والدعم التقني.' },
 };
 
-export const education = {
-  title: { en: 'Qualifications', ar: 'المؤهلات' },
-  lede: { en: 'Education, professional registration and training.', ar: 'التعليم والتسجيل المهني والتدريب.' },
-};
-
 export const certificates = {
   title: { en: 'Education & Credentials', ar: 'التعليم والمؤهلات' },
   description: { en: 'A computer science degree from King Khalid University, with selected training, course certificates and completed learning paths.', ar: 'بكالوريوس علوم الحاسب من جامعة الملك خالد، مع مختارات من شهادات التدريب والدورات ومسارات التعلّم.' },
   lede: { en: 'A computer science degree, then training and learning paths in product delivery, technology and data.', ar: 'بكالوريوس في علوم الحاسب، ثم تدريب ومسارات تعلّم في تسليم المنتجات والتقنية والبيانات.' },
-};
-
-export const courses = {
-  title: { en: 'Courses', ar: 'الدورات' },
-  description: { en: 'Training and course certificates across project delivery, data and technology.', ar: 'التدريب وشهادات الدورات في إدارة المشاريع والبيانات والتقنية.' },
-  lede: { en: 'Training in project delivery, data and technology.', ar: 'تدريب في إدارة المشاريع والبيانات والتقنية.' },
 };
 
 export const contact = {

@@ -110,9 +110,9 @@ the repository before). The approved scene colour is `#005430` (short guide p9; 
 `content/qualifications.mjs` `education`: `startYear` 2020 added, `year` 2024 kept; `level` and
 `major` added so the scene reads them rather than repeating them. `gpa` (4.53 of 5.00) and
 `honorsLine` (Graduated with Honors / التخرج بمرتبة الشرف) are shown in the KKU scene only (the
-owner's decision, 2026-12-14); `honors` stays the short form on the home page and /education. No
+owner's decision, 2026-12-14); `honors` stays the short form on the home page. No
 graduation project on any public page. The menu and the page are named Education & Credentials /
-التعليم والمؤهلات; the routes /certificates, /education and /courses are unchanged.
+التعليم والمؤهلات; /education and /courses redirect (301) to /certificates since 2026-12-17.
 
 ## Tests
 

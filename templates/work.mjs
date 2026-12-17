@@ -1,15 +1,6 @@
-// Work list (/work) and one page per project (/work/<slug>).
+// One page per project (/work/<slug>); the project list itself is on /experience#projects.
 import * as copy from '../content/pages.mjs';
-import { localizedProjects, primaryLink, projectList, projectVisual } from './parts.mjs';
-
-export function workPage(lang) {
-  const { t, l } = lang;
-  return {
-    title: l(copy.work.title),
-    description: l(copy.work.description),
-    body: `<section class="wrap inside"><p class="kicker">${l(copy.work.kicker)}</p><h1>${l(copy.work.title)}<span class="period">.</span></h1><p class="lede">${l(copy.work.lede)}</p></section><section class="wrap work-section" aria-label="${t('Projects', 'المشاريع')}">${projectList(lang, 'h2')}</section>`,
-  };
-}
+import { localizedProjects, primaryLink, projectVisual } from './parts.mjs';
 
 // Returns { '/work/<slug>': page, ... }.
 export function projectPages(lang) {
