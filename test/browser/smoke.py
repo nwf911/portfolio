@@ -121,6 +121,23 @@ async def motion(browser, base):
     await page.close()
 
 
+async def projects_link(browser, base):
+    """Each project page's "Selected work" link lands on Projects in the moving view, not a
+    screen short on the last chapter (Firefox did, before the journey measured itself again)."""
+    page = await browser.new_page(viewport={"width": 1280, "height": 800})
+    for prefix in ["", "/ar"]:
+        await page.goto(base + prefix + "/work/wordloop")
+        await page.locator("a.kicker").click()
+        await page.wait_for_url("**/experience#projects")
+        await expect(page.locator(".journey")).to_have_class(re.compile(r"\bis-live\b"))
+        await page.wait_for_load_state("load")
+        await page.wait_for_function("() => { const top = document.getElementById('projects').getBoundingClientRect().top; return top > -40 && top < 80; }", timeout=8000)
+        await page.wait_for_timeout(1000)  # and it stays there
+        top = await page.evaluate("document.getElementById('projects').getBoundingClientRect().top")
+        assert -40 < top < 80, f"{prefix or '/'}: Projects starts at {top}px"
+    await page.close()
+
+
 async def mobile_touch(browser, base):
     page = await browser.new_page(viewport={"width": 402, "height": 874},
                                   is_mobile=True, has_touch=True, device_scale_factor=3)
@@ -173,6 +190,7 @@ async def main():
                 browser = await getattr(playwright, name).launch(args=args)
                 try:
                     await exercise(browser, base, routes)
+                    await projects_link(browser, base)
                     if name in {"webkit", "chromium"}:
                         await mobile_touch(browser, base)
                     if name == "chromium":
