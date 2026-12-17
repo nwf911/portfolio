@@ -14,7 +14,8 @@
   const track = document.querySelector('[data-sit-track]');
   const art = scene?.querySelector('.intro-scene-art');
   const canvas = scene?.querySelector('canvas');
-  if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!canvas || reduceMotion.matches) return;
 
   // The figure's box, in the art's own units (the standing drawing is 1511 tall).
   const box = {width: 800, height: 1511};
@@ -165,11 +166,32 @@
     });
   }
 
+  // Set up in steps, giving the page back to the browser between them (shaders, the bend,
+  // the grid a slice at a time, each drawing's texture): in one go it held a phone's main
+  // thread long enough that the first tap or scroll on the page went unanswered.
+  const pause = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise(done => setTimeout(done, 0)));
+  // Turned off for good (the WebGL context lost, or reduced motion turned on while the page is
+  // open): the seated picture shows, at its own size, and scrolling no longer moves anything.
+  let stopped = false;
+  const stops = [];
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    for (const undo of stops) undo();
+    art.classList.remove('is-live');
+    art.style.transform = '';
+    track?.classList.remove('is-scrub');
+  }
+  canvas.addEventListener('webglcontextlost', stop);
+  reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) stop(); });
+
   async function start() {
     const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: true})
       || canvas.getContext('webgl', {premultipliedAlpha: true, antialias: true});
     if (!gl) return;
     const images = await Promise.all([load(canvas.dataset.standing), load(canvas.dataset.seated)]);
+    await pause();
+    if (stopped) return;
 
     const program = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
@@ -182,6 +204,8 @@
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
     gl.useProgram(program);
+    await pause();
+    if (stopped) return;
 
     // A grid over the box: each corner knows where it is standing, half-way and seated.
     const all = [...points, ...hands.flat()];
@@ -190,6 +214,7 @@
     const columns = 48, rows = 90;
     const corners = [];
     for (let r = 0; r <= rows; r++) {
+      if (r % 10 === 0) { await pause(); if (stopped) return; }
       for (let c = 0; c <= columns; c++) {
         const x = c / columns * box.width, y = r / rows * box.height;
         corners.push(x, y, ...toBend(x, y), ...toSeated(x, y));
@@ -214,7 +239,9 @@
 
     const mipmaps = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    images.forEach((image, unit) => {
+    for (const [unit, image] of images.entries()) {
+      await pause();
+      if (stopped) return;
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -223,7 +250,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D);
-    });
+    }
     const uniform = name => gl.getUniformLocation(program, name);
     gl.uniform1i(uniform('standingImage'), 0);
     gl.uniform1i(uniform('seatedImage'), 1);
@@ -232,6 +259,8 @@
     gl.uniform4f(uniform('seatedRect'), ...seated);
     const sitAt = uniform('sit'), blendAt = uniform('blend');
     gl.clearColor(0, 0, 0, 0);
+    await pause();
+    if (stopped) return;
 
     // 1 once the page has scrolled far enough through the intro, else 0.
     function wanted() {
@@ -262,6 +291,7 @@
     const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
     let moved = 0, goal = 0, last = 0, running = false;
     function step(now) {
+      if (stopped) return;
       const passed = Math.min(0.034, (now - last) / 1000);
       last = now;
       moved = clamp(moved + (goal > moved ? 1 : -1) * passed / timing.seconds);
@@ -270,6 +300,7 @@
       else requestAnimationFrame(step);
     }
     function check() {
+      if (stopped) return;
       goal = wanted();
       if (goal === moved || running) return;
       running = true;
@@ -282,13 +313,10 @@
     measure();
     moved = goal = wanted();
     draw(moved);
+    const resized = () => { if (stopped) return; measure(); check(); if (!running) requestAnimationFrame(() => { if (!stopped) draw(ease(moved)); }); };
     addEventListener('scroll', check, {passive: true});
-    addEventListener('resize', () => { measure(); check(); if (!running) requestAnimationFrame(() => draw(ease(moved))); });
-    canvas.addEventListener('webglcontextlost', () => {
-      art.classList.remove('is-live');
-      art.style.transform = '';
-      track?.classList.remove('is-scrub');
-    });
+    addEventListener('resize', resized);
+    stops.push(() => { removeEventListener('scroll', check); removeEventListener('resize', resized); });
   }
 
   start().catch(() => {});
