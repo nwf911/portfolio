@@ -177,12 +177,29 @@ test('opening pairs the location with an animated language globe', async () => {
   }
 });
 
+test('every page carries a share card: the name card, never a portrait', async () => {
+  for (const path of ['/', '/ar', '/about', '/ar/about', '/experience', '/ar/certificates', '/work/wordloop', '/contact']) {
+    const page = await fetch(path).text();
+    const image = page.match(/<meta property="og:image" content="([^"]+)">/)?.[1];
+    assert.ok(image, path);
+    assert.equal(new URL(image).pathname, '/og-image.png', path);
+    assert.equal(page.match(/property="og:image"/g).length, 1, path);
+    assert.match(page, /<meta name="twitter:card" content="summary_large_image">/, path);
+    assert.equal(new URL(page.match(/<meta property="og:url" content="([^"]+)">/)[1]).pathname, path, path);
+    assert.equal(page.match(/property="og:url"/g).length, 1, path);
+  }
+  const card = fetch('/og-image.png');
+  assert.equal(card.status, 200);
+  assert.ok(card.headers.get('content-type').startsWith('image/png'));
+});
+
 test('Meet me pages keep the five-section order and tone sequence in both languages', async () => {
   const sections = [['more', 'dark'], ['disciplines', 'light'], ['perspective', 'light'], ['exploring', 'dark'], ['closing', 'deep']];
   for (const path of ['/about', '/ar/about']) {
     const page = await fetch(path).text();
     assert.deepEqual([...page.matchAll(/<section id="about-([^"]+)"[^>]*data-tone="([^"]+)"/g)].map(match => [match[1], match[2]]), sections);
-    assert.doesNotMatch(page, /about-portrait|og:image|<img/);
+    assert.doesNotMatch(page, /about-portrait|<img/);
+    assert.match(page, /<meta property="og:image" content="https:\/\/[^"]+\/og-image\.png">/);
     assert.match(page, /<body class="meet-page">/);
     assert.match(page, /hreflang="en" href="https:/);
     assert.match(page, /hreflang="ar" href="https:/);

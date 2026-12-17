@@ -64,6 +64,14 @@ export function layout(page, path) {
   <meta property="og:title" content="${title} | ${name}">
   <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="${name}">
+  <meta property="og:locale" content="${t('en_US', 'ar_SA')}">${page.notFound ? '' : `
+  <meta property="og:url" content="${new URL(path, canonicalOrigin).href}">`}
+  <meta property="og:image" content="${new URL('/og-image.png', canonicalOrigin).href}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${t('Nawaf Alshehri, Product Owner, Riyadh', 'نواف الشهري، مالك منتج، الرياض')}">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="${home || about ? '#1c1d20' : '#ffffff'}">
   <title>${title} | ${name}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -75,8 +83,6 @@ export function layout(page, path) {
   <link rel="canonical" href="${ar ? aboutAr : aboutEn}">
   <link rel="alternate" hreflang="en" href="${aboutEn}">
   <link rel="alternate" hreflang="ar" href="${aboutAr}">
-  <meta property="og:url" content="${ar ? aboutAr : aboutEn}">
-  <meta property="og:locale" content="${t('en_US', 'ar_SA')}">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
   <script src="/js/site.js" defer></script>${about ? '<script src="/js/about.js" defer></script>' : ''}${page.journey ? `
   <link rel="stylesheet" href="/css/journey.css">
