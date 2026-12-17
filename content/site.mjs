@@ -5,6 +5,7 @@ export const person = {
   name: { en: 'Nawaf Alshehri', ar: 'نواف الشهري' },
   location: { en: 'Riyadh, Saudi Arabia', ar: 'الرياض، السعودية' },
   city: { en: 'Riyadh', ar: 'الرياض' },
+  role: { en: 'Product Owner', ar: 'مالك منتج' },
 };
 
 export const githubProfile = 'https://github.com/Nf24-AI';

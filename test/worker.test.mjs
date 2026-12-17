@@ -163,14 +163,15 @@ test('Arabic web fonts are served as WOFF2 and allowed by CSP', async () => {
 });
 
 test('opening pairs the location with an animated language globe', async () => {
-  for (const [route, location, languageRoute] of [
-    ['/', 'Riyadh, Saudi Arabia', '/ar'],
-    ['/ar', 'الرياض، السعودية', '/'],
+  for (const [route, location, languageRoute, role] of [
+    ['/', 'Riyadh, Saudi Arabia', '/ar', 'Product Owner'],
+    ['/ar', 'الرياض، السعودية', '/', 'مالك منتج'],
   ]) {
     const page = await fetch(route).text();
     const details = page.match(/<div class="hero-details">([\s\S]*?)<\/div>/)?.[1];
     assert.ok(details);
     assert.ok(details.includes(location));
+    assert.ok(details.includes('<span class="hero-role">' + role + '</span>'));
     assert.ok(details.includes('href="' + languageRoute + '"'));
     assert.match(details, /class="globe-meridian"/);
     assert.doesNotMatch(details, /hero-work-link|Technology|التقنية/);
