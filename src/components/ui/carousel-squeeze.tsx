@@ -171,7 +171,8 @@ export function SqueezeCarousel({
               aria-label={slide.title}
               tabIndex={front ? 0 : -1}
               data-hovered={hover === i ? "" : undefined}
-              onMouseEnter={() => hoverGrow && setHover(i)}
+              // a mouse only: a tap on a tablet also sends mouseenter, and the panel would stay grown
+              onPointerEnter={event => { if (hoverGrow && event.pointerType === "mouse") setHover(i); }}
               onClick={() => setOpen(i)}
               className={cn("sq-panel", panelClassName)}
             >
