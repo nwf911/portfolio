@@ -113,32 +113,126 @@ function closeMenu() {
 }
 
 menuToggle.hidden = false;
-if ('IntersectionObserver' in window) {
-  const masthead = document.querySelector('.masthead');
-  const watchHeader = new IntersectionObserver(([header]) => {
-    if (!header.isIntersecting) {
-      menuToggle.classList.remove('is-docking', 'is-docked');
-      menuToggle.classList.add('is-floating');
-    } else if (menuToggle.classList.contains('is-floating')) {
-      if (reduceMotion.matches) finishDocking();
-      else menuToggle.classList.add('is-docking');
-    }
-  });
+menuToggle.addEventListener('click', () => { menu.showModal(); });
 
-  function finishDocking() {
-    menuToggle.classList.remove('is-floating', 'is-docking');
-    menuToggle.classList.add('is-docked');
+// The navigation island: compact (icons) until a mouse rests on it or the keyboard moves into it,
+// then its labels open in place. Where there is no room for them (or no mouse), the menu holds them.
+const island = document.querySelector('[data-nav-island]');
+if (island) {
+  const labels = [...island.querySelectorAll('.nav-island-label')];
+  const opensOnHover = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+  const timing = { open: 420, close: 300, label: 180 };
+  // A damped spring (about 2% overshoot, settled well before the end), sampled for linear().
+  const spring = (() => {
+    const damping = 0.78, frequency = 7, w = frequency * Math.sqrt(1 - damping * damping);
+    const points = [];
+    for (let i = 0; i <= 48; i++) {
+      const t = i / 48;
+      const x = 1 - Math.exp(-damping * frequency * t) * (Math.cos(w * t) + damping * frequency / w * Math.sin(w * t));
+      points.push(+(i === 48 ? 1 : x).toFixed(4));
+    }
+    const value = 'linear(' + points.join(', ') + ')';
+    return CSS.supports('transition-timing-function', value) ? value : 'cubic-bezier(.2, .9, .25, 1.02)';
+  })();
+  const settle = 'cubic-bezier(.4, 0, .2, 1)';
+  let expanded = false;
+  let keyboard = false; // focus arrived by keyboard and is still inside
+  let dismissed = false; // Escape closed it; the next keyboard step opens it again
+  let closeTimer;
+
+  island.dataset.ready = '';
+
+  // A label's own width: its text's box, which keeps its size however narrow the label is.
+  const natural = label => label.firstElementChild.getBoundingClientRect().width;
+  // Opening in place must not push the island past the screen's edges. Measured from its parts,
+  // not its box, which the screen's width caps.
+  function fits() {
+    const style = getComputedStyle(island), number = value => parseFloat(value) || 0;
+    const parts = [...island.children].filter(child => child.getClientRects().length);
+    const content = parts.reduce((sum, child) => {
+      const own = getComputedStyle(child);
+      return sum + child.getBoundingClientRect().width + number(own.marginLeft) + number(own.marginRight);
+    }, number(style.columnGap) * (parts.length - 1) + number(style.paddingLeft) + number(style.paddingRight) + number(style.borderLeftWidth) + number(style.borderRightWidth));
+    const extra = labels.reduce((sum, label) => sum + natural(label) - label.getBoundingClientRect().width, 0);
+    return content + extra <= document.documentElement.clientWidth - 16;
   }
 
-  menuToggle.addEventListener('animationend', event => {
-    if (event.animationName === 'float-out' && menuToggle.classList.contains('is-docking')) finishDocking();
+  function animateTo(next, instant) {
+    // Each label owns its width, each label's text owns its opacity: nothing else moves.
+    // Every measurement first, every change after, so the page is laid out once, not per label.
+    const from = labels.map(label => ({
+      width: label.getBoundingClientRect().width,
+      opacity: getComputedStyle(label.firstElementChild).opacity,
+      to: next ? natural(label) : 0,
+    }));
+    for (const label of labels) for (const animation of label.getAnimations({ subtree: true })) animation.cancel();
+    island.dataset.state = next ? 'expanded' : 'compact';
+    if (instant || reduceMotion.matches) return;
+    labels.forEach((label, i) => {
+      const width = from[i].to;
+      if (Math.abs(width - from[i].width) < .5) return;
+      label.animate({ inlineSize: [from[i].width + 'px', width + 'px'] },
+        { duration: next ? timing.open : timing.close, easing: next ? spring : settle });
+      label.firstElementChild.animate({ opacity: [from[i].opacity, next ? 1 : 0] }, next
+        ? { duration: timing.label, delay: 90, easing: 'ease-out', fill: 'backwards' }
+        : { duration: timing.label * .7, easing: 'ease-in' });
+    });
+  }
+
+  function open() {
+    clearTimeout(closeTimer);
+    if (expanded || dismissed || !fits()) return;
+    expanded = true;
+    animateTo(true);
+  }
+
+  function close(instant = false) {
+    clearTimeout(closeTimer);
+    if (!expanded) return;
+    expanded = false;
+    animateTo(false, instant);
+  }
+
+  island.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && opensOnHover.matches) open();
   });
-  reduceMotion.addEventListener('change', () => {
-    if (menuToggle.classList.contains('is-docking')) finishDocking();
+  island.addEventListener('pointerleave', event => {
+    if (event.pointerType !== 'mouse' || keyboard) return;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(close, 120); // a brief grace, so grazing the edge does not snap it shut
   });
-  watchHeader.observe(masthead);
+  island.addEventListener('focusin', event => {
+    if (!event.target.matches(':focus-visible')) return;
+    keyboard = true;
+    open();
+  });
+  island.addEventListener('focusout', event => {
+    if (island.contains(event.relatedTarget)) return;
+    keyboard = false;
+    dismissed = false;
+    if (!(opensOnHover.matches && island.matches(':hover'))) close();
+  });
+  island.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && expanded) {
+      event.stopPropagation();
+      dismissed = true;
+      close();
+    } else if (event.key === 'Tab' || event.key.startsWith('Arrow')) {
+      dismissed = false; // still moving through it: never shut under the keyboard
+      // after the focus has moved: open only if it is still inside
+      requestAnimationFrame(() => { if (keyboard && island.contains(document.activeElement)) open(); });
+    }
+  });
+  document.addEventListener('pointerdown', event => {
+    if (island.contains(event.target)) return;
+    keyboard = false;
+    close();
+  });
+  const reset = () => { keyboard = false; dismissed = false; close(true); };
+  opensOnHover.addEventListener('change', reset);
+  window.addEventListener('resize', () => { if (expanded && !fits()) close(true); });
+  window.addEventListener('pagehide', reset);
 }
-menuToggle.addEventListener('click', () => { menu.showModal(); });
 menu.querySelector('.menu-close').addEventListener('click', closeMenu);
 if (document.body.classList.contains('portrait-home')) {
   menu.querySelector('nav a[aria-current="page"]').addEventListener('click', event => {

@@ -10,13 +10,14 @@ export const person = {
 
 export const githubProfile = 'https://github.com/Nf24-AI';
 
-// Order here is the order in the header and the menu.
+// Order here is the order in the header and the menu. `icon` names its line icon (templates/icons.mjs).
+export const home = { path: '/', label: { en: 'Home', ar: 'الرئيسية' }, icon: 'home' };
 export const navigation = [
-  { path: '/about', label: { en: 'About', ar: 'نبذة عني' } },
+  { path: '/about', label: { en: 'About', ar: 'نبذة عني' }, icon: 'person' },
   // /experience also lists the projects; /certificates also lists the courses
-  { path: '/experience', label: { en: 'Experience & Projects', ar: 'الخبرات والمشاريع' } },
-  { path: '/certificates', label: { en: 'Education & Credentials', ar: 'التعليم والمؤهلات' } },
-  { path: '/contact', label: { en: 'Contact', ar: 'التواصل' } },
+  { path: '/experience', label: { en: 'Experience & Projects', ar: 'الخبرات والمشاريع' }, icon: 'journey' },
+  { path: '/certificates', label: { en: 'Education & Credentials', ar: 'التعليم والمؤهلات' }, icon: 'credential' },
+  { path: '/contact', label: { en: 'Contact', ar: 'التواصل' }, icon: 'mail' },
 ];
 
 // Shown on the Contact page and at the end of the About page.
