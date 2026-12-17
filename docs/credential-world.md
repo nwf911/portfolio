@@ -44,8 +44,8 @@ SkillsBuild; none exist here). Marks are used as files, in their own colours, ne
 | Exhibition `detail` / `category` / `issuer` / `image` / `verify` | Record: type, issuer, title, detail line, document, "View credential" |
 | "Atlassian Jira courses" list (3) | In the Atlassian record, "Courses in this path", with their dates |
 | "Training & course certificates" list (6) | Five are a tile's record; Web3 (IT GEEK) is under "Additional training" in the same stage |
-| `#courses`, `.credential-*` markup on this page | Removed from this page; `/education` and `/courses` still show their lists, unchanged |
-| "Academic and professional qualifications" link to /education under the section | Removed at the owner's request (2026-12-14); the page now ends with Credential World and the footer. /education is unchanged and still linked from the home page ("View qualifications") |
+| `#courses`, `.credential-*` markup on this page | Removed from this page; `/education` and `/courses` were retired on 2026-12-17 and now redirect (301) to /certificates |
+| "Academic and professional qualifications" link to /education under the section | Removed at the owner's request (2026-12-14); the page now ends with Credential World and the footer. Since 2026-12-17 /education redirects (301) here and the home page's "View qualifications" links to /certificates (owner's decision, audit P1-05) |
 
 Files removed (used only by the exhibition): `templates/credential-exhibition.mjs`,
 `public/js/credential-exhibition.js`, `public/js/credential-viewer.js`, `styles/credential-exhibition.css`.

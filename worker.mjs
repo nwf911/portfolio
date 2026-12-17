@@ -15,6 +15,13 @@ const securityHeaders = {
   'X-Robots-Tag': 'noindex, nofollow',
 };
 
+// Retired addresses, each now part of a page that replaced it; old links keep working.
+const redirects = {
+  '/work': '/experience#projects',
+  '/education': '/certificates',
+  '/courses': '/certificates',
+};
+
 export default {
   fetch(request) {
     const headers = new Headers(securityHeaders);
@@ -24,9 +31,16 @@ export default {
     }
 
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+    const arabic = pathname.startsWith('/ar/');
+    const retired = redirects[arabic ? pathname.slice(3) : pathname];
+    if (retired) {
+      headers.set('Location', (arabic ? '/ar' : '') + retired);
+      headers.set('Cache-Control', 'public, max-age=3600');
+      return new Response(null, { status: 301, headers });
+    }
     const found = Object.hasOwn(responses, pathname);
     // Let crawlers see the noindex directive while keeping the staging URL out of search.
-    const record = found ? responses[pathname] : pathname.startsWith('/ar/') ? arabicNotFound : notFound;
+    const record = found ? responses[pathname] : arabic ? arabicNotFound : notFound;
     const [type] = record;
     headers.set('Content-Type', type);
     // an organization's logo may carry its own <style>; an SVG shown as an image runs no scripts

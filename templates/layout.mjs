@@ -43,7 +43,7 @@ export function layout(page, path) {
   const home = basePath === '/';
   const languageSwitch = languageLink(page.notFound ? '/' : basePath, ar);
   const navLink = ({path: href, label}) => {
-    const active = basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/certificates' && ['/education', '/courses'].includes(basePath)) || (href === '/experience' && (basePath === '/work' || basePath.startsWith('/work/')));
+    const active = basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/experience' && basePath.startsWith('/work/'));
     return `<a href="${link(href)}"${active ? ' aria-current="page"' : ''}>${l(label)}</a>`;
   };
   const nav = navigation.map(navLink).join('');

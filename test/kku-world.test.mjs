@@ -117,11 +117,16 @@ test('the official logo files are served, and no source PDF is', async () => {
   assert.doesNotMatch(built, /brand-guidline|Visual_identity/);
 });
 
-test('Education & Credentials in both menus; the old routes still answer', async () => {
+test('Education & Credentials in both menus; the old routes redirect to it', async () => {
   for (const [prefix, label] of [['', 'Education &amp; Credentials'], ['/ar', 'التعليم والمؤهلات']]) {
     const html = await fetch(prefix + '/').text();
     assert.match(html, new RegExp(`href="${prefix}/certificates"[^>]*>${label.replace('&amp;', '(?:&|&amp;)')}<`));
-    for (const route of ['/certificates', '/education', '/courses']) assert.equal(fetch(prefix + route).status, 200);
+    assert.equal(fetch(prefix + '/certificates').status, 200);
+    for (const route of ['/education', '/courses']) {
+      const response = fetch(prefix + route);
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get('Location'), prefix + '/certificates');
+    }
   }
 });
 

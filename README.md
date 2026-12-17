@@ -6,7 +6,7 @@ A bilingual portfolio with work case studies, experience, credentials, and an Ab
 |---|---|
 | `content/site.mjs` | Name, location, navigation, contact links |
 | `content/pages.mjs` | Page titles, search descriptions and opening text |
-| `content/projects.mjs` | Projects shown on /work and the home page |
+| `content/projects.mjs` | Projects shown on /experience, their own pages and the home page |
 | `content/experience.mjs` | Work history (also feeds the home page and About timeline) |
 | `content/qualifications.mjs` | Degree, registration, certificates and courses |
 | `content/about.mjs` | The Meet me page (`/about`): its five sections |
@@ -22,8 +22,8 @@ Page templates are in `templates/`; they hold markup and short interface labels 
 | `templates/parts.mjs` | Shared pieces: buttons, project cards, language helpers |
 | `templates/home.mjs` | Home |
 | `templates/about.mjs` | Meet me (`/about`); `templates/about-art.mjs` draws its three line drawings |
-| `templates/work.mjs` | Work list and each project page |
-| `templates/profile.mjs` | Experience, Qualifications, Certificates, Courses |
+| `templates/work.mjs` | Each project page (/work/&lt;slug&gt;) |
+| `templates/profile.mjs` | Experience and Education & Credentials (/certificates) |
 | `templates/contact.mjs` | Contact |
 | `templates/errors.mjs` | Page not found |
 | `templates/journey.mjs` | The journey chapters on Experience |
@@ -51,7 +51,7 @@ The local server prints its address. Open its root URL for English or append `/a
 
 `public/` is a publishing boundary. For example, `public/images/logos/ammn-lockup.svg` is served at `/images/logos/ammn-lockup.svg`. Keep credentials, private documents and configuration outside this directory. The build rejects sensitive paths, route collisions and missing translations. Use explicit `null` for deliberately omitted optional copy. The build adds one content-derived asset revision to resource references, including module dependencies and CSS resources. Stable download links and the original route paths remain available.
 
-The Worker serves the generated routes and decodes binary responses on the first GET for each asset. It has no runtime package dependencies, outbound calls, bindings, or application secrets.
+The Worker serves the generated routes, answers the retired /work, /education and /courses (and their /ar forms) with a 301 to /experience#projects or /certificates, and decodes binary responses on the first GET for each asset. It has no runtime package dependencies, outbound calls, bindings, or application secrets.
 
 For the staging browser gate, install the pinned Playwright tooling and run these checks after `node build.mjs`:
 

@@ -55,10 +55,14 @@ jobs:
         run: |
           set -euo pipefail
           for locale in '' /ar; do
-            for entry in 'experience|id="projects"' 'certificates|class="cw-scene"' 'work|class="projects"'; do
+            for entry in 'experience|id="projects"' 'certificates|class="cw-scene"' 'work/wordloop|project-detail'; do
               path="${entry%%|*}"
               marker="${entry#*|}"
               curl --retry 6 --retry-all-errors --fail --silent --show-error "${STAGING_URL%/}$locale/$path" -o smoke.html
               grep -Fq "$marker" smoke.html
+            done
+            for retired in work education courses; do
+              code="$(curl --retry 6 --retry-all-errors --silent --output /dev/null --write-out '%{http_code}' "${STAGING_URL%/}$locale/$retired")"
+              test "$code" = 301
             done
           done

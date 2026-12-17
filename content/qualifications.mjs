@@ -80,7 +80,7 @@ export const credentials = [
   },
 ];
 
-// "Training & course certificates" list on /education and /courses.
+// Training and course certificates, shown in Credential World on /certificates.
 export const courses = [
   { title: 'Agile Scrum Master', detail: { en: 'Tuwaiq Academy · Certificate of attendance', ar: 'أكاديمية طويق · شهادة حضور' } },
   { title: { en: 'Data Fundamentals', ar: 'أساسيات البيانات' }, detail: 'IBM' },
