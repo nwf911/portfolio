@@ -1,5 +1,6 @@
 // The frame around every page: <head>, header, menu and footer.
-import { person, githubProfile, navigation } from '../content/site.mjs';
+import { person, githubProfile, navigation, home as homeEntry } from '../content/site.mjs';
+import { icon } from './icons.mjs';
 import { education } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
 import { escapeHtml, language, languageLink, localized } from './parts.mjs';
@@ -43,12 +44,15 @@ export function layout(page, path) {
   const home = basePath === '/';
   const contact = basePath === '/contact'; // its footer has no "Let's talk": the reader is already there
   const languageSwitch = languageLink(page.notFound ? '/' : basePath, ar);
-  const navLink = ({path: href, label}) => {
-    const active = basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/experience' && basePath.startsWith('/work/'));
-    return `<a href="${link(href)}"${active ? ' aria-current="page"' : ''}>${l(label)}</a>`;
-  };
-  const nav = navigation.map(navLink).join('');
-  const menuNav = navLink({path: '/', label: {en: 'Home', ar: 'الرئيسية'}}) + nav;
+  // one rule for which destination is the current page: the island and the menu both use it
+  const isActive = href => basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/experience' && basePath.startsWith('/work/'));
+  const current = href => (isActive(href) ? ' aria-current="page"' : '');
+  const destinations = [homeEntry, ...navigation];
+  const menuNav = destinations.map(({path: href, label}) => `<a href="${link(href)}"${current(href)}>${l(label)}</a>`).join('');
+  // The floating island (styles/site/03-header.css, public/js/site.js): every destination as a native
+  // link, its icon always shown, its label revealed when the island expands. The label is in the
+  // link at every size, so the link is always named by its words.
+  const islandNav = destinations.map(({path: href, label, icon: name}) => `<a class="nav-island-link" href="${link(href)}"${current(href)}><span class="nav-island-pill" aria-hidden="true"></span>${icon(name, 'nav-island-icon')}<span class="nav-island-label"><span>${l(label)}</span></span></a>`).join('');
   const structuredData = {
     '@context': 'https://schema.org', '@type': 'Person',
     name: person.name.en, alternateName: person.name.ar, url: absolute('/about'),
@@ -106,12 +110,12 @@ ${release.indexable ? '' : `  <meta name="robots" content="noindex, nofollow">
   <div class="route-curtain" aria-hidden="true"><span>${home ? t('Home','الرئيسية') : page.title}</span></div>
   <a href="#main" class="skip">${t('Skip to content','انتقل إلى المحتوى')}</a>
   <header class="masthead">
-    <a class="brand" href="${link('/')}" aria-label="${home ? t(`NA. — ${name} home`, `NA. — ${name}، الرئيسية`) : t('NA. — Home', 'NA. — الرئيسية')}">NA<span>.</span>${home ? '' : `<small class="brand-home-label">${t('Home', 'الرئيسية')}</small>`}</a>
-    <div class="masthead-actions">
-      <nav class="masthead-links" aria-label="${t('Main navigation','التنقل الرئيسي')}">${nav}</nav>${home ? '' : languageSwitch}
-      <button class="menu-toggle" type="button" aria-haspopup="dialog" aria-controls="site-menu" hidden><span class="menu-toggle-label">${t('Menu','القائمة')}</span><span class="menu-toggle-icon" aria-hidden="true"></span></button>
+    <div class="nav-island" data-nav-island data-state="compact">
+      <a class="brand" href="${link('/')}" aria-label="${home ? t(`NA. — ${name} home`, `NA. — ${name}، الرئيسية`) : t('NA. — Home', 'NA. — الرئيسية')}">NA<span>.</span></a>
+      <nav class="nav-island-links" aria-label="${t('Main navigation','التنقل الرئيسي')}">${islandNav}</nav>${home ? '' : `
+      <div class="nav-island-language">${languageSwitch}</div>`}
+      <button class="menu-toggle" type="button" aria-haspopup="dialog" aria-controls="site-menu" hidden>${icon('menu', 'nav-island-icon')}<span class="menu-toggle-label">${t('Menu','القائمة')}</span></button>
     </div>
-    <noscript><nav aria-label="${t('Main navigation','التنقل الرئيسي')}">${nav}</nav></noscript>
   </header>
   <dialog class="site-menu" id="site-menu" aria-labelledby="menu-heading">
     <div class="menu-panel">

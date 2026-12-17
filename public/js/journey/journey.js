@@ -311,19 +311,20 @@ function network(cells, onMark) {
 // drawn with the same area of ink, the largest that all four can take in the room this screen
 // gives them (`fit.tall` and `fit.most` in brandProfiles cap a mark's height and a raster's width).
 const fits = root ? Object.fromEntries([...root.querySelectorAll('[data-mark]')].map(element => [element.dataset.mark, JSON.parse(element.dataset.fit || '{}')])) : {};
-const button = () => Math.min(76, Math.max(54, innerWidth * 0.06)); // the floating menu button (site.css)
-// the widest each mark may be on this screen: { width, below, beside } (phones: under the menu
-// button, or between its margins; wide screens: beside the text)
+// the lower edge of the navigation island, which floats over the top middle of the screen (site.css)
+const islandBottom = () => document.querySelector('[data-nav-island]')?.getBoundingClientRect().bottom ?? 72;
+// the widest each mark may be on this screen: { width, below, beside } (phones: under the
+// navigation island, or level with the band's middle and still clear of it; wide screens: beside the text)
 function room(name, across, down) {
   const mark = marks[name], fit = fits[name] || {}, ratio = mark.width / mark.height;
   if (compactScreen.matches) {
-    // The floating menu button stands over a top corner of the band while it holds: the mark
-    // keeps clear of it, either below it or between the two side margins it leaves, whichever
-    // lets the mark be larger.
-    const top = 17.6 + button(); // its top inset is max(1.1rem, safe area)
+    // The navigation island stands over the top of the band while it holds: the mark keeps clear
+    // of it, either centred in the band below it or level with the band's middle (if it is short
+    // enough to clear the island there), whichever lets the mark be larger.
+    const top = islandBottom();
     const gutter = parseFloat(getComputedStyle(root.querySelector('.journey-chapters')).paddingInlineStart) || 18;
     const cap = Math.min(across - 2 * gutter, fit.most || Infinity);
-    const below = Math.min(cap, (down - top - 14) * 0.9 * ratio), beside = Math.min(cap, across - 2 * (gutter + button() + 10), down * 0.72 * ratio);
+    const below = Math.min(cap, (down - top - 14) * 0.9 * ratio), beside = Math.min(cap, (down - 2 * (top + 10)) * ratio, down * 0.72 * ratio);
     return { width: Math.max(below, beside), below, beside };
   }
   const column = root.querySelector('.journey-visual').getBoundingClientRect().width;
@@ -342,8 +343,8 @@ function measureMarks(across, down) {
   const wish = compactScreen.matches ? (across * 0.3) ** 2 : (root.querySelector('.journey-visual').getBoundingClientRect().width * 0.2) ** 2;
   const area = Math.min(wish, ...names.map(name => inkAt(name, rooms[name].width)));
   const widths = Object.fromEntries(names.map(name => [name, Math.sqrt(area * marks[name].width / marks[name].height / marks[name].cover)]));
-  // on phones every mark takes the same level in its band: centred between the menu button's
-  // margins if all fit there, else under the button if all fit there, else each where it fits
+  // on phones every mark takes the same level in its band: the band's middle if all fit there,
+  // else under the navigation island if all fit there, else each where it fits
   const allFit = side => names.every(name => widths[name] <= rooms[name][side] + 0.5);
   const level = !compactScreen.matches || allFit('beside') ? 'beside' : allFit('below') ? 'below' : null;
   for (const name of names) sizes[name] = { w: widths[name], below: (level || (widths[name] <= rooms[name].beside + 0.5 ? 'beside' : 'below')) === 'below' };
@@ -357,7 +358,7 @@ function placeOf(name, n, across, down) {
   }
   const sized = sizes[name] || { w: compactScreen.matches ? across * 0.6 : 300, below: false };
   if (compactScreen.matches) {
-    const top = 17.6 + button();
+    const top = islandBottom();
     return { x: across / 2, y: sized.below ? (top + down) / 2 : down / 2, w: across * 0.92, h: down * 0.86, mark: sized.w };
   }
   const box = root.querySelector('.journey-visual').getBoundingClientRect(), at = stage.getBoundingClientRect();

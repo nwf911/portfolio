@@ -1,33 +1,150 @@
-/* Header: logo, top navigation links, and the round Menu / language buttons. */
+/* Header: the floating navigation island, and the round buttons (language, menu close) the site shares. */
 
+/* The header itself is only the space the island floats over: it keeps the height the page was laid
+   out with (the journey's opening screen, the scroll snapping that rests on it), and shows nothing. */
 .masthead {
-  background: var(--paper);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: .8rem var(--gutter);
-  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 40;
+  block-size: 4.4rem;
 }
-.brand { font-size: 1.75rem; font-weight: 900; letter-spacing: -.09em; text-decoration: none; }
+/* On the home page the island floats over the photo; the header takes no room. */
+.portrait-home .masthead { position: absolute; inset: 0 0 auto; }
+
 .brand span, .period { color: var(--accent); }
-.brand:has(.brand-home-label) { display: inline-flex; align-items: center; flex: 0 0 auto; min-block-size: 44px; }
-.brand-home-label { margin-inline-start: .55rem; font-size: .84rem; font-weight: 500; letter-spacing: normal; }
-.brand:is(:hover,:focus-visible) .brand-home-label { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
 
-/* On the home page the header sits on top of the photo. */
-.portrait-home .masthead {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 2;
-  border: 0;
-  color: var(--paper);
-  background: transparent;
+/* ---- The island ----
+   Ownership of what moves (public/js/site.js):
+   - .nav-island: where it stands (fixed, centred). Nothing animates it.
+   - its background and border are its own and follow its size, which its contents decide.
+   - .nav-island-label: each label's width (the only thing that changes the island's size).
+   - .nav-island-label > span: each label's text, faded in and out.
+   - .nav-island-pill: the current page's indicator, faded.
+   - the icons: never animated, so they are never stretched. */
+.nav-island {
+  --island-ink: #e9eaeb;
+  --island-dim: rgb(233 234 235 / .66);
+  --island-item: 40px;
+  position: fixed;
+  inset-block-start: max(.65rem, env(safe-area-inset-top));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: .15rem;
+  max-inline-size: calc(100vw - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+  padding: .3rem;
+  border: 1px solid rgb(255 255 255 / .09);
+  border-radius: 999px;
+  /* phones and touch screens: nearly opaque, no blur. A backdrop blur there cost Lighthouse's
+     mobile run about a second of main-thread work (TBT 31 -> 1113 ms on About). */
+  background: linear-gradient(rgb(255 255 255 / .035), transparent 60%), rgb(22 23 26 / .94);
+  box-shadow: 0 .9rem 2.2rem -1.1rem rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .06);
+  color: var(--island-ink);
+  view-transition-name: nav-island; /* it stays put while the page under it changes */
 }
-.portrait-home .brand { font-size: 1.3rem; font-weight: 700; letter-spacing: -.065em; }
-.portrait-home .brand span { color: #b6c0ff; }
+[dir="rtl"] .nav-island { translate: 50% 0; }
 
-.masthead-actions { display: flex; align-items: center; gap: .65rem; }
+.nav-island .brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--island-item);
+  padding-inline: .7rem .8rem;
+  color: inherit;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -.065em;
+  text-decoration: none;
+  border-radius: 999px;
+  direction: ltr; /* "NA." reads the same way in Arabic */
+  unicode-bidi: isolate;
+}
+.nav-island .brand span { color: #b6c0ff; }
+.nav-island .brand:hover { color: white; }
+
+.nav-island-links { display: flex; align-items: center; gap: .15rem; }
+.nav-island-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--island-item);
+  min-inline-size: var(--island-item);
+  padding-inline: 10px;
+  border-radius: 999px;
+  color: var(--island-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .2s var(--ease);
+}
+.nav-island .nav-island-link { text-decoration: none; } /* the pill marks the page, not an underline (02-base.css) */
+.nav-island-link:hover, .nav-island-link[aria-current] { color: var(--island-ink); }
+.nav-island-icon { flex: none; inline-size: 20px; block-size: 20px; }
+.nav-island-link > .nav-island-icon { position: relative; }
+
+/* The label: no width while the island is compact (it is still the link's name for assistive
+   technology), its own width once expanded. */
+.nav-island-label { position: relative; display: block; inline-size: 0; overflow: hidden; }
+.nav-island-label > span { display: block; inline-size: max-content; padding-inline: .5rem .2rem; font-size: .92rem; opacity: 0; }
+.nav-island[data-state="expanded"] .nav-island-label { inline-size: auto; }
+.nav-island[data-state="expanded"] .nav-island-label > span { opacity: 1; }
+/* without the script: the same reveal on hover and focus, at once, where there is room */
+@media (min-width: 900px) {
+  .nav-island:not([data-ready]):is(:hover, :focus-within) .nav-island-label { inline-size: auto; }
+  .nav-island:not([data-ready]):is(:hover, :focus-within) .nav-island-label > span { opacity: 1; }
+}
+
+/* the current page: a soft pill behind its link, as wide as the link is */
+.nav-island-pill {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / .15);
+  border-radius: inherit;
+  background: rgb(255 255 255 / .07);
+  opacity: 0;
+  transition: opacity .28s var(--ease);
+}
+.nav-island-link[aria-current] .nav-island-pill { opacity: 1; }
+.nav-island-link:not([aria-current]):hover .nav-island-pill { opacity: .45; }
+
+.nav-island :is(a, button):focus-visible { outline: 2px solid #b6c0ff; outline-offset: 2px; }
+
+/* the language, at the island's end */
+.nav-island-language { display: flex; padding-inline-start: .2rem; margin-inline-start: .15rem; border-inline-start: 1px solid rgb(255 255 255 / .1); }
+.nav-island .language-link { min-height: var(--island-item); padding-inline: .7rem; border: 0; color: var(--island-dim); font-size: .92rem; }
+.nav-island .language-link:hover { background: rgb(255 255 255 / .07); color: var(--island-ink); }
+
+/* the menu (the full list with its words, in the dialog): where the island cannot open in place */
+.nav-island .menu-toggle {
+  min-block-size: var(--island-item);
+  min-inline-size: var(--island-item);
+  padding: 0;
+  border: 0;
+  color: var(--island-ink);
+}
+.nav-island .menu-toggle:hover { background: rgb(255 255 255 / .09); color: white; }
+.menu-toggle-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A wide screen with a mouse opens the island in place: no menu button. Phones and touch screens
+   keep the compact island and the menu; the language moves into the menu there. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .nav-island .menu-toggle { display: none; }
+  .nav-island {
+    background: linear-gradient(rgb(255 255 255 / .035), transparent 60%), rgb(22 23 26 / .8);
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    backdrop-filter: blur(14px) saturate(1.35);
+  }
+}
+@media not ((min-width: 900px) and (hover: hover) and (pointer: fine)) {
+  .nav-island-language { display: none; }
+}
+@media (max-width: 380px) {
+  .nav-island { --island-item: 38px; gap: 0; padding: .2rem; }
+  .nav-island-links { gap: 0; }
+  .nav-island .brand { padding-inline: .5rem .55rem; font-size: 1.15rem; }
+  .nav-island-link { padding-inline: 9px; }
+}
+
+/* ---- Round buttons the site shares (the language globe, the menu's close button) ---- */
 .menu-toggle, .menu-close, .language-link {
   display: inline-flex;
   align-items: center;
@@ -44,32 +161,7 @@
   cursor: pointer;
 }
 .menu-toggle[hidden], .site-menu:not([open]) { display: none; }
-.menu-toggle:hover, .language-link:hover { background: var(--accent); border-color: var(--accent); color: white; }
-.menu-toggle:focus-visible, .menu-close:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
-noscript nav { flex-wrap: wrap; }
+.language-link:hover { background: var(--accent); border-color: var(--accent); color: white; }
+.menu-close:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 
-.portrait-home .menu-toggle:not(.is-floating) {
-  border-color: transparent;
-  padding-inline: .35rem;
-}
-.portrait-home .menu-toggle:not(.is-floating)::before {
-  content: "";
-  width: .36rem;
-  height: .36rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-.portrait-home .menu-toggle:not(.is-floating):hover { background: transparent; color: #b6c0ff; }
-
-/* Top navigation links: hidden on small screens (the Menu button is used instead). */
-.masthead-links a { transition: color .2s var(--ease); }
-.masthead-links a:is(:hover,:focus-visible) { color: var(--accent); }
-.portrait-home .masthead-links a:is(:hover,:focus-visible) { color: #e0e4ff; }
-
-.masthead-links { display: none; }
-
-@media (min-width: 1024px) and (min-aspect-ratio: 6/5) {
-  .masthead-links { display: flex; gap: clamp(.85rem, 1.8vw, 2.25rem); }
-  .masthead-links a { white-space: nowrap; }
-  .masthead .menu-toggle:not(.is-floating), .masthead noscript { display: none; }
-}
+@media print { .nav-island { position: static; translate: none; margin-inline: auto; inline-size: fit-content; } }

@@ -262,7 +262,8 @@ test('Meet me closes with the verified contact links and the way home', async ()
     assert.equal(links[3], '#main');
     for (const link of links.slice(0, 3)) assert.ok(contact.includes('href="' + link + '"'), link + ' is also on the Contact page');
     const homeURL = prefix || '/';
-    assert.match(about, new RegExp('class="brand" href="' + homeURL + '"[^>]*>[^\n]*class="brand-home-label"'));
+    assert.match(about, new RegExp('class="brand" href="' + homeURL + '"'));
+    assert.match(about, new RegExp('class="nav-island-link" href="' + homeURL + '"'));
     assert.ok(about.includes('class="footer-home" href="' + homeURL + '"'));
   }
 });

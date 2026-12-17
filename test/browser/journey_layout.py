@@ -41,7 +41,7 @@ REST = r"""k => {
   const chapter = document.querySelector('#journey-' + k), copy = chapter.querySelector('.journey-copy');
   const mark = document.querySelector('.journey-reveal[data-mark=' + k + ']');
   const nav = document.querySelector('.journey-nav'), navBox = box(nav);
-  const menu = document.querySelector('.menu-toggle');
+  const island = document.querySelector('[data-nav-island]');
   const compact = matchMedia('(max-width: 899.98px)').matches;
   const band = compact ? box(chapter.querySelector('.journey-slot')) : null;
   // the ink of the mark: the share of its box the file covers, times the box drawn
@@ -54,7 +54,7 @@ REST = r"""k => {
     h2: box(copy.querySelector('h2')).t, glass: box(copy.querySelector('.journey-glass')), mark: m,
     markOpacity: +getComputedStyle(mark).opacity, text: +getComputedStyle(copy).opacity,
     ink: ink / 255 / (c.width * c.height) * m.w * m.h,
-    band, nav: navBox, menu: menu.hidden ? null : box(menu),
+    band, nav: navBox, island: box(island),
     navItems: [...nav.querySelectorAll('a, button')].filter(e => e.offsetParent).map(e => Math.round(box(e).l)),
     navFits: nav.scrollWidth <= nav.clientWidth + 1,
     current: [...nav.querySelectorAll('[data-to]')].findIndex(a => a.hasAttribute('aria-current')) + 1,
@@ -116,7 +116,7 @@ async def layout(browser, run, lang, width, height):
         if state['req'] != n or state['pres'] != n: problems.append(f'state {state}')
         if r['text'] < 0.99 or r['markOpacity'] < 0.99: problems.append(f"text {r['text']} mark {r['markOpacity']}")
         if r['ox'] > 0: problems.append(f"sideways {r['ox']} px")
-        if overlap(r['mark'], r['menu'], 2): problems.append('mark under the menu button')
+        if overlap(r['mark'], r['island'], 2): problems.append('mark under the navigation island')
         if not phone and overlap(r['mark'], r['glass'], 0): problems.append('mark over the text')
         if r['band'] and (r['mark']['t'] < r['band']['t'] - 1 or r['mark']['b'] > r['band']['b'] + 1): problems.append('mark clipped by its band')
         if not (r['nav']['h'] > 20 and r['nav']['b'] <= r['vh'] + 1 and r['nav']['t'] < r['vh']): problems.append(f"bar not on screen {r['nav']}")

@@ -32,10 +32,8 @@
 .meet-section button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
 .meet-section :is(a, button):focus-visible { outline: 2px solid var(--meet-fg); outline-offset: 6px; }
 
-/* Header and footer take the page's charcoal. */
-.meet-page .masthead { background: #1c1d20; color: #f5f5f5; border-color: #38393c; }
-.meet-page .brand span { color: #b6c0ff; }
-.meet-page .masthead-links a:is(:hover, :focus-visible), .meet-page .brand:is(:hover, :focus-visible) .brand-home-label { color: #b6c0ff; }
+/* The space under the island and the footer take the page's charcoal. */
+.meet-page .masthead { background: #1c1d20; }
 .meet-footer { background: #141517; padding-block: clamp(1.4rem, 3vw, 2.5rem); }
 .meet-footer::before { content: none; }
 .meet-footer > div:first-child { border: 0; border-block-start: 1px solid #38393c; padding-block: clamp(1.2rem, 2.4vw, 2rem) 0; color: #b5b5b5; }
