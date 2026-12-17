@@ -10,6 +10,8 @@ A bilingual portfolio with work case studies, experience, credentials, and an Ab
 | `content/experience.mjs` | Work history (also feeds the home page and About timeline) |
 | `content/qualifications.mjs` | Degree, registration, certificates and courses |
 | `content/about.mjs` | The Meet me page (`/about`): its five sections |
+| `content/journey.mjs` | The Experience journey: chapters, scene colours, logo manifest (`brandProfiles`) |
+| `content/learning-providers.mjs` | Course and certificate providers shown in the logo marquee |
 
 Page templates are in `templates/`; they hold markup and short interface labels only:
 
@@ -24,6 +26,11 @@ Page templates are in `templates/`; they hold markup and short interface labels 
 | `templates/profile.mjs` | Experience, Qualifications, Certificates, Courses |
 | `templates/contact.mjs` | Contact |
 | `templates/errors.mjs` | Page not found |
+| `templates/journey.mjs` | The journey chapters on Experience |
+| `templates/project-track.mjs` | Selected work at the end of Experience |
+| `templates/credential-world.mjs` | Credential World on Certificates |
+| `templates/infinite-logo-marquee.mjs` | Provider logo marquee |
+| `templates/icons.mjs` | Small line icons for Experience |
 
 `worker.mjs` is the Cloudflare Worker that serves the built pages; `build.mjs` produces `dist/worker.mjs` from all of the above.
 
@@ -73,6 +80,11 @@ Stylesheets are in `styles/`. The files in `styles/site/` are joined in name ord
 | `08-credentials.css` | Certificate cards |
 | `09-footer.css` | Footer |
 | `10-transitions.css` | Welcome screen, page transitions, scroll reveal |
+| `11-arabic.css` | Arabic-only rules (spacing, line height, heading scale) |
+
+Page-specific sheets, each served as `/css/<name>.css`: `about.css`, `journey.css`, `project-track.css`, `credential-world.css`, `logo-marquee.css`, `proofread.css`.
+
+React islands built by Astro live in `src/` (`src/pages/[...route].astro` wraps the templates; `src/components/ui/carousel-squeeze.tsx` is the projects carousel, `src/components/education/KKUWorld.tsx` the KKU World). Type-check them with `npx tsc --noEmit`.
 
 The home intro (`public/js/proofread/home-intro.js`, on scroll, both ways) plays the Proofread effect (Variation 02) from Codrops [TextCharacterAnimations](https://github.com/codrops/TextCharacterAnimations), MIT. `public/js/proofread/proofread.js` and `styles/proofread.css` are the original files, unchanged. The Arabic text uses `proofread-rtl.js`, a copy with its changes marked `RTL:`: the caret stands on the left of each glyph, letters keep their joined forms with zero-width joiners, and wrong keys come from the Arabic keyboard. GSAP 3.15, SplitText and Flip are in `public/js/vendor/`, under the GSAP standard licence; only the home page loads them.
 
