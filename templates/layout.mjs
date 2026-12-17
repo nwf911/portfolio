@@ -41,6 +41,7 @@ export function layout(page, path) {
   // every page has an English and an Arabic address; a missing page has neither
   const addresses = page.notFound ? null : { en: absolute(localized(basePath, false)), ar: absolute(localized(basePath, true)) };
   const home = basePath === '/';
+  const contact = basePath === '/contact'; // its footer has no "Let's talk": the reader is already there
   const languageSwitch = languageLink(page.notFound ? '/' : basePath, ar);
   const navLink = ({path: href, label}) => {
     const active = basePath === href || (href !== '/' && basePath.startsWith(href + '/')) || (href === '/experience' && basePath.startsWith('/work/'));
@@ -100,12 +101,12 @@ ${release.indexable ? '' : `  <meta name="robots" content="noindex, nofollow">
   <script src="/js/vendor/Flip.min.js" defer></script>
   <script type="module" src="/js/proofread/home-intro.js"></script>` : ''}
 </head>
-<body${home ? ' class="portrait-home"' : about ? ' class="meet-page"' : ''}>
+<body${home ? ' class="portrait-home"' : about ? ' class="meet-page"' : contact ? ' class="contact-page"' : ''}>
   ${home ? welcome(ar) : ''}
   <div class="route-curtain" aria-hidden="true"><span>${home ? t('Home','الرئيسية') : page.title}</span></div>
   <a href="#main" class="skip">${t('Skip to content','انتقل إلى المحتوى')}</a>
   <header class="masthead">
-    <a class="brand" href="${link('/')}" aria-label="${home ? t(`NA. — ${name} home`, `الرئيسية — ${name}`) : t('Home','الرئيسية')}">NA<span>.</span>${home ? '' : `<small class="brand-home-label">${t('Home', 'الرئيسية')}</small>`}</a>
+    <a class="brand" href="${link('/')}" aria-label="${home ? t(`NA. — ${name} home`, `NA. — ${name}، الرئيسية`) : t('NA. — Home', 'NA. — الرئيسية')}">NA<span>.</span>${home ? '' : `<small class="brand-home-label">${t('Home', 'الرئيسية')}</small>`}</a>
     <div class="masthead-actions">
       <nav class="masthead-links" aria-label="${t('Main navigation','التنقل الرئيسي')}">${nav}</nav>${home ? '' : languageSwitch}
       <button class="menu-toggle" type="button" aria-haspopup="dialog" aria-controls="site-menu" hidden><span class="menu-toggle-label">${t('Menu','القائمة')}</span><span class="menu-toggle-icon" aria-hidden="true"></span></button>
@@ -121,7 +122,7 @@ ${release.indexable ? '' : `  <meta name="robots" content="noindex, nofollow">
     </div>
   </dialog>
   <main id="main" tabindex="-1">${page.body}</main>
-  ${page.footer || `<footer class="footer" data-reveal><div class="footer-cta"><p>${t('Have something in mind?','عندك فكرة؟')}</p><a href="${link('/contact')}">${l(copy.contact.heading)}</a></div><div><p>${name} · ${l(person.city)}</p><a href="${githubProfile}">GitHub</a></div></footer>`}
+  ${page.footer || `<footer class="footer" data-reveal>${contact ? '' : `<div class="footer-cta"><p>${t('Have something in mind?','عندك فكرة؟')}</p><a href="${link('/contact')}">${l(copy.contact.heading)}</a></div>`}<div><p>${name} · ${l(person.city)}</p><a href="${githubProfile}">GitHub</a></div></footer>`}
 </body>
 </html>`;
 }

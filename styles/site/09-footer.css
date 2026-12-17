@@ -7,6 +7,8 @@
 .footer-cta > a { width: fit-content; font-size: clamp(3rem, 9vw, 9rem); letter-spacing: -.075em; line-height: 1; text-underline-offset: .13em; text-decoration-thickness: .055em; }
 .footer a { color: var(--paper); }
 .footer-home { display: inline-flex; align-items: center; min-block-size: 44px; }
+/* the small links (GitHub) get a tap target of at least 24px without moving the line */
+.footer > div:last-child > a { padding-block: .25rem; margin-block: -.25rem; }
 .footer a:hover { text-decoration-color: var(--blue); }
 .footer-cta > a {
   transition: color .24s var(--ease), text-decoration-color .24s var(--ease), transform .26s var(--ease);
@@ -28,3 +30,9 @@
   .footer::before { transform-origin: bottom; }
   @keyframes footer-edge-in { from { scale: 1 .12; } }
 }
+
+/* Contact: a short page on a tall screen (a tablet) ends on its footer, not on a white band under it;
+   its footer has only the name line, without the rule above it. */
+body.contact-page { display: flex; flex-direction: column; min-block-size: 100vh; min-block-size: 100svh; }
+body.contact-page > main { flex: 1 0 auto; }
+.contact-page .footer > div:only-child { border-bottom: 0; padding-bottom: 0; }

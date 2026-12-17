@@ -30,9 +30,10 @@ export function primaryLink(path, label) {
   return `<a class="action" href="${escapeLink(path)}">${escapeHtml(label)}</a>`;
 }
 
+// Its accessible name starts with the word it shows (WCAG 2.5.3, label in name), then says what it does.
 export function languageLink(path, ar, showLabel = true) {
   return `<a class="language-link" href="${localized(path, !ar)}" hreflang="${ar ? 'en' : 'ar'}"
-    aria-label="${ar ? 'عرض الموقع باللغة الإنجليزية' : 'View site in Arabic'}">
+    aria-label="${showLabel ? (ar ? 'EN — ' : 'عربي — ') : ''}${ar ? 'عرض الموقع باللغة الإنجليزية' : 'View site in Arabic'}">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4">
       <circle cx="12" cy="12" r="9"/>
       <ellipse class="globe-meridian" cx="12" cy="12" rx="4" ry="9" vector-effect="non-scaling-stroke"/>
