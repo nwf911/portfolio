@@ -7,8 +7,10 @@
 // Space, the arrows, Home, End), moves one slide, eased.
 // The journey's own jumps (journey.js, holdSnap: a tap on a card, Back) stay instant: while one
 // runs, snapping waits and Lenis takes the page where the jump left it.
-import Lenis from './vendor/lenis.js';
-import Snap from './vendor/lenis-snap.js';
+// Lenis is fetched only when it is going to run, so phones and touch screens never download it.
+let library = null;
+const load = () => (library ??= Promise.all([import('./vendor/lenis.js'), import('./vendor/lenis-snap.js')])
+  .then(([{ default: Lenis }, { default: Snap }]) => ({ Lenis, Snap })));
 
 const wide = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 const journey = document.querySelector('.journey');
@@ -60,8 +62,11 @@ function onKey(event) {
   step(event.key === ' ' && event.shiftKey ? -1 : direction);
 }
 
-function start() {
+async function start() {
   if (lenis) return;
+  let Lenis, Snap;
+  try { ({ Lenis, Snap } = await load()); } catch { library = null; return; } // offline: the browser's own scrolling
+  if (lenis || !wide.matches) return; // started meanwhile, or no longer wanted
   lenis = new Lenis({
     autoRaf: true,
     lerp: 0.12,

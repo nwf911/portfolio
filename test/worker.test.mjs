@@ -409,3 +409,46 @@ test('logo files keep their own styles and still cannot run scripts', () => {
   assert.doesNotMatch(policy, /script-src/);
   assert.doesNotMatch(fetch('/experience').headers.get('Content-Security-Policy'), /unsafe-inline/);
 });
+
+test('links that show a word are named starting with it (label in name)', async () => {
+  for (const [path, brand, language] of [
+    ['/', 'NA. — Nawaf Alshehri home', null],
+    ['/contact', 'NA. — Home', 'عربي — View site in Arabic'],
+    ['/ar/contact', 'NA. — الرئيسية', 'EN — عرض الموقع باللغة الإنجليزية'],
+    ['/ar', 'NA. — نواف الشهري، الرئيسية', null],
+  ]) {
+    const page = await fetch(path).text();
+    assert.ok(page.includes(`class="brand" href="${path.startsWith('/ar') ? '/ar' : '/'}" aria-label="${brand}"`), path);
+    if (language) assert.ok(page.includes(`aria-label="${language}"`), path);
+  }
+  // the home hero's globe shows no word, so its name is only what it does
+  assert.match(await fetch('/').text(), /<div class="hero-details">[\s\S]*?aria-label="View site in Arabic"/);
+});
+
+test('the contact page ends on its footer, without a link back to itself', async () => {
+  for (const path of ['/contact', '/ar/contact']) {
+    const page = await fetch(path).text();
+    assert.match(page, /<body class="contact-page">/);
+    assert.doesNotMatch(page, /footer-cta/);
+  }
+  for (const path of ['/', '/about', '/experience', '/ar/certificates']) assert.match(await fetch(path).text(), /footer-cta|class="meet-footer|<footer/, path);
+  assert.match(await fetch('/experience').text(), /class="footer-cta"/);
+  assert.match(await fetch('/css/site.css').text(), /body\.contact-page \{ display: flex;/);
+});
+
+test('an image preload names the image as it is served, revision included', async () => {
+  const page = await fetch('/certificates').text();
+  const preloads = [...page.matchAll(/<link[^>]*as="image"[^>]*href="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(preloads.length);
+  for (const href of preloads) {
+    assert.match(href, /\?v=\d+$/);
+    assert.ok(page.includes(`src="${href}"`), href + ' is not an image on the page');
+  }
+});
+
+test('Lenis is fetched only where smooth scrolling runs', async () => {
+  const script = await fetch('/js/smooth-scroll.js').text();
+  assert.doesNotMatch(script, /^import /m);
+  assert.match(script, /import\('\.\/vendor\/lenis\.js\?v=\d+'\)/);
+  assert.doesNotMatch(await fetch('/experience').text(), /lenis/i);
+});

@@ -218,6 +218,7 @@
 .inside { padding-block: clamp(3rem,10vw,10rem) 2rem; }
 .inside + .work-section { padding-top: 2rem; }
 .kicker { font-size: .875rem; color: var(--muted); text-transform: uppercase; letter-spacing: .09em; }
+a.kicker { padding-block: .25rem; } /* a project page's way back: a tap target of at least 24px; inline, so the line does not move */
 .inside h1 { font-size: clamp(2.6rem,8vw,9rem); letter-spacing: -.08em; line-height: .95; max-width: 14ch; margin-block: 1rem; }
 .lede { font-size: clamp(1.15rem,2.35vw,2rem); line-height: 1.31; max-width: 40ch; }
 

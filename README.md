@@ -19,6 +19,7 @@ Page templates are in `templates/`; they hold markup and short interface labels 
 |---|---|
 | `templates/index.mjs` | The list of all pages (start here to add one) |
 | `templates/layout.mjs` | Head, header, menu and footer around every page |
+| `templates/release.mjs` | Staging or production build: indexing, canonical host |
 | `templates/parts.mjs` | Shared pieces: buttons, project cards, language helpers |
 | `templates/home.mjs` | Home |
 | `templates/about.mjs` | Meet me (`/about`); `templates/about-art.mjs` draws its three line drawings |
@@ -106,7 +107,7 @@ Layout (V5): on wide screens the canvas covers the screen but places each mark i
 - Type: Plus Jakarta Sans for English text and Host Grotesk Medium for big English headings, IBM Plex Sans Arabic for Arabic; all self-hosted in `public/fonts/` with their OFL licences. Use a fluid gutter and font scale, and a single-column grid at 730px and below.
 - Share navigation, footer, action styles and the project-list template. The selected navigation item uses `aria-current`.
 - Keep native links and keyboard navigation available without JavaScript. Pointer movement only applies to fine mouse pointers and respects reduced motion. Browser-supported page transitions are progressive enhancement.
-- Staging advertises `noindex, nofollow` by HTTP header and HTML metadata. The staging URL is accessible to anyone with the link.
+- Staging advertises `noindex, nofollow` by HTTP header and HTML metadata. The staging URL is accessible to anyone with the link. A production build (above) drops both on its own host only.
 
 ## Deployment and recovery
 
@@ -114,6 +115,11 @@ Staging uses the `personal-portfolio-staging` Worker. The GitHub workflow target
 
 To restore a prior staging deployment, select the previously verified Worker version in **Deployments**, roll back to it, and rerun the URL smoke checks. If it is the first deployment and no prior version exists, disable the staging Worker URL while diagnosing. Cloudflare's [rollback documentation](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) covers both the dashboard and CLI.
 
-A future production release requires approved copy and contact links, its own Worker configuration, a domain decision, and release approval. Configure its canonical URLs and sitemap when the production host is known, then switch the indexing directives for that environment.
+A build is staging (noindex) unless `PORTFOLIO_PRODUCTION_ORIGIN` names the production address (`templates/release.mjs`). A production build is indexable on that host only, every page carries its canonical link and its English, Arabic and x-default alternates, and `/sitemap.xml` lists every page (named in `robots.txt`). To release it:
+
+```sh
+PORTFOLIO_PRODUCTION_ORIGIN=https://your-domain node build.mjs
+npx wrangler deploy --env production   # the "personal-portfolio" Worker; attach the domain to it in Cloudflare
+```
 
 Repository history includes the original [Next.js template by Ali Bagheri](https://github.com/AliBagheri2079/dennis-snellenberg-portfolio).

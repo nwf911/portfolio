@@ -18,16 +18,19 @@ const timing = {
 
 if (blocks.length && window.gsap && window.SplitText && window.Flip) {
     gsap.registerPlugin(SplitText, Flip);
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const rtl = getComputedStyle(section).direction === 'rtl';
 
     Promise.all([import(rtl ? './proofread-rtl.js' : './proofread.js'), document.fonts.ready]).then(([{Proofread}]) => {
         const effects = blocks.map(block => new Proofread(block));
 
-        if (reducedMotion) {
+        // the true text at once, for reduced motion (also when it is turned on while the page is open)
+        const still = () => {
             effects.forEach(effect => effect.show());
-            return;
-        }
+            if (more) gsap.set(more, {autoAlpha: 1, scale: 1, overwrite: true});
+        };
+        if (reduceMotion.matches) return still();
+        reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) still(); });
 
         const springIn = () =>
             gsap.fromTo(
@@ -45,14 +48,14 @@ if (blocks.length && window.gsap && window.SplitText && window.Flip) {
             if (hasMore) hideMore();
 
             new IntersectionObserver(entries => {
-                if (!armed || !entries.some(entry => entry.isIntersecting)) return;
+                if (reduceMotion.matches || !armed || !entries.some(entry => entry.isIntersecting)) return;
                 armed = false;
                 effect.play();
                 if (hasMore) springIn();
             }, {rootMargin: timing.margin}).observe(block);
 
             new IntersectionObserver(entries => {
-                if (armed || entries.some(entry => entry.isIntersecting)) return;
+                if (reduceMotion.matches || armed || entries.some(entry => entry.isIntersecting)) return;
                 armed = true;
                 effect.reset();
                 if (hasMore) hideMore();

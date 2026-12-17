@@ -81,11 +81,13 @@
       strand.setAttribute('d', d);
     });
   }
-  new IntersectionObserver(([entry]) => {
-    art.classList.toggle('is-playing', entry.isIntersecting);
+  const watchArt = new IntersectionObserver(([entry]) => {
+    const playing = entry.isIntersecting && !reduceMotion.matches;
+    art.classList.toggle('is-playing', playing);
     cancelAnimationFrame(rolling);
-    if (entry.isIntersecting) rolling = requestAnimationFrame(roll);
-  }).observe(art);
+    if (playing) rolling = requestAnimationFrame(roll);
+  });
+  watchArt.observe(art);
 
   // On scroll: the page takes the tone of the section crossing the middle of the
   // screen, and the perspective statement and its paragraph fill in.
@@ -145,6 +147,7 @@
     removeEventListener('scroll', schedule);
     removeEventListener('resize', fit);
     stage.classList.remove('is-pinned');
+    watchArt.disconnect();
     cancelAnimationFrame(rolling);
     art.classList.remove('is-playing');
     body.classList.remove('meet-live');
