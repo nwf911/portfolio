@@ -198,9 +198,11 @@ function initCredentialWorld(scene) {
     event.preventDefault();
     close();
   });
-  // a resize or turn mid-transition settles at once on the right final state
+  // a resize or turn mid-transition settles at once on the right final state; a phone's address
+  // bar sliding in or out (the height alone changing) is not one, and lets the opening play on
   const settleNow = () => running.slice().forEach(animation => { try { animation.finish(); } catch { animation.cancel(); } });
-  addEventListener('resize', settleNow);
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; settleNow(); } });
   addEventListener('orientationchange', settleNow);
   // a link to a record (#cw-…) opens it in place, without animation
   const fromHash = () => {
