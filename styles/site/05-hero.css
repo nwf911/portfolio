@@ -42,6 +42,9 @@ html:has(.portrait-home)::-webkit-scrollbar { display: none; }
   grid-row: 2;
 }
 .hero-location { color: #e9eaeb; font-size: clamp(.875rem, 1.05vw, 1rem); }
+.hero-role, .hero-place { white-space: nowrap; } /* on the narrowest phones the line breaks between role and city, never inside either */
+.hero-role { color: white; font-weight: 600; }
+.hero-sep { color: #b6c0ff; }
 .hero-details .language-link {
   min-width: 44px;
   padding-inline: .35rem;
