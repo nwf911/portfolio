@@ -64,7 +64,7 @@ export function homePage(lang) {
       </section>
       <section class="wrap work-section" id="selected-work" aria-labelledby="selected"><div class="section-head" data-reveal><h2 id="selected">${t('Selected projects', 'مشاريع مختارة')}</h2><a href="${link('/experience')}#projects">${t('View all projects', 'عرض جميع المشاريع')}</a></div>${projectList(lang, 'h3', featured)}</section>
       <section class="wrap work-section" id="qualifications" aria-labelledby="qualifications-heading" data-reveal>
-        <div class="section-head"><h2 id="qualifications-heading">${t('Qualifications & learning', 'المؤهلات والتعلّم')}</h2><a href="${link('/education')}">${t('View qualifications', 'عرض المؤهلات')}</a></div>
+        <div class="section-head"><h2 id="qualifications-heading">${t('Qualifications & learning', 'المؤهلات والتعلّم')}</h2><a href="${link('/certificates')}">${t('View qualifications', 'عرض المؤهلات')}</a></div>
         <div class="profile-feature"><h3>${l(education.degree)}</h3><p>${[education.university, education.year, education.honors].map(l).join(' · ')}</p></div>
       </section>`,
   };

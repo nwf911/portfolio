@@ -516,9 +516,11 @@ async def page_parts(browser, run, base, lang, context, label):
     name = 'التعليم والمؤهلات' if lang == 'ar' else 'Education & Credentials'
     current = await page.evaluate(f"[...document.querySelectorAll('nav a[href=\"{prefix}/certificates\"]')].map(a => [a.textContent.trim(), a.getAttribute('aria-current')])")
     run.check(f'{lang} {label}: the menu names the page {name} and marks it', current and all(t == name for t, _ in current) and any(c == 'page' for _, c in current), current)
-    for route in ('/education', '/courses', '/certificates'):
-        response = await page.request.get(base + prefix + route)
-        run.check(f'{lang} {label}: {prefix}{route} answers', response.status == 200, response.status)
+    response = await page.request.get(base + prefix + '/certificates')
+    run.check(f'{lang} {label}: {prefix}/certificates answers', response.status == 200, response.status)
+    for route in ('/education', '/courses'):
+        response = await page.request.get(base + prefix + route, max_redirects=0)
+        run.check(f'{lang} {label}: {prefix}{route} redirects to {prefix}/certificates', response.status == 301 and response.headers.get('location') == prefix + '/certificates', [response.status, response.headers.get('location')])
     await ctx.close()
 
 

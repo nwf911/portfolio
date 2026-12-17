@@ -1,7 +1,6 @@
 // Small building blocks shared by several pages.
 import { contactLinks } from '../content/site.mjs';
 import { projects } from '../content/projects.mjs';
-import { courses } from '../content/qualifications.mjs';
 
 // Content text is { en, ar } or a plain string used for both languages.
 export const localize = (text, ar) => text == null || typeof text === 'string' ? text : ar ? text.ar : text.en;
@@ -49,24 +48,6 @@ export function contactActions({ l }) {
   <div class="contact-secondary">
     ${contactLinks.secondary.map(({href, label}) => `<a href="${escapeLink(href)}">${escapeHtml(l(label))}</a>`).join('')}
   </div>`;
-}
-
-// Page heading used by Experience, Qualifications, Certificates and Courses.
-export function profileHeading({ l }, { title, lede }) {
-  return `<section class="wrap inside"><h1>${l(title)}<span class="period">.</span></h1><p class="lede">${l(lede)}</p></section>`;
-}
-
-export function profileItems({ l }, items) {
-  return items.map(({title, detail}) =>
-    `<div class="profile-feature"><h3>${l(title)}</h3><p>${l(detail)}</p></div>`).join('');
-}
-
-// "Training & course certificates" list (Qualifications and Courses pages).
-export function courseSection(lang) {
-  return `<section class="wrap profile-detail" id="courses" aria-labelledby="courses-heading">
-  <div class="section-head"><h2 id="courses-heading">${lang.t('Training & course certificates', 'التدريب وشهادات الدورات')}</h2></div>
-  ${profileItems(lang, courses)}
-</section>`;
 }
 
 // ---- Projects ----

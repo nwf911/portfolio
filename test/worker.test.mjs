@@ -10,7 +10,8 @@ const fetch = (path, method = 'GET') => worker.fetch(new Request('https://exampl
 for (const [path, expected] of [
   ['/', 'Nawaf'],
   ['/about', 'About Nawaf'],
-  ['/work', 'Selected work'],
+  ['/experience', 'Experience & Projects'],
+  ['/certificates', 'Education & Credentials'],
   ['/work/wordloop', 'WordLoop'],
   ['/work/athar', 'Athar'],
   ['/contact', 'Let’s talk'],
@@ -59,7 +60,7 @@ test('missing paths return a real 404 and home link', async () => {
 });
 
 test('only navigation methods are accepted, with trailing slash support', () => {
-  assert.equal(fetch('/work/').status, 200);
+  assert.equal(fetch('/work/athar/').status, 200);
   const response = fetch('/', 'POST');
   assert.equal(response.status, 405);
   assert.equal(response.headers.get('Allow'), 'GET, HEAD');
@@ -122,11 +123,30 @@ test('retired hero photos are no longer served', () => {
   }
 });
 
+test('retired pages redirect permanently to the pages that replaced them, in both languages', async () => {
+  for (const [route, target] of [['/work', '/experience#projects'], ['/education', '/certificates'], ['/courses', '/certificates']]) {
+    for (const prefix of ['', '/ar']) {
+      for (const path of [prefix + route, prefix + route + '/']) {
+        const response = fetch(path);
+        assert.equal(response.status, 301, path);
+        assert.equal(response.headers.get('Location'), prefix + target, path);
+        assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow', path);
+      }
+      assert.equal(fetch(prefix + route, 'HEAD').status, 301);
+    }
+    assert.ok(!Object.hasOwn(pages, route) && !Object.hasOwn(pages, '/ar' + route), route + ' is no longer built');
+  }
+  // no page links to a retired address any more
+  for (const path of Object.keys(pages)) {
+    const html = await fetch(path).text();
+    assert.doesNotMatch(html, /href="(?:\/ar)?\/(?:work|education|courses)["#?]/, path);
+  }
+});
+
 test('profile sections and the corresponding Arabic pages are served', async () => {
   for (const [route, english, arabic] of [
     ['/experience', 'Experience & Projects', 'الخبرات والمشاريع'],
-    ['/education', 'Qualifications', 'المؤهلات'],
-    ['/courses', 'Courses', 'الدورات'],
+    ['/certificates', 'Education & Credentials', 'التعليم والمؤهلات'],
     ['/work/athar', 'Athar', 'أثر'],
   ]) {
     const en = fetch(route);
