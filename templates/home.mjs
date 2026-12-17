@@ -27,7 +27,7 @@ export function homePage(lang) {
           </div>
         </div>
         <div class="hero-details">
-          <p class="hero-location">${l(person.location)}</p>
+          <p class="hero-location"><span class="hero-role">${l(person.role)}</span><span class="hero-sep" aria-hidden="true"> ·</span> <span class="hero-place">${l(person.location)}</span></p>
           ${languageLink('/', ar, false)}
         </div>
       </section>
