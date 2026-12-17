@@ -88,6 +88,9 @@ export function KKUWorld(props: KKUWorldProps) {
     const $$ = <T extends Element>(selector: string) => [...root.querySelectorAll<T>(selector)];
     let scrubs: Scrub[] = [], reveals: Reveal[] = [], made: Animation[] = [];
     let frame = 0, last = 0, mode: 'flow' | 'still' = 'still';
+    // what was already revealed when the scene is rebuilt (a phone turned, the screen resized)
+    // stays revealed, instead of playing in again
+    let shown = new Set<Element>();
     // the GPA counts up once per visit (not again on scrolling back, a resize or a rebuild)
     const figure = $('.kku-gpa-value');
     let counted = false, countStart = 0;
@@ -119,7 +122,9 @@ export function KKUWorld(props: KKUWorldProps) {
     function reveal(trigger: Element | null, items: Array<[Element | null, Keyframe[], number?]>, duration = REVEAL.line, first?: Reveal['first']) {
       if (!trigger) return;
       const animations = items.map(([target, keyframes, delay = 0]) => animate(target, keyframes, { duration, delay, easing: REVEAL.ease })).filter(Boolean) as Animation[];
-      reveals.push({ trigger, animations, on: null, top: 0, first });
+      const entry: Reveal = { trigger, animations, on: null, top: 0, first };
+      if (shown.has(trigger)) { for (const a of animations) a.finish(); entry.on = true; }
+      reveals.push(entry);
     }
     const rise = (y: number): Keyframe[] => [
       { clipPath: 'inset(100% -6% -40% -6%)', transform: `translateY(${y}px)`, opacity: 0 },
@@ -161,6 +166,7 @@ export function KKUWorld(props: KKUWorldProps) {
     function teardown() {
       cancelAnimationFrame(frame); frame = 0; last = 0;
       if (countStart) showGpa();
+      shown = new Set(reveals.filter(r => r.on).map(r => r.trigger));
       for (const a of made) a.cancel();
       made = []; scrubs = []; reveals = [];
     }
