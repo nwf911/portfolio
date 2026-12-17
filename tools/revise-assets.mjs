@@ -21,6 +21,10 @@ export function reviseAssets(records) {
   }
 
   function html(body, route) {
+    // an image preload (React adds one for an <img> it renders) must name the same address as the
+    // image itself, revision included, or the browser fetches the file twice and the preload is wasted
+    body = body.replace(/<link\b[^>]*\bas=(["'])image\1[^>]*>/g, tag =>
+      tag.replace(/(\shref=)(["'])([^"'\s]+)\2/, (_, name, quote, value) => name + quote + revise(value, route) + quote));
     return body.replace(/(\s)(href|src|data-standing|data-seated)=(["'])([^"'\s]+)\3/g,
       (_, space, name, quote, value) => space + name + '=' + quote + revise(value, route, name === 'href') + quote);
   }
