@@ -134,16 +134,22 @@ let ratio = 1, slow = 0, lastTime = 0;
 const chapters = root ? [...root.querySelectorAll('.journey-chapter')] : [];
 const navLinks = root ? [...root.querySelectorAll('.journey-nav [data-to]')] : [];
 
+// Starts compiling a program; `finish` checks it and reads its uniforms once the driver is done.
 function program(vertex, pixel) {
-  const made = gl.createProgram();
+  const made = gl.createProgram(), shaders = [];
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, pixel]]) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source); gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
-    gl.attachShader(made, shader);
+    gl.attachShader(made, shader); shaders.push(shader);
   }
   gl.linkProgram(made);
-  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made));
+  return { made, shaders };
+}
+function finish({ made, shaders }) {
+  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) {
+    const broken = shaders.find(shader => !gl.getShaderParameter(shader, gl.COMPILE_STATUS));
+    throw new Error(broken ? gl.getShaderInfoLog(broken) : gl.getProgramInfoLog(made));
+  }
   return { made, view: gl.getUniformLocation(made, 'view'), shift: gl.getUniformLocation(made, 'shift'), pixel: gl.getUniformLocation(made, 'pixel') };
 }
 
@@ -166,10 +172,22 @@ function instanced(corners, layout) {
   return { array, buffer };
 }
 
-function setUp() {
+// The context, then both programs compiled side by side: where the driver compiles in the background
+// (KHR_parallel_shader_compile) the page is given back until it is done, instead of waiting on the
+// first status asked for (on a phone without a fast GPU, most of a second in one task).
+async function setUp() {
   gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return false;
-  programs = { fragment: program(fragmentVertex, fragmentPixel), line: program(lineVertex, linePixel) };
+  await pause();
+  if (gl.isContextLost()) return false;
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  const started = { fragment: program(fragmentVertex, fragmentPixel), line: program(lineVertex, linePixel) };
+  if (parallel) {
+    const done = () => Object.values(started).every(({ made }) => gl.getProgramParameter(made, parallel.COMPLETION_STATUS_KHR));
+    for (let waited = 0; !done() && waited < 400 && !gl.isContextLost(); waited++) await new Promise(next => setTimeout(next, 8));
+  }
+  if (gl.isContextLost()) return false;
+  programs = { fragment: finish(started.fragment), line: finish(started.line) };
   buffers = {
     fragment: instanced([-1, -1, 1, -1, -1, 1, 1, 1], [[1, 3], [2, 3], [3, 3], [4, 4], [5, 3]]),
     line: instanced([0, -1, 1, -1, 0, 1, 1, 1], [[1, 3], [2, 3], [3, 4]]),
@@ -925,15 +943,31 @@ function swap(change, elsewhere = () => root.scrollIntoView({ behavior: 'instant
 }
 
 // The scene is built only when the journey is near the screen.
+// Built in steps, giving the page back to the browser between them (the shaders, each logo
+// read, each logo's places, then the first layout): done in one go it held a phone's main
+// thread for most of a second, so the first tap or scroll on the page went unanswered.
+// The scene is not `ready` until the last step, so nothing draws a half-built scene.
+const pause = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise(done => setTimeout(done, 0)));
+let building = null;
 function build() {
   if (ready) return;
-  try { ready = setUp(); } catch { ready = false; }
-  if (!ready) { if (modeButton) modeButton.hidden = true; return still(); }
-  for (const [name, element] of Object.entries(reveals)) {
-    if (element.complete) read(name);
-    else element.addEventListener('load', () => { read(name); layout(); }, { once: true });
-  }
-  layout();
+  building ??= (async () => {
+    let made = false;
+    try { made = await setUp(); } catch { made = false; }
+    if (!made) { building = null; if (modeButton) modeButton.hidden = true; return still(); }
+    const most = (() => { const { cols, rows } = grid(compactScreen.matches); return cols * rows; })();
+    for (const [name, element] of Object.entries(reveals)) {
+      if (!element.complete) { element.addEventListener('load', () => { read(name); layout(); }, { once: true }); continue; }
+      await pause(); read(name);
+      // its places on the emblem, for this screen's grid (arrange() finds them cached)
+      if (marks[name]) { await pause(); cellsOf(marks[name], Math.min(most, marks[name].most || most)); }
+    }
+    await pause();
+    building = null;
+    if (gl.isContextLost()) return; // lost on the way: it builds again when the context returns
+    ready = true;
+    layout();
+  })();
 }
 
 if (root && canvas && 'WebGL2RenderingContext' in window) {
@@ -948,15 +982,30 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   }
   if (!reduceMotion.matches && !wantsStill()) move(); else still();
   // a link straight to a chapter opens on it at rest
-  const linked = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
+  // Coming Back to the page (without the browser's page cache) goes back to where the reader left
+  // it, not to the chapter in the address (the last chapter link used: the reader may have read on
+  // to Projects since). Where that was is kept in the history entry on leaving: in Projects (and how
+  // far into it), or a chapter. The browsers' own restoring cannot be left to: the chapters take
+  // their height only after it, and Safari's snapping then pulls the page to the nearest chapter.
+  const returning = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward';
+  const left = returning ? history.state?.journeyLeft : null;
+  addEventListener('pagehide', () => {
+    if (!live) return;
+    const intoWork = work ? scrollY - (work.getBoundingClientRect().top + scrollY) : -1;
+    const at = work && intoWork >= -innerHeight / 2 ? { work: Math.max(0, intoWork) } : { chapter: chosen(scrollY) - 1 };
+    try { history.replaceState({ ...history.state, journeyLeft: at }, ''); } catch { /* the place just won't be kept */ }
+  });
+  const linked = returning ? (left?.chapter ?? -1) : chapters.findIndex(chapter => '#' + chapter.id === location.hash);
   if (live && linked >= 0) addEventListener('load', () => jump(stops[linked] + 2), { once: true });
-  // a link straight to Projects (each project page's "Selected work"): the browser jumps to it
-  // before the chapters take their full height, and Firefox then leaves the page a screen short,
-  // on the last chapter, and does not follow the smaller changes after it either (nor does a glide
-  // aimed at the old place, on wide screens with smooth scrolling). Projects is held at the top while
-  // the page above it settles and any scroll in flight ends, until the reader moves or a few seconds pass.
-  else if (live && work && location.hash === '#' + work.id) {
-    const toWork = () => { const top = work.getBoundingClientRect().top; if (Math.abs(top) > 1) jump(top + scrollY); };
+  // a link straight to Projects (each project page's "Selected work"), or Back to a place in it: the
+  // browser jumps there before the chapters take their full height, and Firefox then leaves the page
+  // a screen short, on the last chapter, and does not follow the smaller changes after it either (nor
+  // does a glide aimed at the old place, on wide screens with smooth scrolling). The place in Projects
+  // is held while the page above it settles and any scroll in flight ends, until the reader moves or a
+  // few seconds pass.
+  else if (live && work && (returning ? left?.work !== undefined : location.hash === '#' + work.id)) {
+    const into = returning ? left.work : 0;
+    const toWork = () => { const top = work.getBoundingClientRect().top + into; if (Math.abs(top) > 1) jump(top + scrollY); };
     const watch = 'ResizeObserver' in window ? new ResizeObserver(() => requestAnimationFrame(toWork)) : null;
     const letGo = () => {
       watch?.disconnect();
@@ -1087,9 +1136,11 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); ready = false; swap(still); });
   canvas.addEventListener('webglcontextrestored', () => { if (!reduceMotion.matches && !wantsStill()) swap(() => { move(); build(); }); });
 
-  // keyboard focus landing in a chapter whose text is not on screen brings that chapter in
+  // keyboard focus landing in a chapter whose text is not on screen brings that chapter in (not
+  // the focus a chapter link moves to its heading: that link is already on its way there, smoothly)
+  let ownFocus = false;
   chapters.forEach((chapter, k) => chapter.addEventListener('focusin', () => {
-    if (live && chosen(scrollY) !== k + 1 && stops[k] !== undefined) jump(stops[k] + 2);
+    if (live && !ownFocus && chosen(scrollY) !== k + 1 && stops[k] !== undefined) jump(stops[k] + 2);
   }));
   // the bar's height decides how much of a long text fits above it
   if ('ResizeObserver' in window) new ResizeObserver(layout).observe(root.querySelector('.journey-nav'));
@@ -1118,7 +1169,9 @@ if (root && canvas && 'WebGL2RenderingContext' in window) {
       jump(stops[k] + 2, true);
       if (ready) settleOn(k + 1);
     } else scrollTo({ top: stops[k] + 2, behavior: 'smooth' });
+    ownFocus = true;
     chapters[k].querySelector('h2').focus({ preventScroll: true });
+    ownFocus = false;
     history.replaceState(history.state, '', '#' + chapters[k].id);
   }));
   root.querySelector('.journey-projects')?.addEventListener('click', event => {
