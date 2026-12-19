@@ -7,8 +7,12 @@ function responseBody(record) {
   return record[1];
 }
 
+// Cloudflare Web Analytics: the edge injects its beacon on the live domain, loaded from
+// static.cloudflareinsights.com and reporting to /cdn-cgi/rum or cloudflareinsights.com.
+const analytics = { script: 'https://static.cloudflareinsights.com', report: "'self' https://cloudflareinsights.com" };
+
 const securityHeaders = {
-  'Content-Security-Policy': `default-src 'none'; script-src 'self'${inlineScripts ? ' ' + inlineScripts : ''}; style-src 'self'${inlineStyles ? ' ' + inlineStyles : ''}; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`,
+  'Content-Security-Policy': `default-src 'none'; script-src 'self' ${analytics.script}${inlineScripts ? ' ' + inlineScripts : ''}; connect-src ${analytics.report}; style-src 'self'${inlineStyles ? ' ' + inlineStyles : ''}; font-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
