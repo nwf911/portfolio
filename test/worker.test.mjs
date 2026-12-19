@@ -26,6 +26,8 @@ for (const [path, expected] of [
     assert.equal(document.match(/<h1(?:\s[^>]*)?>/g)?.length, 1);
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
     assert.match(response.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/);
+    assert.match(response.headers.get('Content-Security-Policy'), /script-src 'self' https:\/\/static\.cloudflareinsights\.com[ ;]/);
+    assert.match(response.headers.get('Content-Security-Policy'), /connect-src 'self' https:\/\/cloudflareinsights\.com;/);
     assert.equal(fetch(path, 'HEAD').body, null);
   });
 }
