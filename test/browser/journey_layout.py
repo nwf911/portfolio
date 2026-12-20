@@ -219,6 +219,8 @@ async def bar(browser, run):
     # the menu opens and closes over the journey
     context, page = await run.open(browser, '/experience', 390, 844)
     await to_chapter(page, 'moe', True)
+    # down the page the navigation is docked as a circle: it opens into the bar, which holds the menu
+    await page.click('.nav-island-dock'); await page.wait_for_timeout(600)
     await page.click('.menu-toggle'); await page.wait_for_timeout(500)
     opened = await page.evaluate("document.querySelector('#site-menu').open")
     await page.keyboard.press('Escape'); await page.wait_for_timeout(700)

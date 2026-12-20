@@ -111,6 +111,7 @@ ${release.indexable ? '' : `  <meta name="robots" content="noindex, nofollow">
   <a href="#main" class="skip">${t('Skip to content','انتقل إلى المحتوى')}</a>
   <header class="masthead">
     <div class="nav-island" data-nav-island data-state="compact">
+      <button class="nav-island-dock" type="button" aria-expanded="false" hidden>${icon('menu', 'nav-island-icon')}<span class="menu-toggle-label">${t('Navigation','التنقل')}</span></button>
       <a class="brand" href="${link('/')}" aria-label="${home ? t(`NA. — ${name} home`, `NA. — ${name}، الرئيسية`) : t('NA. — Home', 'NA. — الرئيسية')}">NA<span>.</span></a>
       <nav class="nav-island-links" aria-label="${t('Main navigation','التنقل الرئيسي')}">${islandNav}</nav>${home ? '' : `
       <div class="nav-island-language">${languageSwitch}</div>`}

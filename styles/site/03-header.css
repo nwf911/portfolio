@@ -32,7 +32,7 @@
   align-items: center;
   gap: .15rem;
   max-inline-size: calc(100vw - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right));
-  padding: .3rem;
+  padding: var(--island-pad, .3rem);
   border: 1px solid rgb(255 255 255 / .09);
   border-radius: 999px;
   /* phones and touch screens: nearly opaque, no blur. A backdrop blur there cost Lighthouse's
@@ -138,11 +138,48 @@
   .nav-island-language { display: none; }
 }
 @media (max-width: 380px) {
-  .nav-island { --island-item: 38px; gap: 0; padding: .2rem; }
+  .nav-island { --island-item: 38px; --island-pad: .2rem; gap: 0; }
   .nav-island-links { gap: 0; }
   .nav-island .brand { padding-inline: .5rem .55rem; font-size: 1.15rem; }
   .nav-island-link { padding-inline: 9px; }
 }
+
+/* ---- Docked: once the page scrolls, the island rolls to where reading starts (left in English,
+   right in Arabic) as a circle; pressed, it opens back into the bar there. The top of the page
+   brings it back to the centre. public/js/site.js sets data-dock ("closed" or "open").
+   During a move (.is-morphing) it already stands where it ends up, as wide as the move's widest
+   moment; site.js draws each moment with transform and clip-path only (no layout shift), and the
+   circle's icon rides along at its start, out of the flow. ---- */
+.nav-island-dock { display: none; }
+.nav-island[data-dock] {
+  inset-inline-start: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
+  translate: none;
+}
+.nav-island[data-dock="closed"]:not(.is-morphing) > :not(.nav-island-dock) { display: none; }
+.nav-island[data-dock="closed"] .nav-island-dock,
+.nav-island.is-morphing .nav-island-dock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--island-item);
+  block-size: var(--island-item);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--island-ink);
+  cursor: pointer;
+}
+.nav-island-dock:hover { background: rgb(255 255 255 / .09); color: white; }
+.nav-island.is-morphing { inline-size: var(--morph-width); max-inline-size: none; }
+.nav-island.is-morphing .nav-island-dock {
+  position: absolute;
+  inset-block-start: calc(50% - var(--island-item) / 2);
+  inset-inline-start: var(--island-pad, .3rem);
+  z-index: 1;
+  pointer-events: none;
+}
+.nav-island.is-morphing > :not(.nav-island-dock) { flex: none; }
 
 /* ---- Round buttons the site shares (the language globe, the menu's close button) ---- */
 .menu-toggle, .menu-close, .language-link {

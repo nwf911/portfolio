@@ -53,12 +53,12 @@ test('a production build lists every page in its sitemap, named in robots.txt', 
 
 test('the staging build stays out of search', async () => {
   for (const path of ['/', '/ar/experience', '/work/athar']) {
-    const response = get(staging, 'https://personal-portfolio-staging.nf24-wordloop.workers.dev' + path);
+    const response = get(staging, 'https://personal-portfolio-staging.nwf911.workers.dev' + path);
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow', path);
     assert.match(await response.text(), /<meta name="robots" content="noindex, nofollow">/, path);
   }
-  assert.equal(get(staging, 'https://personal-portfolio-staging.nf24-wordloop.workers.dev/sitemap.xml').status, 404);
-  assert.doesNotMatch(await get(staging, 'https://personal-portfolio-staging.nf24-wordloop.workers.dev/robots.txt').text(), /Sitemap/);
+  assert.equal(get(staging, 'https://personal-portfolio-staging.nwf911.workers.dev/sitemap.xml').status, 404);
+  assert.doesNotMatch(await get(staging, 'https://personal-portfolio-staging.nwf911.workers.dev/robots.txt').text(), /Sitemap/);
 });
 
 test('a production address must be a plain https origin', () => {

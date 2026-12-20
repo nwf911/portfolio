@@ -154,7 +154,12 @@ if (island) {
       return sum + child.getBoundingClientRect().width + number(own.marginLeft) + number(own.marginRight);
     }, number(style.columnGap) * (parts.length - 1) + number(style.paddingLeft) + number(style.paddingRight) + number(style.borderLeftWidth) + number(style.borderRightWidth));
     const extra = labels.reduce((sum, label) => sum + natural(label) - label.getBoundingClientRect().width, 0);
-    return content + extra <= document.documentElement.clientWidth - 16;
+    const width = document.documentElement.clientWidth;
+    if (!island.dataset.dock) return content + extra <= width - 16;
+    // docked, it grows from where reading starts: room is what lies beyond that edge
+    const box = island.getBoundingClientRect();
+    const edge = getComputedStyle(island).direction === 'rtl' ? width - box.right : box.left;
+    return content + extra <= width - edge - 8;
   }
 
   function animateTo(next, instant) {
@@ -181,7 +186,7 @@ if (island) {
 
   function open() {
     clearTimeout(closeTimer);
-    if (expanded || dismissed || !fits()) return;
+    if (expanded || dismissed || island.dataset.dock === 'closed' || !fits()) return;
     expanded = true;
     animateTo(true);
   }
@@ -211,12 +216,19 @@ if (island) {
     keyboard = false;
     dismissed = false;
     if (!(opensOnHover.matches && island.matches(':hover'))) close();
+    // the menu dialog is the bar's own: opening it does not fold the bar
+    if (island.dataset.dock === 'open' && !menu.contains(event.relatedTarget)) fold(false);
   });
   island.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && expanded) {
+    if (event.key === 'Escape' && (expanded || island.dataset.dock === 'open')) {
       event.stopPropagation();
-      dismissed = true;
-      close();
+      if (island.dataset.dock === 'open') {
+        close(true);
+        fold(true);
+      } else {
+        dismissed = true;
+        close();
+      }
     } else if (event.key === 'Tab' || event.key.startsWith('Arrow')) {
       dismissed = false; // still moving through it: never shut under the keyboard
       // after the focus has moved: open only if it is still inside
@@ -224,14 +236,178 @@ if (island) {
     }
   });
   document.addEventListener('pointerdown', event => {
-    if (island.contains(event.target)) return;
+    if (island.contains(event.target) || menu.contains(event.target)) return;
     keyboard = false;
     close();
+    fold(false);
   });
+
+  // ---- Docked: past the top of the page the bar rolls to where reading starts as a circle;
+  // pressed, it opens back into the bar there; the top of the page brings it back to the centre.
+  const dock = island.querySelector('.nav-island-dock');
+  const dockIcon = dock.firstElementChild;
+  const brand = island.querySelector('.brand');
+  const rest = () => [...island.children].filter(child => child !== dock);
+  const dockAt = 96, undockAt = 24; // apart, so resting near the edge does not flicker
+  const roll = { dock: 720, undock: 720 };
+  const rolling = 'cubic-bezier(.45, 0, .2, 1)';
+  let moving = [];
+  let foldedAt = 0;
+
+  // Move the island from where it is now to where `change` puts it, through `via` (a waypoint: the
+  // circle at the bar's centre). Only transform and clip-path move, so the page never counts a layout
+  // shift: the island takes its new place at once, as wide as the widest moment of the move (its
+  // start edge where it ends up), and is drawn back where it was, clipped to the width of each moment.
+  // Starts from the frame on screen, so a move that interrupts another carries on from there.
+  function stop() {
+    for (const animation of moving) animation.cancel();
+    moving = [];
+    island.classList.remove('is-morphing');
+    island.style.removeProperty('--morph-width');
+  }
+  // What is on screen: the island's box, less what a move in progress clips from it.
+  function seen() {
+    const box = island.getBoundingClientRect();
+    if (!island.classList.contains('is-morphing')) return box;
+    // inset(top right bottom left round …), its sides written short as in margin
+    const sides = (getComputedStyle(island).clipPath.split('round')[0].match(/-?[\d.]+/g) || []).map(Number);
+    const right = sides[1] ?? sides[0] ?? 0, left = sides[3] ?? right;
+    return { left: box.left + left, right: box.right - right, width: box.width - left - right, height: box.height };
+  }
+  function move(change, { from = seen(), duration, easing = settle, via, icon, parts }) {
+    stop();
+    change();
+    if (reduceMotion.matches) return;
+    const to = island.getBoundingClientRect();
+    if (Math.abs(to.left - from.left) < .5 && Math.abs(to.width - from.width) < .5) return;
+    const widest = Math.max(from.width, to.width, via ? via.width : 0);
+    island.style.setProperty('--morph-width', widest + 'px');
+    island.classList.add('is-morphing');
+    const box = island.getBoundingClientRect(), end = rtl();
+    // a moment of the move: the box `at` (left, width), drawn from the island's start edge
+    const draw = at => ({
+      transform: `translateX(${end ? at.left + at.width - box.right : at.left - box.left}px)`,
+      clipPath: end ? `inset(0 0 0 ${widest - at.width}px round 999px)` : `inset(0 ${widest - at.width}px 0 0 round 999px)`,
+    });
+    // with a waypoint each stage eases on its own, so the roll starts from rest, not mid-stride
+    const frames = [{ ...draw(from), easing: via ? settle : 'linear' }];
+    if (via) frames.push({ offset: via.at, ...draw(via), easing: rolling });
+    frames.push(draw(to));
+    // held at its end until the clean-up below, so the last frame never shows the envelope
+    moving.push(island.animate(frames, { duration, easing: via ? 'linear' : easing, fill: 'forwards' }));
+    if (icon) moving.push(dockIcon.animate(icon, { duration, fill: 'both' }));
+    if (parts) for (const part of rest()) moving.push(part.animate(parts, { duration, fill: 'both' }));
+    const mine = moving;
+    Promise.allSettled(mine.map(animation => animation.finished)).then(() => {
+      if (moving === mine) stop();
+    });
+  }
+
+  const rtl = () => getComputedStyle(island).direction === 'rtl';
+  const circleAt = (box, d) => ({ left: box.left + box.width / 2 - d / 2, width: d });
+
+  function setDocked(next, instant = false) {
+    if (Boolean(island.dataset.dock) === next) return;
+    close(true);
+    const keepFocus = island.contains(document.activeElement);
+    const from = seen();
+    const d = from.height; // the circle: as wide as the bar is tall
+    // a full turn as it rolls: towards the start when docking, back when undocking
+    const turn = (next ? 1 : -1) * (rtl() ? -1 : 1) * 360 + 'deg';
+    const apply = () => {
+      if (next) island.dataset.dock = 'closed';
+      else delete island.dataset.dock;
+      dock.setAttribute('aria-expanded', 'false');
+    };
+    if (instant) {
+      stop();
+      apply();
+    } else if (next) {
+      // shrink to a circle where it stands, then roll to the start
+      move(apply, {
+        from,
+        duration: roll.dock,
+        via: { at: .38, ...circleAt(from, d) },
+        icon: [{ opacity: 0, rotate: turn }, { offset: .2, opacity: 0, rotate: turn }, { offset: .38, opacity: 1, rotate: turn, easing: rolling }, { opacity: 1, rotate: '0deg' }],
+        parts: [{ opacity: 1 }, { offset: .2, opacity: 0 }, { opacity: 0 }],
+      });
+    } else {
+      // roll back to the centre, then open into the bar
+      stop();
+      apply();
+      const target = island.getBoundingClientRect();
+      island.dataset.dock = 'closed';
+      move(apply, {
+        from,
+        duration: roll.undock,
+        via: { at: .55, ...circleAt(target, d) },
+        icon: [{ opacity: 1, rotate: turn, easing: settle }, { offset: .55, opacity: 1, rotate: '0deg' }, { offset: .7, opacity: 0, rotate: '0deg' }, { opacity: 0, rotate: '0deg' }],
+        parts: [{ opacity: 0 }, { offset: .6, opacity: 0 }, { opacity: 1 }],
+      });
+    }
+    if (keepFocus) (next ? dock : brand).focus({ preventScroll: true });
+  }
+
+  // Docked: open the circle into the bar where it stands, or fold the bar back into the circle.
+  function unfold() {
+    if (island.dataset.dock !== 'closed') return;
+    foldedAt = scrollY;
+    // the focus moves into the bar before the circle's button goes away, so it is never lost
+    move(() => {
+      island.dataset.dock = 'open';
+      dock.setAttribute('aria-expanded', 'true');
+      brand.focus({ preventScroll: true });
+    }, {
+      duration: timing.open, easing: spring,
+      icon: [{ opacity: 1, rotate: '0deg' }, { offset: .35, opacity: 0, rotate: '90deg' }, { opacity: 0, rotate: '90deg' }],
+      parts: [{ opacity: 0 }, { offset: .25, opacity: 0 }, { opacity: 1 }],
+    });
+  }
+
+  function fold(focusCircle) {
+    if (island.dataset.dock !== 'open') return;
+    close(true);
+    const hadFocus = island.contains(document.activeElement);
+    move(() => {
+      island.dataset.dock = 'closed';
+      dock.setAttribute('aria-expanded', 'false');
+    }, {
+      duration: timing.close,
+      icon: [{ opacity: 0, rotate: '90deg' }, { offset: .3, opacity: 0, rotate: '90deg' }, { opacity: 1, rotate: '0deg' }],
+      parts: [{ opacity: 1 }, { offset: .35, opacity: 0 }, { opacity: 0 }],
+    });
+    if (focusCircle || hadFocus) dock.focus({ preventScroll: true });
+  }
+
+  dock.hidden = false;
+  dock.addEventListener('click', unfold);
+  reduceMotion.addEventListener('change', () => {
+    if (reduceMotion.matches) stop();
+  });
+
+  let scrollQueued = false;
+  function followScroll(instant = false) {
+    scrollQueued = false;
+    const y = scrollY;
+    if (!island.dataset.dock && y > dockAt) setDocked(true, instant);
+    else if (island.dataset.dock && y < undockAt) setDocked(false, instant);
+    else if (island.dataset.dock === 'open' && Math.abs(y - foldedAt) > 64 &&
+      !island.contains(document.activeElement) && !menu.open) fold(false);
+  }
+  window.addEventListener('scroll', () => {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => followScroll());
+  }, { passive: true });
+  followScroll(true); // a page restored part-way down starts docked, without a move
+  window.addEventListener('pageshow', event => { if (event.persisted) followScroll(true); });
   const reset = () => { keyboard = false; dismissed = false; close(true); };
   opensOnHover.addEventListener('change', reset);
   window.addEventListener('resize', () => { if (expanded && !fits()) close(true); });
-  window.addEventListener('pagehide', reset);
+  window.addEventListener('pagehide', () => {
+    stop();
+    reset();
+  });
 }
 menu.querySelector('.menu-close').addEventListener('click', closeMenu);
 if (document.body.classList.contains('portrait-home')) {
