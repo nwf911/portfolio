@@ -16,7 +16,10 @@
   small        320 px and up: nothing clipped, nothing sideways, targets large enough
   resize/zoom  shrinking the window or zooming in drops the in-place labels for the menu
   history      back and forward land compact with the right page marked
-  scroll       the island stays put while the page scrolls under it
+  dock         past the top it shrinks to a circle and rolls to where reading starts (left in English,
+               right in Arabic) and stays there; pressed (or Enter) it opens into the bar in place,
+               a press outside or Escape folds it back; the top of the page brings it back centred;
+               the roll is continuous, reduced motion docks at once
   language     the island's language link switches and keeps the reading position
   shifts       no layout shift while a page loads
   errors       no script errors anywhere
@@ -87,7 +90,7 @@ ISLAND = r"""() => {
   const shown = el => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && el.getClientRects().length > 0; };
   const toggle = island.querySelector('.menu-toggle'), language = island.querySelector('.nav-island-language');
   return {
-    state: island.dataset.state, l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height,
+    state: island.dataset.state, dock: island.dataset.dock || '', l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height,
     centre: r.left + r.width / 2, vw: document.documentElement.clientWidth, vh: innerHeight,
     opacity: +getComputedStyle(island).opacity, position: getComputedStyle(island).position,
     labels: labels.map(l => l.getBoundingClientRect().width), natural: labels.map(l => l.firstElementChild.getBoundingClientRect().width),
@@ -100,6 +103,9 @@ ISLAND = r"""() => {
     toggle: shown(toggle), language: !!language && shown(language),
     animations: island.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length,
     focus: island.contains(document.activeElement) ? document.activeElement.className || document.activeElement.tagName : null,
+    expandedAttr: island.querySelector('.nav-island-dock').getAttribute('aria-expanded'),
+    gutter: parseFloat(getComputedStyle(island).insetInlineStart),
+    visible: [...island.children].filter(shown).map(e => e.className),
     overflow: document.documentElement.scrollWidth - innerWidth,
     oldHeader: !!document.querySelector('.masthead-links, .masthead-actions, .brand-home-label'),
     masthead: document.querySelector('.masthead').getBoundingClientRect().height,
@@ -113,7 +119,11 @@ SAMPLE = r"""async ms => {
   const icons = [...island.querySelectorAll('.nav-island-link .nav-island-icon')];
   const frames = [], start = performance.now();
   await new Promise(done => { const step = now => {
-    const r = island.getBoundingClientRect();
+    // what is on screen: a move draws the island clipped (clip-path inset, top right bottom left)
+    const b = island.getBoundingClientRect(), clip = getComputedStyle(island).clipPath;
+    const sides = clip.startsWith('inset') ? (clip.split('round')[0].match(/-?[\d.]+/g) || []).map(Number) : [];
+    const right = sides[1] ?? sides[0] ?? 0, left = sides[3] ?? right;
+    const r = { left: b.left + left, width: b.width - left - right };
     frames.push({ t: now - start, centre: r.left + r.width / 2, w: r.width,
       labels: labels.map(l => l.getBoundingClientRect().width),
       icons: icons.map(i => { const b = i.getBoundingClientRect(); return [b.width, b.height]; }),
@@ -134,7 +144,11 @@ SHIFTS = r"""() => new Promise(done => {
 async def settled(page):
     """Waits out the close grace and any motion still running."""
     await page.wait_for_timeout(300)
-    await page.wait_for_function("() => !document.querySelector('[data-nav-island]').getAnimations({ subtree: true }).some(a => a.playState === 'running')", timeout=3000)
+    await page.wait_for_function("""() => {
+      const bar = document.querySelector('[data-nav-island]');
+      return !bar.classList.contains('is-morphing') &&
+        !bar.getAnimations({ subtree: true }).some(a => a.pending || a.playState === 'running');
+    }""", timeout=3000)
 
 
 async def hover(page, inside=True):
@@ -458,18 +472,79 @@ async def history(browser, run, engine):
     await context.close()
 
 
-async def scroll(browser, run, engine):
-    for route, width, height, touch in [('/', 1440, 900, False), ('/certificates', 1440, 900, False), ('/ar/about', 390, 844, True)]:
+async def dock(browser, run, engine):
+    cases = [('/certificates', 1440, 900, False), ('/ar/about', 1440, 900, False), ('/about', 390, 844, True), ('/ar', 390, 844, True)]
+    for route, width, height, touch in cases:
+        name = f'{engine} dock {route} {width}'
+        rtl = route.startswith('/ar')
         context, page = await run.open(browser, route, width, height, touch)
-        top = (await page.evaluate(ISLAND))['t']
-        tops = []
-        for y in [600, 1800, 4000]:
-            await page.evaluate(f"window.scrollTo({{top: {y}, behavior: 'instant'}})")
-            await page.wait_for_timeout(250)
-            s = await page.evaluate(ISLAND)
-            tops.append(round(s['t'], 1))
-        run.check(f'{engine} scroll {route}: the island stays put', all(abs(t - top) < 1 for t in tops), f'{top} -> {tops}')
+        top = await page.evaluate(ISLAND)
+        run.check(f'{name}: centred at the top', top['dock'] == '' and abs(top['centre'] - top['vw'] / 2) < 1.5, f"{top['dock']} {top['centre']}")
+        frames = None
+        if engine == 'chromium':
+            sampler = asyncio.create_task(page.evaluate(SAMPLE, 900))
+            await asyncio.sleep(0)
+            await page.evaluate("window.scrollTo({top: 700, behavior: 'instant'})")
+            frames = await sampler
+        else:
+            await page.evaluate("window.scrollTo({top: 700, behavior: 'instant'})")
+        await settled(page)
+        s = await page.evaluate(ISLAND)
+        edge = s['vw'] - s['r'] if rtl else s['l']
+        run.check(f'{name}: scrolled, a circle', s['dock'] == 'closed' and abs(s['w'] - s['h']) < 1 and s['visible'] == ['nav-island-dock'], f"{s['dock']} {s['w']}x{s['h']} {s['visible']}")
+        run.check(f'{name}: at the reading start, as high as before', abs(edge - s['gutter']) < 1.5 and abs(s['t'] - top['t']) < .5, f"edge {edge} gutter {s['gutter']} top {top['t']} -> {s['t']}")
+        if frames:
+            # speed in px/ms between samples (the test browser drops frames, so not px per frame)
+            speed = [abs(b['centre'] - a['centre']) / max(b['t'] - a['t'], 1) for a, b in zip(frames, frames[1:])]
+            run.check(f'{name}: the roll is continuous', max(speed) < 6, f'top speed {max(speed):.2f}px/ms')
+            round_at = next(i for i, f in enumerate(frames) if f['w'] <= s['w'] + .5)
+            run.check(f'{name}: the roll starts from rest', max(speed[round_at:round_at + 2] or [0]) < 1.5, f'{speed[round_at:round_at + 2]}')
+            narrow = min(f['w'] for f in frames)
+            run.check(f'{name}: it shrinks before it rolls', abs(narrow - s['w']) < 1.5 and all(f['w'] >= s['w'] - 1 for f in frames), f'{narrow}')
+        await page.evaluate("window.scrollTo({top: 2200, behavior: 'instant'})")
+        await settled(page)
+        again = await page.evaluate(ISLAND)
+        run.check(f'{name}: further down it stays put', again['dock'] == 'closed' and abs(again['l'] - s['l']) < .5 and abs(again['t'] - s['t']) < .5, f"{again['dock']} {again['l']} {again['t']}")
+        if touch: await page.tap('.nav-island-dock')
+        else: await page.click('.nav-island-dock')
+        await settled(page)
+        o = await page.evaluate(ISLAND)
+        open_edge = o['vw'] - o['r'] if rtl else o['l']
+        run.check(f'{name}: pressed, the bar opens in place', o['dock'] == 'open' and o['w'] > 250 and abs(open_edge - s['gutter']) < 1.5 and 'brand' in o['visible'] and o['expandedAttr'] == 'true', f"{o['dock']} {o['w']} edge {open_edge} {o['visible']}")
+        run.check(f'{name}: open, nothing clipped or sideways', not o['clipped'] and o['overflow'] <= 0 and o['r'] <= o['vw'] + .5 and o['l'] >= -.5, f"{o['clipped']} {o['overflow']} {o['l']}-{o['r']}")
+        run.check(f'{name}: open, the focus is in the bar', o['focus'] == 'brand', str(o['focus']))
+        if touch: await page.touchscreen.tap(width / 2, height * .7)
+        else: await page.mouse.click(width / 2, height * .7)
+        await settled(page)
+        c = await page.evaluate(ISLAND)
+        run.check(f'{name}: a press outside folds it', c['dock'] == 'closed' and abs(c['w'] - c['h']) < 1, f"{c['dock']} {c['w']}")
+        if not touch:
+            await page.focus('.nav-island-dock')
+            await page.keyboard.press('Enter')
+            await settled(page)
+            k = await page.evaluate(ISLAND)
+            await page.keyboard.press('Escape')
+            await settled(page)
+            e = await page.evaluate(ISLAND)
+            run.check(f'{name}: Enter opens it, Escape folds it and keeps the focus', k['dock'] == 'open' and k['focus'] == 'brand' and e['dock'] == 'closed' and e['focus'] == 'nav-island-dock', f"{k['dock']} {k['focus']} / {e['dock']} {e['focus']}")
+            await page.click('.nav-island-dock')
+            await settled(page)
+            await page.evaluate("window.scrollBy({top: 400, behavior: 'instant'})")
+            await page.mouse.click(width / 2, height * .7)
+            await settled(page)
+        await page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+        await settled(page)
+        b = await page.evaluate(ISLAND)
+        run.check(f'{name}: back at the top, centred again', b['dock'] == '' and abs(b['centre'] - b['vw'] / 2) < 1.5 and abs(b['w'] - top['w']) < 1 and 'brand' in b['visible'], f"{b['dock']} {b['centre']} {b['w']}")
+        await run.shot(page, f'{engine}-dock-{route.strip("/").replace("/", "-") or "home"}-{width}')
         await context.close()
+    # reduced motion: docks and undocks at once
+    context, page = await run.open(browser, '/about', motion='reduce')
+    await page.evaluate("window.scrollTo({top: 700, behavior: 'instant'})")
+    await page.wait_for_timeout(120)
+    s = await page.evaluate(ISLAND)
+    run.check(f'{engine} dock reduced: at once, nothing moves', s['dock'] == 'closed' and s['animations'] == 0 and abs(s['w'] - s['h']) < 1, f"{s['dock']} {s['animations']} {s['w']}")
+    await context.close()
 
 
 async def journey(browser, run, engine):
@@ -489,6 +564,8 @@ async def language(browser, run, engine):
     context, page = await run.open(browser, '/about')
     await page.evaluate("window.scrollTo({top: document.documentElement.scrollHeight / 2, behavior: 'instant'})")
     await page.wait_for_timeout(400)
+    await page.click('.nav-island-dock')  # docked part-way down: the circle opens into the bar
+    await settled(page)
     section = await page.evaluate("""() => { const all = [...document.querySelectorAll('main > section, body > footer')];
       return all.findIndex(s => s.getBoundingClientRect().bottom > Math.min(100, innerHeight * .22)); }""")
     await hover(page)
@@ -503,6 +580,7 @@ async def language(browser, run, engine):
     run.check(f'{engine} language: one switch in the island, one in the menu', links == 2, str(links))
     run.check(f'{engine} language: switches and keeps the reading position', after[2] == 'rtl' and after[0] > 0 and after[1] == section, f'{after} wanted section {section}')
     run.check(f'{engine} language: the new page starts compact, About marked', s['state'] == 'compact' and s['current'] == ['/ar/about'], f"{s['state']} {s['current']}")
+    run.check(f'{engine} language: the new page, part-way down, starts docked', s['dock'] == 'closed', s['dock'])
     await context.close()
 
 
@@ -548,7 +626,7 @@ async def main():
                     await small(browser, run, engine)
                     await resize_and_zoom(browser, run, engine)
                     await history(browser, run, engine)
-                    await scroll(browser, run, engine)
+                    await dock(browser, run, engine)
                     await journey(browser, run, engine)
                     await language(browser, run, engine)
                     await no_script(browser, run, engine)
