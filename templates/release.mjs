@@ -6,7 +6,7 @@
 //   PORTFOLIO_PRODUCTION_ORIGIN=https://example.com node build.mjs
 // Pages are then indexable on that host (any other host the Worker answers on, such as its
 // workers.dev address, still says noindex), and /sitemap.xml lists every page in both languages.
-const stagingOrigin = 'https://personal-portfolio-staging.nf24-wordloop.workers.dev';
+const stagingOrigin = 'https://personal-portfolio-staging.nwf911.workers.dev';
 
 function originOf(value, name) {
   let url;
