@@ -84,11 +84,26 @@ if (welcome && root.hasAttribute('data-welcome')) {
     }, firstFrameDuration + index * nextFrameDuration));
   }
 
-  timers.push(setTimeout(() => {
+  function leave() {
+    if (welcome.classList.contains('is-leaving')) return;
+    timers.forEach(clearTimeout);
     root.removeAttribute('data-welcome');
     welcome.classList.add('is-leaving');
     exitTimer = setTimeout(finish, curtainDuration);
-  }, firstFrameDuration + (frames.length - 1) * nextFrameDuration + finalFrameDuration));
+  }
+  timers.push(setTimeout(leave, firstFrameDuration + (frames.length - 1) * nextFrameDuration + finalFrameDuration));
+
+  // A key or a press skips the greeting: the curtain still lifts, but the page is usable at once (a
+  // Tab goes straight to the skip link).
+  function skip() {
+    window.removeEventListener('keydown', skip, true);
+    window.removeEventListener('pointerdown', skip, true);
+    if (welcome.hidden) return;
+    leave();
+    for (const element of content) element.inert = false;
+  }
+  window.addEventListener('keydown', skip, true);
+  window.addEventListener('pointerdown', skip, true);
 }
 
 

@@ -1,5 +1,19 @@
 /* Fonts and colors: change the site's fonts and palette here. */
 
+/* The site's typeface, in both languages: Thmanyah's (font.thmanyah.com), Arabic and Latin in
+   one file per style. Two styles only: Serif Display Regular for headings (--font-display) and
+   Serif Text Light for everything else (--font-text). Each face answers every weight the
+   stylesheets ask for, so a bold label stays in the same style instead of a faked bold
+   (font-synthesis: none). Its license forbids sharing the files: they are git-ignored and must
+   be downloaded from Thmanyah into public/fonts/ before a build (docs/dependencies.md). Without
+   them the text falls back to the fonts below. Its Arabic letters are drawn small for their
+   size, so they are set 12% larger (size-adjust, Arabic letters and joiners only): every size in
+   the stylesheets then reads in Arabic as it did before. */
+@font-face { font-family: "Thmanyah Serif Display"; src: url("/fonts/thmanyah-serif-display-400.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Thmanyah Serif Display"; src: url("/fonts/thmanyah-serif-display-400.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; size-adjust: 112%; unicode-range: U+0600-06FF, U+200C-200D, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Thmanyah Serif Text"; src: url("/fonts/thmanyah-serif-text-300.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Thmanyah Serif Text"; src: url("/fonts/thmanyah-serif-text-300.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; size-adjust: 112%; unicode-range: U+0600-06FF, U+200C-200D, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+
 /* English fonts, as in the Codrops demo (OFL, public/fonts/OFL-*.txt): Plus Jakarta Sans
    for text, Host Grotesk Medium for the big headings (--font-display, see below). Both are
    variable fonts holding every weight in one file, Latin letters only. */
@@ -26,17 +40,22 @@
   --gutter: clamp(1.15rem, 5vw, 7rem);
   --frame: 112rem;
   --ease: cubic-bezier(.22,.72,.22,1);
-  --font-display: "Host Grotesk", "Plus Jakarta Sans", Arial, sans-serif;
-  font-family: "Plus Jakarta Sans", Arial, Helvetica, sans-serif; /* English font */
+  --font-display: "Thmanyah Serif Display", "Host Grotesk", "IBM Plex Sans Arabic", Georgia, serif;
+  --font-text: "Thmanyah Serif Text", "Plus Jakarta Sans", "IBM Plex Sans Arabic", Georgia, serif;
+  font-family: var(--font-text);
+  font-synthesis: none;
   background: var(--paper);
   color: var(--ink);
 }
 
-:root[lang="ar"] { font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", Arial, sans-serif; font-synthesis: none; } /* Arabic font; heavier weights fall back to 600, never a faked bold */
+:root[lang="ar"] { font-family: var(--font-text); }
+
+/* Every heading, in both languages, in the display style. */
+:is(h1, h2, h3, h4, h5, h6, .hero-name-track, .footer-cta > a, .welcome-word, .concept-title, .meet-display, .meet-heading, .meet-statement, .meet-row-title, .meet-explore-title, .cw-title, .cw-name, .kku-major, .kku-mark-text, .brand) { font-family: var(--font-display); }
 
 /* Big English headings in the display font, medium weight, with the looser spacing it needs. */
 :root:not([lang="ar"]) :is(.hero-copy h1, .hero-name-track, .inside h1, .section-head h2, .footer-cta > a, .intro h2, .about-intro h1, .about-section h2, .project-caption :is(h2, h3), .welcome-word) {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -.035em;
+  font-weight: 400;
+  letter-spacing: -.02em;
 }

@@ -277,7 +277,7 @@
    chapter. */
 .journey-cover { display: flex; flex-direction: column; gap: clamp(.9rem, 2.6vh, 1.75rem); min-block-size: calc(100vh - 4.4rem); min-block-size: calc(100svh - 4.4rem); padding-block: clamp(1.25rem, 4vh, 3rem) clamp(1rem, 3vh, 2rem); overflow-x: clip; }
 .journey-cover .journey-cover-head { inline-size: 100%; padding-block: 0; }
-:root .journey-cover .journey-cover-head h1 { max-width: none; margin-block: 0 .35rem; font-size: clamp(2.3rem, 5vw, 5rem); }
+:root .journey-cover .journey-cover-head h1 { max-width: none; margin-block: 0 .8rem; line-height: 1.08; font-size: clamp(2.3rem, 5vw, 5rem); }
 .journey-cover .lede { font-size: clamp(1rem, 1.5vw, 1.35rem); max-width: 48ch; color: var(--muted); }
 .journey-cover-stage { position: relative; display: grid; flex: 1; place-items: center; inline-size: 100%; }
 /* the cards and the glows share one grid, so each glow stands behind its own card at any width */

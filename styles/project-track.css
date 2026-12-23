@@ -30,7 +30,7 @@
   line-height: 1.04;
   margin: 0;
 }
-html[lang="ar"] .track-title h2 { font-family: inherit; letter-spacing: normal; line-height: 1.25; }
+html[lang="ar"] .track-title h2 { letter-spacing: normal; line-height: 1.25; }
 
 /* the projects themselves: the squeeze carousel (src/components/ui/carousel-squeeze.tsx and .css),
    rendered here by Astro and woken when it comes into view */

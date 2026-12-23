@@ -1,13 +1,11 @@
 // Home page (/ and /ar).
 import { person } from '../content/site.mjs';
-import { experience } from '../content/experience.mjs';
-import { education } from '../content/qualifications.mjs';
 import * as copy from '../content/pages.mjs';
-import { languageLink, localizedProjects, projectList } from './parts.mjs';
+import { languageLink, localizedProjects } from './parts.mjs';
+import { heritageWorld } from './heritage.mjs';
 
 export function homePage(lang) {
   const { ar, t, l, link } = lang;
-  const currentRole = experience.find(job => job.current) || experience[0];
   const projects = localizedProjects(lang);
   const featured = copy.home.featuredProjects.map(slug => projects.find(project => project.slug === slug));
   return {
@@ -58,14 +56,6 @@ export function homePage(lang) {
           </div>
         </div>
       </section>
-      <section class="wrap work-section" id="experience" aria-labelledby="experience-heading" data-reveal>
-        <div class="section-head"><h2 id="experience-heading">${l(copy.experience.title)}</h2><a href="${link('/experience')}">${t('View experience', 'عرض الخبرة')}</a></div>
-        <div class="profile-feature"><h3>${l(currentRole.role)} · ${l(currentRole.employer)}</h3><p>${l(currentRole.highlight)}</p></div>
-      </section>
-      <section class="wrap work-section" id="selected-work" aria-labelledby="selected"><div class="section-head" data-reveal><h2 id="selected">${t('Selected projects', 'مشاريع مختارة')}</h2><a href="${link('/experience')}#projects">${t('View all projects', 'عرض جميع المشاريع')}</a></div>${projectList(lang, 'h3', featured)}</section>
-      <section class="wrap work-section" id="qualifications" aria-labelledby="qualifications-heading" data-reveal>
-        <div class="section-head"><h2 id="qualifications-heading">${t('Qualifications & learning', 'المؤهلات والتعلّم')}</h2><a href="${link('/certificates')}">${t('View qualifications', 'عرض المؤهلات')}</a></div>
-        <div class="profile-feature"><h3>${l(education.degree)}</h3><p>${[education.university, education.year, education.honors].map(l).join(' · ')}</p></div>
-      </section>`,
+      ${heritageWorld(lang, featured)}`,
   };
 }

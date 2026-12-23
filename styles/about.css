@@ -231,7 +231,7 @@
 /* ---- Arabic ----
    The Arabic page has its own typographic treatment, not the English one mirrored:
    smaller, heavier headings with open line height, and its own layout in places.
-   The font itself (IBM Plex Sans Arabic) is set for the whole site in styles/site/. */
+   The font itself (Thmanyah's) is set for the whole site in styles/site/. */
 
 [lang="ar"] .meet-section { line-height: 1.85; text-align: start; }
 [lang="ar"] .meet-section :is(.meet-label, .meet-notes dt, .meet-explore-hint, .meet-explore-status) { font-size: clamp(.78rem, .95vw, .875rem); letter-spacing: normal; text-transform: none; }

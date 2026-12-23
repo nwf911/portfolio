@@ -85,8 +85,8 @@ ${release.indexable ? '' : `  <meta name="robots" content="noindex, nofollow">
   <title>${title} | ${name}</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   ${home ? `<script>${welcomeInit}</script>` : ''}
-  <link rel="preload" href="/fonts/${ar ? 'plex-arabic-400' : 'plus-jakarta-sans'}.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/thmanyah-serif-text-300.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/thmanyah-serif-display-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css">${about ? `
   <link rel="stylesheet" href="/css/about.css">
   <script type="application/ld+json">${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>` : ''}
@@ -103,7 +103,9 @@ ${release.indexable ? '' : `  <meta name="robots" content="noindex, nofollow">
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/SplitText.min.js" defer></script>
   <script src="/js/vendor/Flip.min.js" defer></script>
-  <script type="module" src="/js/proofread/home-intro.js"></script>` : ''}
+  <script type="module" src="/js/proofread/home-intro.js"></script>
+  <link rel="stylesheet" href="/css/heritage.css">
+  <script type="module" src="/js/heritage/heritage.js"></script>` : ''}
 </head>
 <body${home ? ' class="portrait-home"' : about ? ' class="meet-page"' : contact ? ' class="contact-page"' : ''}>
   ${home ? welcome(ar) : ''}
